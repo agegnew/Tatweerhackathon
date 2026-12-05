@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { CoreModule } from './core/core.module';
 import { AuthModule } from './features/auth/auth.module';
+import { DiscoveryModule } from './features/discovery/discovery.module';
 import { MembershipsModule } from './features/memberships/memberships.module';
 import { RegionsModule } from './features/regions/regions.module';
+import { RoutesModule } from './features/routes/routes.module';
 import { UsersModule } from './features/users/users.module';
 
 /**
@@ -18,6 +20,9 @@ import { UsersModule } from './features/users/users.module';
     MembershipsModule,
     RegionsModule,
     UsersModule,
+    // Discovery and routes (BE-009, BE-023)
+    DiscoveryModule,
+    RoutesModule,
   ],
 })
 export class AppModule {}
