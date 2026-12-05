@@ -57,7 +57,8 @@ export interface PublicBranchDto {
  * Approved derivatives are served from a public media path keyed by `approved_object_key`; originals and
  * non-approved assets never get a public URL (BE-008 owns serving and moderation).
  */
-export const PUBLIC_MEDIA_PATH = '/v1/media/public';
+// Same URL shape as MediaStorage.publicUrl(): approved keys are 'public/<assetId>/<random>.<ext>'.
+export const PUBLIC_MEDIA_PATH = '/v1/media/objects';
 
 export function publicMediaUrl(publicApiBaseUrl: string, approvedObjectKey: string): string {
   const base = publicApiBaseUrl.replace(/\/+$/, '');

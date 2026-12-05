@@ -93,7 +93,7 @@ describe('BE-009 public map and discovery', () => {
       expect(byId[a.id].logo).toEqual({
         id: logo.id,
         kind: 'IMAGE',
-        url: expect.stringMatching(new RegExp(`/v1/media/public/approved/${logo.id}\\.webp$`)),
+        url: expect.stringMatching(new RegExp(`/v1/media/objects/approved/${logo.id}\\.webp$`)),
         altText: { en: 'Synthetic logo' },
       });
       expect(byId[a.id].logo.url).not.toContain('private/originals');
