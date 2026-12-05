@@ -1,0 +1,93 @@
+id,title,owner,priority,dependencies,status,document,acceptance_reference,evidence
+FE-001,Create the frontend workspace,Nati,P0,None; coordinate BE-001,TODO,19-FRONTEND-TASKS.md,FE-001,Not started
+FE-002,Create the shared design system,Nati,P0,FE-001,TODO,19-FRONTEND-TASKS.md,FE-002,Not started
+FE-003,"Establish English, Arabic and RTL",Nati,P0,"FE-001, FE-002",TODO,19-FRONTEND-TASKS.md,FE-003,Not started
+FE-004,Generate API client and realistic mocks,Nati,P0,FE-001; INT-001 contract agreement,TODO,19-FRONTEND-TASKS.md,FE-004,Not started
+FE-005,Build application shells and public browsing,Nati,P0,"FE-002, FE-003, FE-004",TODO,19-FRONTEND-TASKS.md,FE-005,Not started
+FE-006,Implement passwordless authentication and sessions,Nati,P0,"FE-004, FE-005; BE-003 integration",TODO,19-FRONTEND-TASKS.md,FE-006,Not started
+FE-007,Implement business context and permission-aware navigation,Nati,P0,FE-006; BE-004 integration,TODO,19-FRONTEND-TASKS.md,FE-007,Not started
+FE-008,Build merchant onboarding and review status,Nati,P0,"FE-006, FE-007; BE-005 integration",TODO,19-FRONTEND-TASKS.md,FE-008,Not started
+FE-009,Build profile and branch/stall management,Nati,P0,"FE-007, FE-008; BE-005 integration",TODO,19-FRONTEND-TASKS.md,FE-009,Not started
+FE-010,Build catalog and inventory management,Nati,P0,"FE-007, FE-009; BE-006, BE-007 integration",TODO,19-FRONTEND-TASKS.md,FE-010,Not started
+FE-011,Build media upload and publishing UI,Nati,P0,"FE-004, FE-007; BE-008 integration",TODO,19-FRONTEND-TASKS.md,FE-011,Not started
+FE-012,Build map and list discovery,Nati,P0,"FE-004, FE-005; BE-009 integration",TODO,19-FRONTEND-TASKS.md,FE-012,Not started
+FE-013,Build public storefront and product detail,Nati,P0,"FE-010, FE-011, FE-012; BE-006 integration",TODO,19-FRONTEND-TASKS.md,FE-013,Not started
+FE-014,Build merchant Sell composer,Nati,P0,"FE-007, FE-010; BE-010 integration",TODO,19-FRONTEND-TASKS.md,FE-014,Not started
+FE-015,Build checkout QR presentation and monitor,Nati,P0,FE-014; BE-011 integration,TODO,19-FRONTEND-TASKS.md,FE-015,Not started
+FE-016,Build customer QR claim and payment choice,Nati,P0,"FE-006, FE-015; BE-011, BE-013 integration",TODO,19-FRONTEND-TASKS.md,FE-016,Not started
+FE-017,"Build payment outcome, receipt and guest claim",Nati,P0,"FE-016; BE-012, BE-013, BE-015, BE-016 integration",TODO,19-FRONTEND-TASKS.md,FE-017,Not started
+FE-018,Build merchant order handling and handover,Nati,P0,"FE-007, FE-017; BE-012, BE-015 integration",TODO,19-FRONTEND-TASKS.md,FE-018,Not started
+FE-019,Build persistent passport collection,Nati,P0,"FE-006, FE-017; BE-016 integration",TODO,19-FRONTEND-TASKS.md,FE-019,Not started
+FE-020,Build challenge discovery and progress,Nati,P1,FE-019; BE-017 integration,TODO,19-FRONTEND-TASKS.md,FE-020,Not started
+FE-021,Build reward reservation and redemption,Nati,P1,"FE-020, FE-007; BE-018 integration",TODO,19-FRONTEND-TASKS.md,FE-021,Not started
+FE-022,Build verified purchase reviews and merchant response,Nati,P0,"FE-013, FE-017; BE-019 integration",TODO,19-FRONTEND-TASKS.md,FE-022,Not started
+FE-023,"Build cancellation, refund and reversal experiences",Nati,P0,"FE-017, FE-018, FE-019; BE-020 integration",TODO,19-FRONTEND-TASKS.md,FE-023,Not started
+FE-024,Build visit and experience stamp collection,Nati,P1,"FE-019, FE-007; BE-021 integration",TODO,19-FRONTEND-TASKS.md,FE-024,Not started
+FE-025,Build merchant offers and reward configuration,Nati,P1,"FE-010, FE-007; BE-022, BE-018 integration",TODO,19-FRONTEND-TASKS.md,FE-025,Not started
+FE-026,Build Smart Explorer Route,Nati,P1,"FE-012, FE-020; BE-023 integration",TODO,19-FRONTEND-TASKS.md,FE-026,Not started
+FE-027,Build Live Liwa and video discovery,Nati,P1,"FE-011, FE-013, FE-025; BE-024 integration",TODO,19-FRONTEND-TASKS.md,FE-027,Not started
+FE-028,Build single-merchant online cart and checkout,Nati,P1,"FE-013, FE-016, FE-025; BE-025 integration",TODO,19-FRONTEND-TASKS.md,FE-028,Not started
+FE-029,Build order history and delivery/pickup tracking,Nati,P1,"FE-028, FE-018; BE-025 integration",TODO,19-FRONTEND-TASKS.md,FE-029,Not started
+FE-030,Build follows and granular communication consent,Nati,P1,"FE-006, FE-013; BE-026 integration",TODO,19-FRONTEND-TASKS.md,FE-030,Not started
+FE-031,Build notifications and merchant newsletter UI,Nati,P1,"FE-030, FE-027; BE-027 integration",TODO,19-FRONTEND-TASKS.md,FE-031,Not started
+FE-032,Build Return to Liwa event discovery,Nati,P1,"FE-027, FE-030; BE-028 integration",TODO,19-FRONTEND-TASKS.md,FE-032,Not started
+FE-033,Build region-scoped admin verification and moderation,Nati,P0,"FE-006, FE-008, FE-011; BE-005, BE-035 integration",TODO,19-FRONTEND-TASKS.md,FE-033,Not started
+FE-034,Build community campaign administration,Nati,P2,"FE-033, FE-025; BE-029, BE-030 integration",TODO,19-FRONTEND-TASKS.md,FE-034,Not started
+FE-035,Build merchant campaign acceptance,Nati,P2,"FE-007, FE-010, FE-034; BE-029 integration",TODO,19-FRONTEND-TASKS.md,FE-035,Not started
+FE-036,Build selectable Liwa Box,Nati,P2,"FE-028, FE-034, FE-035; BE-030, BE-031 integration",TODO,19-FRONTEND-TASKS.md,FE-036,Not started
+FE-037,Build box fulfillment and settlement views,Nati,P2,"FE-036, FE-018, FE-033; BE-031, BE-032 integration",TODO,19-FRONTEND-TASKS.md,FE-037,Not started
+FE-038,Build sandbox wallet experience,Nati,P2,"FE-016, FE-017; BE-033 integration",TODO,19-FRONTEND-TASKS.md,FE-038,Not started
+FE-039,Build merchant and community analytics,Nati,P2,"FE-007, FE-033; BE-034 integration",TODO,19-FRONTEND-TASKS.md,FE-039,Not started
+FE-040,Complete PWA and offline recovery,Nati,P1,"FE-005, FE-012, FE-017",TODO,19-FRONTEND-TASKS.md,FE-040,Not started
+FE-041,"Verify accessibility, responsiveness and performance",Nati,P0,"FE-002, FE-003; apply incrementally to delivered screens",TODO,19-FRONTEND-TASKS.md,FE-041,Not started
+FE-042,Implement cross-app contract and journey tests,Nati,P0,FE-004; add cases as FE-008 through FE-039 land,TODO,19-FRONTEND-TASKS.md,FE-042,Not started
+FE-043,Prepare demo interface data and walkthrough,Nati,P0,"FE-013, FE-017, FE-019; BE-039 integration",TODO,19-FRONTEND-TASKS.md,FE-043,Not started
+FE-044,Build optional AI listing/translation draft UI,Nati,P2,"FE-010, FE-011; BE-040 integration",TODO,19-FRONTEND-TASKS.md,FE-044,Not started
+FE-045,Build team invitations and granular permissions,Nati,P1,FE-007; BE-004 integration,TODO,19-FRONTEND-TASKS.md,FE-045,Not started
+BE-001,Bootstrap the backend workspace and configuration,Agegnew,P0,None,TODO,20-BACKEND-TASKS.md,BE-001,Not started
+BE-002,Implement the database migration foundation,Agegnew,P0,BE-001,TODO,20-BACKEND-TASKS.md,BE-002,Not started
+BE-003,Implement OTP authentication and server sessions,Agegnew,P0,"BE-001, BE-002",TODO,20-BACKEND-TASKS.md,BE-003,Not started
+BE-004,"Enforce business, branch and region permissions",Agegnew,P0,"BE-002, BE-003",TODO,20-BACKEND-TASKS.md,BE-004,Not started
+BE-005,Implement merchant onboarding and branch lifecycle,Agegnew,P0,"BE-003, BE-004",TODO,20-BACKEND-TASKS.md,BE-005,Not started
+BE-006,"Build product, variant and price APIs",Agegnew,P0,"BE-002, BE-004, BE-005",TODO,20-BACKEND-TASKS.md,BE-006,Not started
+BE-007,"Implement inventory, holds and movements",Agegnew,P0,"BE-002, BE-004, BE-006",TODO,20-BACKEND-TASKS.md,BE-007,Not started
+BE-008,Implement safe media upload and publication,Agegnew,P0 basic; P1 video processing,"BE-001, BE-004, BE-005",TODO,20-BACKEND-TASKS.md,BE-008,Not started
+BE-009,Implement public map and discovery queries,Agegnew,P0,"BE-005, BE-006",TODO,20-BACKEND-TASKS.md,BE-009,Not started
+BE-010,Build authoritative checkout composition and quoting,Agegnew,P0,"BE-004, BE-006, BE-007",TODO,20-BACKEND-TASKS.md,BE-010,Not started
+BE-011,"Implement QR links, payer binding and receipt claims",Agegnew,P0,"BE-003, BE-010",TODO,20-BACKEND-TASKS.md,BE-011,Not started
+BE-012,Record manual cash and external-terminal sales,Agegnew,P0,"BE-004, BE-010, BE-011, BE-014, BE-015",TODO,20-BACKEND-TASKS.md,BE-012,Not started
+BE-013,Integrate the payment adapter and provider sandbox,Agegnew,P0,"BE-010, BE-011, BE-014, BE-015",TODO,20-BACKEND-TASKS.md,BE-013,Not started
+BE-014,Implement transactional outbox and event consumers,Agegnew,P0,BE-002,TODO,20-BACKEND-TASKS.md,BE-014,Not started
+BE-015,"Implement order finalization, fulfillment and receipts",Agegnew,P0,"BE-002, BE-004, BE-007, BE-010, BE-014",TODO,20-BACKEND-TASKS.md,BE-015,Not started
+BE-016,Implement the persistent passport and purchase stamps,Agegnew,P0,"BE-014, BE-015",TODO,20-BACKEND-TASKS.md,BE-016,Not started
+BE-017,Implement versioned challenges and eligibility,Agegnew,P1,"BE-016, BE-005",TODO,20-BACKEND-TASKS.md,BE-017,Not started
+BE-018,Implement funded rewards and atomic redemption,Agegnew,P1,"BE-016, BE-017, BE-022",TODO,20-BACKEND-TASKS.md,BE-018,Not started
+BE-019,Implement transaction-linked reviews and seller replies,Agegnew,P0,"BE-003, BE-004, BE-015",TODO,20-BACKEND-TASKS.md,BE-019,Not started
+BE-020,"Implement cancellations, refunds and compensation",Agegnew,P0,"BE-012, BE-013, BE-015, BE-016",TODO,20-BACKEND-TASKS.md,BE-020,Not started
+BE-021,Implement visit and experience verification,Agegnew,P1,"BE-004, BE-016, BE-017",TODO,20-BACKEND-TASKS.md,BE-021,Not started
+BE-022,Implement merchant offers and pricing eligibility,Agegnew,P1,"BE-004, BE-006, BE-007, BE-010",TODO,20-BACKEND-TASKS.md,BE-022,Not started
+BE-023,Build Smart Explorer Route planning,Agegnew,P1,BE-009,TODO,20-BACKEND-TASKS.md,BE-023,Not started
+BE-024,"Implement Live Liwa, posts and video discovery",Agegnew,P1,"BE-004, BE-008, BE-009, BE-022",TODO,20-BACKEND-TASKS.md,BE-024,Not started
+BE-025,Implement after-visit single-merchant ordering,Agegnew,P1,"BE-006, BE-007, BE-010, BE-013, BE-015, BE-020, BE-022",TODO,20-BACKEND-TASKS.md,BE-025,Not started
+BE-026,Implement follows and separate communication consent,Agegnew,P1,"BE-003, BE-005",TODO,20-BACKEND-TASKS.md,BE-026,Not started
+BE-027,Implement transactional and consented notifications,Agegnew,P1,"BE-014, BE-026",TODO,20-BACKEND-TASKS.md,BE-027,Not started
+BE-028,Implement Return to Liwa events and future offers,Agegnew,P1,"BE-004, BE-005, BE-024, BE-026",TODO,20-BACKEND-TASKS.md,BE-028,Not started
+BE-029,Implement community campaign proposals and consent,Agegnew,P2,"BE-004, BE-005, BE-006, BE-007, BE-022",TODO,20-BACKEND-TASKS.md,BE-029,Not started
+BE-030,Validate box economics and selection constraints,Agegnew,P2,"BE-029, BE-007",TODO,20-BACKEND-TASKS.md,BE-030,Not started
+BE-031,Implement box checkout and merchant child orders,Agegnew,P2,"BE-025, BE-029, BE-030, BE-014",TODO,20-BACKEND-TASKS.md,BE-031,Not started
+BE-032,Implement settlement statements and payout simulation,Agegnew,P2,"BE-020, BE-031",TODO,20-BACKEND-TASKS.md,BE-032,Not started
+BE-033,Implement the AirPay wallet demonstration adapter,Agegnew,P2,"BE-010, BE-013, BE-020",TODO,20-BACKEND-TASKS.md,BE-033,Not started
+BE-034,Implement internal business and community reporting,Agegnew,P2; basic evidence queries earlier,"BE-015, BE-016, BE-020, BE-026",TODO,20-BACKEND-TASKS.md,BE-034,Not started
+BE-035,Implement administrative verification and moderation,Agegnew,P0 basic; P1 expanded,"BE-004, BE-005",TODO,20-BACKEND-TASKS.md,BE-035,Not started
+BE-036,"Implement privacy, audit and retention jobs",Agegnew,P0 minimum controls; P1 full requests,"BE-003, BE-004, BE-014",TODO,20-BACKEND-TASKS.md,BE-036,Not started
+BE-037,"Implement deployment, backups and observability",Agegnew,P0,"BE-001, BE-002",TODO,20-BACKEND-TASKS.md,BE-037,Not started
+BE-038,Verify transaction security and reliability gates,Agegnew,"P0, repeated for P1/P2 changes","BE-004, BE-012, BE-013, BE-016, BE-020",TODO,20-BACKEND-TASKS.md,BE-038,Not started
+BE-039,Create reproducible fixtures and demo reset tooling,Agegnew,P0,"BE-002, BE-005, BE-006",TODO,20-BACKEND-TASKS.md,BE-039,Not started
+BE-040,Add optional merchant listing and translation drafts,Agegnew,P2 optional,"BE-006, BE-008, BE-004",TODO,20-BACKEND-TASKS.md,BE-040,Not started
+INT-001,Freeze the first contract and start both workspaces,Nati + Agegnew,P0,FE-001–007; BE-001–004,TODO,21-INTEGRATION-PLAN.md,INT-001,Not started
+INT-002,"Integrate onboarding, catalog and discovery",Nati + Agegnew,P0,"INT-001; FE-008–013, FE-033; BE-005–009, BE-035",TODO,21-INTEGRATION-PLAN.md,INT-002,Not started
+INT-003,"Connect Sell, QR, payment, receipt and passport",Nati + Agegnew,P0,"INT-002; FE-014–019, FE-022; BE-010–016, BE-019; applicable BE-038 checks",TODO,21-INTEGRATION-PLAN.md,INT-003,Not started
+INT-004,Integrate refunds and merchant-funded rewards,Nati + Agegnew,P1/P2 as scoped,"INT-003; FE-020–023; BE-017–020, BE-022",TODO,21-INTEGRATION-PLAN.md,INT-004,Not started
+INT-005,Integrate discovery and the after-visit relationship,Nati + Agegnew,P1/P2 as scoped,"INT-003 and P0 part of INT-004; FE-024–032, FE-040, FE-045; BE-021–028",TODO,21-INTEGRATION-PLAN.md,INT-005,Not started
+INT-006,Integrate community campaign and selectable box,Nati + Agegnew,P1/P2 as scoped,INT-004/005; FE-034–039; BE-029–034,TODO,21-INTEGRATION-PLAN.md,INT-006,Not started
+INT-007,"Rehearse, restore and freeze a demonstrable release",Nati + Agegnew,P1/P2 as scoped,Applicable integrated milestones; FE-041–043; BE-036–039,TODO,21-INTEGRATION-PLAN.md,INT-007,Not started

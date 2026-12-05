@@ -1,0 +1,1209 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "preparedAt": "2026-12-05",
+    "timezone": "Asia/Dubai",
+    "mode": "SIMULATED",
+    "notice": "All names, coordinates, products, users, prices and outcomes here are invented test fixtures. No real merchant, payment, signup or sales validation is claimed. Seed only in explicitly isolated development/demo environments.",
+    "seedFormat": "Logical inputs for BE-039; translate through domain seed services and migrations, not direct browser calls.",
+    "credentials": "No passwords, reusable OTPs, bank details or live contact destinations included."
+  },
+  "regions": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "slug": "al-dhafra-demo",
+      "name": {
+        "en": "Al Dhafra — demo",
+        "ar": "الظفرة — عرض تجريبي"
+      },
+      "timezone": "Asia/Dubai",
+      "currency": "AED",
+      "passportProgramId": "00000000-0000-4000-8000-000000000002"
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000020",
+      "displayName": "Demo Owner 1",
+      "email": "owner1@example.invalid",
+      "roleIntent": "OWNER",
+      "businessId": "00000000-0000-4000-8000-000000000100"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000021",
+      "displayName": "Demo Owner 2",
+      "email": "owner2@example.invalid",
+      "roleIntent": "OWNER",
+      "businessId": "00000000-0000-4000-8000-000000000101"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000022",
+      "displayName": "Demo Owner 3",
+      "email": "owner3@example.invalid",
+      "roleIntent": "OWNER",
+      "businessId": "00000000-0000-4000-8000-000000000102"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000023",
+      "displayName": "Demo Owner 4",
+      "email": "owner4@example.invalid",
+      "roleIntent": "OWNER",
+      "businessId": "00000000-0000-4000-8000-000000000103"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "displayName": "Demo Visitor",
+      "email": "visitor@example.invalid",
+      "roleIntent": "CUSTOMER"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "displayName": "Second Demo Visitor",
+      "email": "visitor2@example.invalid",
+      "roleIntent": "CUSTOMER"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000030",
+      "displayName": "Demo Cashier",
+      "email": "cashier@example.invalid",
+      "roleIntent": "STAFF",
+      "businessId": "00000000-0000-4000-8000-000000000100",
+      "branchIds": [
+        "00000000-0000-4000-8000-000000000200"
+      ],
+      "permissions": [
+        "checkout.create",
+        "checkout.read",
+        "payments.confirm_manual",
+        "receipts.issue_claim",
+        "orders.read",
+        "orders.fulfill",
+        "rewards.redeem",
+        "visits.verify"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000040",
+      "displayName": "Demo Regional Operator",
+      "email": "operator@example.invalid",
+      "roleIntent": "COMMUNITY_ADMIN",
+      "regionId": "00000000-0000-4000-8000-000000000001",
+      "permissions": [
+        "region.businesses.verify",
+        "region.campaigns.manage",
+        "region.fulfillment.manage",
+        "region.fulfillment.operate",
+        "region.analytics.read"
+      ]
+    }
+  ],
+  "businesses": [
+    {
+      "id": "00000000-0000-4000-8000-000000000100",
+      "regionId": "00000000-0000-4000-8000-000000000001",
+      "ownerUserId": "00000000-0000-4000-8000-000000000020",
+      "name": {
+        "en": "Demo Palm Pantry"
+      },
+      "status": "VERIFIED",
+      "isDemo": true,
+      "verificationNote": "Synthetic demo approval; no real merchant endorsement."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "regionId": "00000000-0000-4000-8000-000000000001",
+      "ownerUserId": "00000000-0000-4000-8000-000000000021",
+      "name": {
+        "en": "Demo Dune Crafts"
+      },
+      "status": "VERIFIED",
+      "isDemo": true,
+      "verificationNote": "Synthetic demo approval; no real merchant endorsement."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000102",
+      "regionId": "00000000-0000-4000-8000-000000000001",
+      "ownerUserId": "00000000-0000-4000-8000-000000000022",
+      "name": {
+        "en": "Demo Oasis Roastery"
+      },
+      "status": "VERIFIED",
+      "isDemo": true,
+      "verificationNote": "Synthetic demo approval; no real merchant endorsement."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000103",
+      "regionId": "00000000-0000-4000-8000-000000000001",
+      "ownerUserId": "00000000-0000-4000-8000-000000000023",
+      "name": {
+        "en": "Demo Heritage Workshop"
+      },
+      "status": "VERIFIED",
+      "isDemo": true,
+      "verificationNote": "Synthetic demo approval; no real merchant endorsement."
+    }
+  ],
+  "branches": [
+    {
+      "id": "00000000-0000-4000-8000-000000000200",
+      "businessId": "00000000-0000-4000-8000-000000000100",
+      "name": "Demo collection point",
+      "kind": "TEMPORARY",
+      "publicAddress": "Demo location 1, illustrative Liwa test area",
+      "coordinates": {
+        "latitude": 23.11,
+        "longitude": 53.78
+      },
+      "timezone": "Asia/Dubai",
+      "validFrom": "2026-12-01T00:00:00Z",
+      "validUntil": "2027-01-31T23:59:59Z",
+      "hours": [
+        {
+          "weekday": 0,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 1,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 2,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 3,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 4,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 5,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 6,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        }
+      ],
+      "coordinateNotice": "Synthetic demonstration point; not a real shop location."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000201",
+      "businessId": "00000000-0000-4000-8000-000000000101",
+      "name": "Demo collection point",
+      "kind": "TEMPORARY",
+      "publicAddress": "Demo location 2, illustrative Liwa test area",
+      "coordinates": {
+        "latitude": 23.112,
+        "longitude": 53.783
+      },
+      "timezone": "Asia/Dubai",
+      "validFrom": "2026-12-01T00:00:00Z",
+      "validUntil": "2027-01-31T23:59:59Z",
+      "hours": [
+        {
+          "weekday": 0,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 1,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 2,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 3,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 4,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 5,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 6,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        }
+      ],
+      "coordinateNotice": "Synthetic demonstration point; not a real shop location."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000202",
+      "businessId": "00000000-0000-4000-8000-000000000102",
+      "name": "Demo collection point",
+      "kind": "TEMPORARY",
+      "publicAddress": "Demo location 3, illustrative Liwa test area",
+      "coordinates": {
+        "latitude": 23.114,
+        "longitude": 53.786
+      },
+      "timezone": "Asia/Dubai",
+      "validFrom": "2026-12-01T00:00:00Z",
+      "validUntil": "2027-01-31T23:59:59Z",
+      "hours": [
+        {
+          "weekday": 0,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 1,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 2,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 3,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 4,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 5,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 6,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        }
+      ],
+      "coordinateNotice": "Synthetic demonstration point; not a real shop location."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000203",
+      "businessId": "00000000-0000-4000-8000-000000000103",
+      "name": "Demo collection point",
+      "kind": "TEMPORARY",
+      "publicAddress": "Demo location 4, illustrative Liwa test area",
+      "coordinates": {
+        "latitude": 23.116,
+        "longitude": 53.789
+      },
+      "timezone": "Asia/Dubai",
+      "validFrom": "2026-12-01T00:00:00Z",
+      "validUntil": "2027-01-31T23:59:59Z",
+      "hours": [
+        {
+          "weekday": 0,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 1,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 2,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 3,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 4,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 5,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 6,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        }
+      ],
+      "coordinateNotice": "Synthetic demonstration point; not a real shop location."
+    }
+  ],
+  "products": [
+    {
+      "id": "00000000-0000-4000-8000-000000000300",
+      "businessId": "00000000-0000-4000-8000-000000000100",
+      "name": {
+        "en": "Demo Dates pack"
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000400",
+        "sku": "DEMO-001",
+        "label": "Dates pack",
+        "priceMinor": 2000,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000200",
+        "onHand": 100,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000301",
+      "businessId": "00000000-0000-4000-8000-000000000100",
+      "name": {
+        "en": "Demo Honey jar"
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000401",
+        "sku": "DEMO-002",
+        "label": "Honey jar",
+        "priceMinor": 3500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000200",
+        "onHand": 100,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000302",
+      "businessId": "00000000-0000-4000-8000-000000000100",
+      "name": {
+        "en": "Demo Coffee pack"
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000402",
+        "sku": "DEMO-003",
+        "label": "Coffee pack",
+        "priceMinor": 2500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000200",
+        "onHand": 100,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000303",
+      "businessId": "00000000-0000-4000-8000-000000000101",
+      "name": {
+        "en": "Demo Woven coaster"
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000403",
+        "sku": "DEMO-004",
+        "label": "Woven coaster",
+        "priceMinor": 2500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000201",
+        "onHand": 100,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000304",
+      "businessId": "00000000-0000-4000-8000-000000000101",
+      "name": {
+        "en": "Demo Handmade soap"
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000404",
+        "sku": "DEMO-005",
+        "label": "Handmade soap",
+        "priceMinor": 2500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000201",
+        "onHand": 100,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000305",
+      "businessId": "00000000-0000-4000-8000-000000000101",
+      "name": {
+        "en": "Demo Palm bookmark"
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000405",
+        "sku": "DEMO-006",
+        "label": "Palm bookmark",
+        "priceMinor": 2500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000201",
+        "onHand": 100,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000306",
+      "businessId": "00000000-0000-4000-8000-000000000102",
+      "name": {
+        "en": "Demo Roasted coffee"
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000406",
+        "sku": "DEMO-007",
+        "label": "Roasted coffee",
+        "priceMinor": 2500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000202",
+        "onHand": 100,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000307",
+      "businessId": "00000000-0000-4000-8000-000000000102",
+      "name": {
+        "en": "Demo Spice pouch"
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000407",
+        "sku": "DEMO-008",
+        "label": "Spice pouch",
+        "priceMinor": 2500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000202",
+        "onHand": 100,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000308",
+      "businessId": "00000000-0000-4000-8000-000000000102",
+      "name": {
+        "en": "Demo Date syrup"
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000408",
+        "sku": "DEMO-009",
+        "label": "Date syrup",
+        "priceMinor": 2500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000202",
+        "onHand": 100,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000309",
+      "businessId": "00000000-0000-4000-8000-000000000103",
+      "name": {
+        "en": "Demo Mini pottery"
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000409",
+        "sku": "DEMO-010",
+        "label": "Mini pottery",
+        "priceMinor": 2500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000203",
+        "onHand": 100,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000310",
+      "businessId": "00000000-0000-4000-8000-000000000103",
+      "name": {
+        "en": "Demo Heritage print"
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000410",
+        "sku": "DEMO-011",
+        "label": "Heritage print",
+        "priceMinor": 2500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000203",
+        "onHand": 100,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000311",
+      "businessId": "00000000-0000-4000-8000-000000000103",
+      "name": {
+        "en": "Demo Small woven pouch"
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000411",
+        "sku": "DEMO-012",
+        "label": "Small woven pouch",
+        "priceMinor": 2500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000203",
+        "onHand": 100,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    }
+  ],
+  "passportProgram": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "regionId": "00000000-0000-4000-8000-000000000001",
+    "name": {
+      "en": "Liwa Passport — demo"
+    },
+    "policyVersion": 1,
+    "purchaseRule": {
+      "minimumNetMerchandiseMinor": 1,
+      "completionRequired": true,
+      "oneStampPerOrder": true,
+      "allowedAssurance": [
+        "MERCHANT_CONFIRMED",
+        "PROVIDER_VERIFIED",
+        "SIMULATED"
+      ]
+    },
+    "historyExpires": false
+  },
+  "challenge": {
+    "id": "00000000-0000-4000-8000-000000000500",
+    "programId": "00000000-0000-4000-8000-000000000002",
+    "title": {
+      "en": "Meet three local makers — demo"
+    },
+    "rules": {
+      "eligibleStampKinds": [
+        "PURCHASE"
+      ],
+      "eligibleBusinessIds": [
+        "00000000-0000-4000-8000-000000000100",
+        "00000000-0000-4000-8000-000000000101",
+        "00000000-0000-4000-8000-000000000102",
+        "00000000-0000-4000-8000-000000000103"
+      ],
+      "minimumNetMerchandiseMinor": 1,
+      "minimumDistinctBusinesses": 3,
+      "targetCount": 3,
+      "allowedAssurance": [
+        "MERCHANT_CONFIRMED",
+        "PROVIDER_VERIFIED",
+        "SIMULATED"
+      ],
+      "allowHistoricalStamps": false,
+      "repeatable": false,
+      "ruleVersion": 1
+    },
+    "startsAt": "2026-12-01T00:00:00Z",
+    "endsAt": "2027-01-31T23:59:59Z"
+  },
+  "reward": {
+    "id": "00000000-0000-4000-8000-000000000510",
+    "title": {
+      "en": "Demo small coffee gift"
+    },
+    "issuerBusinessId": "00000000-0000-4000-8000-000000000102",
+    "kind": "PRODUCT",
+    "quantityCap": 20,
+    "fundingReference": "SIMULATED-MERCHANT-COMMITMENT-001",
+    "validUntil": "2027-02-28T23:59:59Z",
+    "terms": {
+      "eligibleVariantIds": [
+        "00000000-0000-4000-8000-000000000406"
+      ],
+      "redeemingBusinessIds": [
+        "00000000-0000-4000-8000-000000000102"
+      ],
+      "redemptionInstructions": "Present valid one-time redemption proof. Demonstration only."
+    }
+  },
+  "campaign": {
+    "id": "00000000-0000-4000-8000-000000000600",
+    "regionId": "00000000-0000-4000-8000-000000000001",
+    "version": 1,
+    "name": {
+      "en": "Build your Liwa Box — demo"
+    },
+    "kind": "BOX",
+    "priceMinor": 20000,
+    "currency": "AED",
+    "rules": {
+      "itemCount": 10,
+      "minimumDistinctBusinesses": 3,
+      "maximumDistinctBusinesses": 4,
+      "maximumPerSku": 1,
+      "maxBoxes": 10,
+      "allowOtherPromotions": false
+    },
+    "eligibleProducts": [
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000700",
+        "businessId": "00000000-0000-4000-8000-000000000100",
+        "variantId": "00000000-0000-4000-8000-000000000400",
+        "branchId": "00000000-0000-4000-8000-000000000200",
+        "allocatedQuantity": 50,
+        "payoutPerUnitMinor": 1500,
+        "referencePriceMinor": 2000,
+        "maxPerBox": 1,
+        "acceptedVersion": 1
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000701",
+        "businessId": "00000000-0000-4000-8000-000000000100",
+        "variantId": "00000000-0000-4000-8000-000000000401",
+        "branchId": "00000000-0000-4000-8000-000000000200",
+        "allocatedQuantity": 50,
+        "payoutPerUnitMinor": 1500,
+        "referencePriceMinor": 3500,
+        "maxPerBox": 1,
+        "acceptedVersion": 1
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000702",
+        "businessId": "00000000-0000-4000-8000-000000000100",
+        "variantId": "00000000-0000-4000-8000-000000000402",
+        "branchId": "00000000-0000-4000-8000-000000000200",
+        "allocatedQuantity": 50,
+        "payoutPerUnitMinor": 1500,
+        "referencePriceMinor": 2500,
+        "maxPerBox": 1,
+        "acceptedVersion": 1
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000703",
+        "businessId": "00000000-0000-4000-8000-000000000101",
+        "variantId": "00000000-0000-4000-8000-000000000403",
+        "branchId": "00000000-0000-4000-8000-000000000201",
+        "allocatedQuantity": 50,
+        "payoutPerUnitMinor": 1500,
+        "referencePriceMinor": 2500,
+        "maxPerBox": 1,
+        "acceptedVersion": 1
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000704",
+        "businessId": "00000000-0000-4000-8000-000000000101",
+        "variantId": "00000000-0000-4000-8000-000000000404",
+        "branchId": "00000000-0000-4000-8000-000000000201",
+        "allocatedQuantity": 50,
+        "payoutPerUnitMinor": 1500,
+        "referencePriceMinor": 2500,
+        "maxPerBox": 1,
+        "acceptedVersion": 1
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000705",
+        "businessId": "00000000-0000-4000-8000-000000000101",
+        "variantId": "00000000-0000-4000-8000-000000000405",
+        "branchId": "00000000-0000-4000-8000-000000000201",
+        "allocatedQuantity": 50,
+        "payoutPerUnitMinor": 1500,
+        "referencePriceMinor": 2500,
+        "maxPerBox": 1,
+        "acceptedVersion": 1
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000706",
+        "businessId": "00000000-0000-4000-8000-000000000102",
+        "variantId": "00000000-0000-4000-8000-000000000406",
+        "branchId": "00000000-0000-4000-8000-000000000202",
+        "allocatedQuantity": 50,
+        "payoutPerUnitMinor": 1500,
+        "referencePriceMinor": 2500,
+        "maxPerBox": 1,
+        "acceptedVersion": 1
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000707",
+        "businessId": "00000000-0000-4000-8000-000000000102",
+        "variantId": "00000000-0000-4000-8000-000000000407",
+        "branchId": "00000000-0000-4000-8000-000000000202",
+        "allocatedQuantity": 50,
+        "payoutPerUnitMinor": 1500,
+        "referencePriceMinor": 2500,
+        "maxPerBox": 1,
+        "acceptedVersion": 1
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000708",
+        "businessId": "00000000-0000-4000-8000-000000000102",
+        "variantId": "00000000-0000-4000-8000-000000000408",
+        "branchId": "00000000-0000-4000-8000-000000000202",
+        "allocatedQuantity": 50,
+        "payoutPerUnitMinor": 1500,
+        "referencePriceMinor": 2500,
+        "maxPerBox": 1,
+        "acceptedVersion": 1
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000709",
+        "businessId": "00000000-0000-4000-8000-000000000103",
+        "variantId": "00000000-0000-4000-8000-000000000409",
+        "branchId": "00000000-0000-4000-8000-000000000203",
+        "allocatedQuantity": 50,
+        "payoutPerUnitMinor": 1500,
+        "referencePriceMinor": 2500,
+        "maxPerBox": 1,
+        "acceptedVersion": 1
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000710",
+        "businessId": "00000000-0000-4000-8000-000000000103",
+        "variantId": "00000000-0000-4000-8000-000000000410",
+        "branchId": "00000000-0000-4000-8000-000000000203",
+        "allocatedQuantity": 50,
+        "payoutPerUnitMinor": 1500,
+        "referencePriceMinor": 2500,
+        "maxPerBox": 1,
+        "acceptedVersion": 1
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000711",
+        "businessId": "00000000-0000-4000-8000-000000000103",
+        "variantId": "00000000-0000-4000-8000-000000000411",
+        "branchId": "00000000-0000-4000-8000-000000000203",
+        "allocatedQuantity": 50,
+        "payoutPerUnitMinor": 1500,
+        "referencePriceMinor": 2500,
+        "maxPerBox": 1,
+        "acceptedVersion": 1
+      }
+    ],
+    "fulfillmentPlan": {
+      "mode": "HUB_PICKUP",
+      "operatorName": "Demo community collection desk",
+      "customerInstructions": "Simulated pickup; no real booking or delivery.",
+      "coverage": [
+        "Demo test region only"
+      ],
+      "deliveryMinor": 0,
+      "isSimulated": true
+    },
+    "operatorUserId": "00000000-0000-4000-8000-000000000040",
+    "costPolicy": {
+      "packagingUpperBoundMinor": 1000,
+      "deliveryUpperBoundMinor": 1500,
+      "providerFeeUpperBoundMinor": 500,
+      "otherCostUpperBoundMinor": 0,
+      "reserveMinor": 1000
+    },
+    "maximumMerchantPayoutPerBoxMinor": 15000,
+    "worstPermittedTotalCostMinor": 19000,
+    "unallocatedDemoHeadroomMinor": 1000,
+    "committedSponsorFundingMinor": 0,
+    "startsAt": "2026-12-01T00:00:00Z",
+    "endsAt": "2027-01-31T23:59:59Z"
+  },
+  "boxAllocationExample": {
+    "selectedCampaignProductIds": [
+      "00000000-0000-4000-8000-000000000700",
+      "00000000-0000-4000-8000-000000000701",
+      "00000000-0000-4000-8000-000000000702",
+      "00000000-0000-4000-8000-000000000703",
+      "00000000-0000-4000-8000-000000000704",
+      "00000000-0000-4000-8000-000000000705",
+      "00000000-0000-4000-8000-000000000706",
+      "00000000-0000-4000-8000-000000000707",
+      "00000000-0000-4000-8000-000000000708",
+      "00000000-0000-4000-8000-000000000709"
+    ],
+    "paidGoodsTotalMinor": 20000,
+    "rule": "Reference-price weighted integer allocation; largest fractional remainders first, campaignProductId tie-break. Merchant payout is separate.",
+    "lines": [
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000700",
+        "customerPaidMinor": 1568,
+        "merchantPayoutMinor": 1500
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000701",
+        "customerPaidMinor": 2745,
+        "merchantPayoutMinor": 1500
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000702",
+        "customerPaidMinor": 1961,
+        "merchantPayoutMinor": 1500
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000703",
+        "customerPaidMinor": 1961,
+        "merchantPayoutMinor": 1500
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000704",
+        "customerPaidMinor": 1961,
+        "merchantPayoutMinor": 1500
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000705",
+        "customerPaidMinor": 1961,
+        "merchantPayoutMinor": 1500
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000706",
+        "customerPaidMinor": 1961,
+        "merchantPayoutMinor": 1500
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000707",
+        "customerPaidMinor": 1961,
+        "merchantPayoutMinor": 1500
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000708",
+        "customerPaidMinor": 1961,
+        "merchantPayoutMinor": 1500
+      },
+      {
+        "campaignProductId": "00000000-0000-4000-8000-000000000709",
+        "customerPaidMinor": 1960,
+        "merchantPayoutMinor": 1500
+      }
+    ]
+  },
+  "apiRequestExamples": [
+    {
+      "operationId": "createCheckout",
+      "schema": "CheckoutInput",
+      "body": {
+        "branchId": "00000000-0000-4000-8000-000000000200",
+        "lines": [
+          {
+            "variantId": "00000000-0000-4000-8000-000000000400",
+            "quantity": 2
+          },
+          {
+            "variantId": "00000000-0000-4000-8000-000000000401",
+            "quantity": 1
+          },
+          {
+            "variantId": "00000000-0000-4000-8000-000000000402",
+            "quantity": 1
+          }
+        ]
+      },
+      "expected": {
+        "subtotalMinor": 10000,
+        "discountMinor": 0,
+        "totalMinor": 10000,
+        "status": "DRAFT"
+      }
+    },
+    {
+      "operationId": "claimCheckout",
+      "schema": "CheckoutClaimInput",
+      "body": {
+        "acceptedVersion": 2,
+        "confirmedMerchantAndTotal": true
+      },
+      "expected": {
+        "status": "OPEN",
+        "noPaymentOrStampOnScan": true
+      }
+    },
+    {
+      "operationId": "confirmManualPayment",
+      "schema": "ManualPaymentInput",
+      "body": {
+        "method": "CASH",
+        "tenderedMinor": 10000,
+        "handoverConfirmed": true,
+        "acceptedVersion": 3
+      },
+      "expected": {
+        "checkoutStatus": "PAID",
+        "orderStatus": "COMPLETED",
+        "assurance": "MERCHANT_CONFIRMED",
+        "stampCountAfterVerifiedClaim": 1
+      }
+    },
+    {
+      "operationId": "prepareOnlineOrder",
+      "schema": "OrderIntentInput",
+      "body": {
+        "businessId": "00000000-0000-4000-8000-000000000100",
+        "branchId": "00000000-0000-4000-8000-000000000200",
+        "lines": [
+          {
+            "variantId": "00000000-0000-4000-8000-000000000400",
+            "quantity": 2
+          }
+        ],
+        "fulfillment": {
+          "mode": "PICKUP"
+        }
+      },
+      "expected": {
+        "returns": "OrderIntent",
+        "orderExistsBeforePayment": false,
+        "stampBeforeHandover": false
+      }
+    },
+    {
+      "operationId": "setConsent",
+      "schema": "ConsentInput",
+      "body": {
+        "businessId": "00000000-0000-4000-8000-000000000100",
+        "channel": "EMAIL",
+        "purpose": "MERCHANT_MARKETING",
+        "granted": true,
+        "policyVersion": "demo-consent-v1",
+        "source": "explicit-account-preferences"
+      },
+      "expected": {
+        "onlyThisBusinessAndChannel": true
+      }
+    },
+    {
+      "operationId": "quoteBox",
+      "schema": "BoxSelection",
+      "body": {
+        "campaignVersion": 1,
+        "items": [
+          {
+            "campaignProductId": "00000000-0000-4000-8000-000000000700",
+            "quantity": 1
+          },
+          {
+            "campaignProductId": "00000000-0000-4000-8000-000000000701",
+            "quantity": 1
+          },
+          {
+            "campaignProductId": "00000000-0000-4000-8000-000000000702",
+            "quantity": 1
+          },
+          {
+            "campaignProductId": "00000000-0000-4000-8000-000000000703",
+            "quantity": 1
+          },
+          {
+            "campaignProductId": "00000000-0000-4000-8000-000000000704",
+            "quantity": 1
+          },
+          {
+            "campaignProductId": "00000000-0000-4000-8000-000000000705",
+            "quantity": 1
+          },
+          {
+            "campaignProductId": "00000000-0000-4000-8000-000000000706",
+            "quantity": 1
+          },
+          {
+            "campaignProductId": "00000000-0000-4000-8000-000000000707",
+            "quantity": 1
+          },
+          {
+            "campaignProductId": "00000000-0000-4000-8000-000000000708",
+            "quantity": 1
+          },
+          {
+            "campaignProductId": "00000000-0000-4000-8000-000000000709",
+            "quantity": 1
+          }
+        ],
+        "fulfillmentMode": "HUB_PICKUP"
+      },
+      "expected": {
+        "selectedCount": 10,
+        "totalMinor": 20000,
+        "merchantChildCount": 4
+      }
+    },
+    {
+      "operationId": "requestRefund",
+      "schema": "RefundInput",
+      "body": {
+        "lines": [
+          {
+            "orderLineId": "00000000-0000-4000-8000-000000000900",
+            "kind": "MERCHANDISE",
+            "quantity": 1,
+            "amountMinor": 2000
+          }
+        ],
+        "reason": "Demo partial returned item",
+        "restockPolicy": "INSPECT"
+      },
+      "expected": {
+        "retainedEligibleMerchandiseMinor": 8000,
+        "stampStillActiveAfterConfirmedRefund": true
+      }
+    }
+  ],
+  "adverseScenarios": [
+    {
+      "id": "demo-duplicate-payment",
+      "testIds": [
+        "T-012",
+        "T-015",
+        "T-022"
+      ],
+      "action": "Repeat identical confirmation/webhook/outbox event",
+      "expected": "One effective payment, order, stock decrement and purchase stamp."
+    },
+    {
+      "id": "demo-last-stock",
+      "testIds": [
+        "T-008"
+      ],
+      "action": "Set one SKU available quantity to one; race two checkouts",
+      "expected": "Exactly one hold succeeds; loser gets STOCK_CHANGED."
+    },
+    {
+      "id": "demo-late-capture",
+      "testIds": [
+        "T-018"
+      ],
+      "action": "Expire checkout and release hold before provider capture arrives",
+      "expected": "Capture evidence retained; reconciliation refund can exist without order; no stamp or oversell."
+    },
+    {
+      "id": "demo-double-claim",
+      "testIds": [
+        "T-021"
+      ],
+      "action": "Two verified customers race on the same receipt proof",
+      "expected": "One owner, one order/program stamp; second receives conflict."
+    },
+    {
+      "id": "demo-zero-total",
+      "testIds": [
+        "T-007",
+        "T-028"
+      ],
+      "action": "Reduce commerce total to zero with a test offer",
+      "expected": "ZERO_TOTAL_USE_REDEMPTION; free reward goes through separate redemption."
+    },
+    {
+      "id": "demo-box-budget",
+      "testIds": [
+        "T-038",
+        "T-039"
+      ],
+      "action": "Increase one permitted merchant payout above available budget",
+      "expected": "Publication/selection fails until eligible combinations or funding are corrected."
+    },
+    {
+      "id": "demo-unsubscribe",
+      "testIds": [
+        "T-035",
+        "T-036"
+      ],
+      "action": "Queue newsletter then revoke matching consent",
+      "expected": "Send is suppressed; transaction receipts are handled separately."
+    }
+  ],
+  "expectedMilestones": [
+    "Merchant creates sale",
+    "Visitor explicitly confirms checkout",
+    "Merchant/provider confirms actual method",
+    "Receipt appears",
+    "Exactly one eligible stamp appears after completion/claim",
+    "Review possible",
+    "After-visit order earns a further stamp after fulfillment",
+    "Free reward redeems once",
+    "Box selection obeys agreed economics"
+  ],
+  "resetPolicy": "Explicit demo-only command; assert environment and demo tenant IDs; never delete arbitrary tenant or live financial records."
+}
