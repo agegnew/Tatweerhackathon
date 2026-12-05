@@ -1,12 +1,16 @@
 import { Module } from '@nestjs/common';
 import { AccessService } from './access.service';
+import { MembershipsController } from './memberships.controller';
+import { MembershipsService } from './memberships.service';
 
 /**
- * Scoped access resolution. Membership invitation/revocation endpoints are added by the businesses
- * workstream (BE-004/BE-005) and must use AccessService for every decision.
+ * Scoped access resolution plus membership management (BE-004). Invitations live in InvitationsModule
+ * (it needs UsersService, and UsersModule already imports this module). Every decision goes through
+ * AccessService.
  */
 @Module({
-  providers: [AccessService],
-  exports: [AccessService],
+  controllers: [MembershipsController],
+  providers: [AccessService, MembershipsService],
+  exports: [AccessService, MembershipsService],
 })
 export class MembershipsModule {}
