@@ -1,0 +1,25 @@
+# Local development services for the Liwa backend.
+# Development credentials only; never reuse these values in staging/production.
+name: liwa
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.5-alpine
+    # Parallel test runs clone many disposable databases; allow enough connections locally.
+    command: ["postgres", "-c", "max_connections=600", "-c", "shared_buffers=256MB"]
+    environment:
+      POSTGRES_USER: liwa
+      POSTGRES_PASSWORD: liwa_dev_password
+      POSTGRES_DB: liwa
+    ports:
+      - "127.0.0.1:5544:5432"
+    volumes:
+      - liwa_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U liwa -d liwa"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  liwa_pg_data:

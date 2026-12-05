@@ -1,0 +1,20 @@
+{
+  "name": "liwa-community-platform",
+  "private": true,
+  "packageManager": "pnpm@10.29.3",
+  "engines": {
+    "node": ">=22.13 <23"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @liwa/backend dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:integration": "pnpm --filter @liwa/backend test:integration",
+    "db:migrate": "pnpm --filter @liwa/backend db:migrate",
+    "demo:seed": "pnpm --filter @liwa/backend demo:seed",
+    "demo:reset": "pnpm --filter @liwa/backend demo:reset",
+    "api:op": "pnpm --filter @liwa/backend api:op"
+  }
+}

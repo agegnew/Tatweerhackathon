@@ -1,0 +1,53 @@
+{
+  "name": "@liwa/backend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "start": "node dist/main.js",
+    "start:worker": "node dist/worker.js",
+    "dev": "nest start --watch",
+    "dev:worker": "nest start --watch --entryFile worker",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "test": "jest --config jest.config.js",
+    "test:integration": "jest --config jest.config.js --runInBand",
+    "db:migrate": "ts-node --swc src/scripts/migrate.ts",
+    "demo:seed": "ts-node --swc src/scripts/demo-seed.ts",
+    "demo:reset": "ts-node --swc src/scripts/demo-seed.ts --reset",
+    "api:op": "node scripts/api-op.mjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.2.12",
+    "@nestjs/core": "11.2.12",
+    "@nestjs/platform-express": "11.2.12",
+    "cookie-parser": "1.4.7",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "typeorm": "0.3.31",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@nestjs/cli": "11.0.24",
+    "@nestjs/schematics": "11.1.0",
+    "@nestjs/testing": "11.2.12",
+    "@swc/cli": "0.8.2",
+    "@swc/core": "1.16.30",
+    "@swc/jest": "0.2.39",
+    "@types/cookie-parser": "1.4.10",
+    "@types/express": "5.0.6",
+    "@types/jest": "30.0.0",
+    "@types/node": "^22.20.7",
+    "@types/pg": "8.23.1",
+    "@types/supertest": "7.2.1",
+    "eslint": "10.16.0",
+    "jest": "30.5.2",
+    "supertest": "7.3.2",
+    "ts-node": "10.9.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "yaml": "2.9.1"
+  }
+}

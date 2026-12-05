@@ -1,0 +1,8 @@
+packages:
+  - backend
+  - frontend/apps/*
+  - frontend/packages/*
+
+onlyBuiltDependencies:
+  - '@swc/core'
+  - '@parcel/watcher'
