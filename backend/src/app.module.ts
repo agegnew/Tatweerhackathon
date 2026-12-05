@@ -3,6 +3,7 @@ import { CoreModule } from './core/core.module';
 import { AdminModule } from './features/admin/admin.module';
 import { AuthModule } from './features/auth/auth.module';
 import { BusinessesModule } from './features/businesses/businesses.module';
+import { DiscoveryModule } from './features/discovery/discovery.module';
 import { FollowsModule } from './features/follows/follows.module';
 import { InventoryModule } from './features/inventory/inventory.module';
 import { MediaModule } from './features/media/media.module';
@@ -14,6 +15,7 @@ import { PassportModule } from './features/passport/passport.module';
 import { ProductsModule } from './features/products/products.module';
 import { RegionsModule } from './features/regions/regions.module';
 import { ReviewsModule } from './features/reviews/reviews.module';
+import { RoutesModule } from './features/routes/routes.module';
 import { UsersModule } from './features/users/users.module';
 
 /**
@@ -44,6 +46,9 @@ import { UsersModule } from './features/users/users.module';
     // M3 — loyalty passport and reviews
     PassportModule,
     ReviewsModule,
+    // Discovery and routes (BE-009, BE-023)
+    DiscoveryModule,
+    RoutesModule,
   ],
 })
 export class AppModule {}
