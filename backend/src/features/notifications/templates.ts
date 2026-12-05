@@ -1,0 +1,103 @@
+/**
+ * Transactional (operational) in-app notices for domain events (12-API §8, guide §4 payloads). They carry no
+ * marketing content (02-FEATURES §5) and need no marketing consent. Text is rendered once, in the recipient's
+ * locale, when the notice is created.
+ */
+export interface TransactionalContent {
+  title: string;
+  body: string;
+  actionPath?: string;
+}
+
+interface RenderContext {
+  payload: Record<string, unknown>;
+  ar: boolean;
+  businessName: string | null;
+}
+
+export interface TransactionalTemplate {
+  /** Payload field identifying the subject of the notice (dedupe: one per type/subject/recipient). */
+  subjectField: string;
+  render(ctx: RenderContext): TransactionalContent;
+}
+
+function aed(minor: unknown): string {
+  return typeof minor === 'number' && Number.isFinite(minor) ? (minor / 100).toFixed(2) : '—';
+}
+
+function merchant(ctx: RenderContext): string {
+  return ctx.businessName ?? (ctx.ar ? 'تاجر في ليوا' : 'a Liwa merchant');
+}
+
+function idPath(prefix: string, id: unknown): string | undefined {
+  return typeof id === 'string' ? `${prefix}/${id}` : undefined;
+}
+
+export const TRANSACTIONAL_TEMPLATES: Record<string, TransactionalTemplate> = {
+  'order.confirmed': {
+    subjectField: 'orderId',
+    render: (c) => ({
+      title: c.ar ? 'تم تأكيد الطلب' : 'Order confirmed',
+      body: c.ar
+        ? `تم تأكيد طلبك من ${merchant(c)}. الإجمالي ${aed(c.payload.totalMinor)} درهم.`
+        : `Your order from ${merchant(c)} is confirmed. Total AED ${aed(c.payload.totalMinor)}.`,
+      actionPath: idPath('/orders', c.payload.orderId),
+    }),
+  },
+  'order.completed': {
+    subjectField: 'orderId',
+    render: (c) => ({
+      title: c.ar ? 'اكتمل الطلب' : 'Order completed',
+      body: c.ar
+        ? `اكتمل طلبك من ${merchant(c)}. الإجمالي ${aed(c.payload.totalMinor)} درهم.`
+        : `Your order from ${merchant(c)} is complete. Total AED ${aed(c.payload.totalMinor)}.`,
+      actionPath: idPath('/orders', c.payload.orderId),
+    }),
+  },
+  'refund.succeeded': {
+    subjectField: 'refundId',
+    render: (c) => ({
+      title: c.ar ? 'تم الاسترداد' : 'Refund completed',
+      body: c.ar
+        ? `تم استرداد ${aed(c.payload.amountMinor)} درهم من ${merchant(c)} إلى وسيلة الدفع الأصلية.`
+        : `A refund of AED ${aed(c.payload.amountMinor)} from ${merchant(c)} was completed to your original payment method.`,
+      actionPath: idPath('/orders', c.payload.orderId),
+    }),
+  },
+  'passport.stamp.awarded': {
+    subjectField: 'stampId',
+    render: (c) => ({
+      title: c.ar ? 'ختم جديد في جوازك' : 'New passport stamp',
+      body: c.ar ? `حصلت على ختم من ${merchant(c)}.` : `You earned a passport stamp from ${merchant(c)}.`,
+      actionPath: idPath('/passport/stamps', c.payload.stampId),
+    }),
+  },
+  'reward.granted': {
+    subjectField: 'rewardGrantId',
+    render: (c) => ({
+      title: c.ar ? 'مكافأة جديدة' : 'Reward unlocked',
+      body: c.ar ? `حصلت على مكافأة جديدة من ${merchant(c)}.` : `You received a new reward from ${merchant(c)}.`,
+      actionPath: '/rewards',
+    }),
+  },
+  'reward.redeemed': {
+    subjectField: 'rewardGrantId',
+    render: (c) => ({
+      title: c.ar ? 'تم استخدام المكافأة' : 'Reward redeemed',
+      body: c.ar ? `تم استخدام مكافأتك لدى ${merchant(c)}.` : `Your reward was redeemed at ${merchant(c)}.`,
+      actionPath: '/rewards',
+    }),
+  },
+  'reward.revoked': {
+    subjectField: 'rewardGrantId',
+    render: (c) => ({
+      title: c.ar ? 'تم سحب المكافأة' : 'Reward withdrawn',
+      body: c.ar
+        ? `تم سحب مكافأة من ${merchant(c)} وفق شروطها. راجع المكافآت للتفاصيل.`
+        : `A reward from ${merchant(c)} was withdrawn under its terms. See your rewards for details.`,
+      actionPath: '/rewards',
+    }),
+  },
+};
+
+export const TRANSACTIONAL_EVENT_TYPES = Object.keys(TRANSACTIONAL_TEMPLATES);

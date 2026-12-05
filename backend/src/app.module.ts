@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { CoreModule } from './core/core.module';
 import { AuthModule } from './features/auth/auth.module';
+import { FollowsModule } from './features/follows/follows.module';
 import { MembershipsModule } from './features/memberships/memberships.module';
+import { NotificationsModule } from './features/notifications/notifications.module';
 import { RegionsModule } from './features/regions/regions.module';
 import { UsersModule } from './features/users/users.module';
 
@@ -18,6 +20,9 @@ import { UsersModule } from './features/users/users.module';
     MembershipsModule,
     RegionsModule,
     UsersModule,
+    // P1 — follows, communication consent and notifications (BE-026, BE-027)
+    FollowsModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}
