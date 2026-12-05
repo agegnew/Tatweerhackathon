@@ -19,7 +19,10 @@ export function readMigrations(dir = MIGRATIONS_DIR): MigrationFile[] {
     .filter((f) => /^\d{4}_[a-z0-9_]+\.sql$/.test(f))
     .sort()
     .map((file) => {
-      const sql = fs.readFileSync(path.join(dir, file), 'utf8');
+      // Normalize line endings so checksums are stable across git autocrlf settings.
+      const sql = fs.readFileSync(path.join(dir, file), 'utf8').replace(/
+/g, '
+');
       return {
         version: file.slice(0, 4),
         name: file.replace(/\.sql$/, ''),
