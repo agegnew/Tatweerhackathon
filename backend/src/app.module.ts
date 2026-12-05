@@ -2,7 +2,9 @@ import { Module } from '@nestjs/common';
 import { CoreModule } from './core/core.module';
 import { AuthModule } from './features/auth/auth.module';
 import { MembershipsModule } from './features/memberships/memberships.module';
+import { PassportModule } from './features/passport/passport.module';
 import { RegionsModule } from './features/regions/regions.module';
+import { ReviewsModule } from './features/reviews/reviews.module';
 import { UsersModule } from './features/users/users.module';
 
 /**
@@ -18,6 +20,9 @@ import { UsersModule } from './features/users/users.module';
     MembershipsModule,
     RegionsModule,
     UsersModule,
+    // M3 — loyalty passport and reviews
+    PassportModule,
+    ReviewsModule,
   ],
 })
 export class AppModule {}
