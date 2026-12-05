@@ -4,10 +4,13 @@ import { AdminModule } from './features/admin/admin.module';
 import { AuthModule } from './features/auth/auth.module';
 import { BusinessesModule } from './features/businesses/businesses.module';
 import { FollowsModule } from './features/follows/follows.module';
+import { InventoryModule } from './features/inventory/inventory.module';
+import { MediaModule } from './features/media/media.module';
 import { InvitationsModule } from './features/memberships/invitations.module';
 import { MembershipsModule } from './features/memberships/memberships.module';
 import { ModerationModule } from './features/moderation/moderation.module';
 import { NotificationsModule } from './features/notifications/notifications.module';
+import { ProductsModule } from './features/products/products.module';
 import { RegionsModule } from './features/regions/regions.module';
 import { UsersModule } from './features/users/users.module';
 
@@ -32,6 +35,10 @@ import { UsersModule } from './features/users/users.module';
     // P1 — follows, communication consent and notifications (BE-026, BE-027)
     FollowsModule,
     NotificationsModule,
+    // M1 — catalog, inventory and media (BE-006/BE-007/BE-008)
+    InventoryModule,
+    MediaModule,
+    ProductsModule,
   ],
 })
 export class AppModule {}
