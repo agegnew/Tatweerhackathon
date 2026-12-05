@@ -6,7 +6,10 @@ delete swcrc.$schema;
 module.exports = {
   rootDir: __dirname,
   testEnvironment: 'node',
-  testMatch: ['<rootDir>/src/**/*.spec.ts', '<rootDir>/tests/**/*.spec.ts'],
+  // `roots` are plain paths; a `<rootDir>` glob breaks on Windows checkouts under a dot-directory
+  // (e.g. `...\.claude\worktrees\...`), where `\.` is read as an escaped dot.
+  roots: ['<rootDir>/src', '<rootDir>/tests'],
+  testMatch: ['**/*.spec.ts'],
   transform: { '^.+\\.ts$': ['@swc/jest', swcrc] },
   moduleFileExtensions: ['ts', 'js', 'json'],
   globalSetup: '<rootDir>/tests/support/global-setup.ts',

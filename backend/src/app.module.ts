@@ -1,7 +1,11 @@
 import { Module } from '@nestjs/common';
 import { CoreModule } from './core/core.module';
+import { AdminModule } from './features/admin/admin.module';
 import { AuthModule } from './features/auth/auth.module';
+import { BusinessesModule } from './features/businesses/businesses.module';
+import { InvitationsModule } from './features/memberships/invitations.module';
 import { MembershipsModule } from './features/memberships/memberships.module';
+import { ModerationModule } from './features/moderation/moderation.module';
 import { RegionsModule } from './features/regions/regions.module';
 import { UsersModule } from './features/users/users.module';
 
@@ -18,6 +22,11 @@ import { UsersModule } from './features/users/users.module';
     MembershipsModule,
     RegionsModule,
     UsersModule,
+    // M1 — merchant onboarding, invitations, administration and moderation (BE-004/BE-005/BE-035)
+    AdminModule,
+    BusinessesModule,
+    InvitationsModule,
+    ModerationModule,
   ],
 })
 export class AppModule {}
