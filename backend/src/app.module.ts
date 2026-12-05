@@ -10,8 +10,10 @@ import { InvitationsModule } from './features/memberships/invitations.module';
 import { MembershipsModule } from './features/memberships/memberships.module';
 import { ModerationModule } from './features/moderation/moderation.module';
 import { NotificationsModule } from './features/notifications/notifications.module';
+import { PassportModule } from './features/passport/passport.module';
 import { ProductsModule } from './features/products/products.module';
 import { RegionsModule } from './features/regions/regions.module';
+import { ReviewsModule } from './features/reviews/reviews.module';
 import { UsersModule } from './features/users/users.module';
 
 /**
@@ -39,6 +41,9 @@ import { UsersModule } from './features/users/users.module';
     InventoryModule,
     MediaModule,
     ProductsModule,
+    // M3 — loyalty passport and reviews
+    PassportModule,
+    ReviewsModule,
   ],
 })
 export class AppModule {}
