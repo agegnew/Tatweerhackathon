@@ -1,0 +1,238 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { Client } from 'pg';
+import { installPgTypeParsers } from '../core/database/pg-types';
+import { loadDotEnv } from './load-env';
+
+/**
+ * BE-039 demo seed/reset. Loads the synthetic world from docs/.../examples/demo-fixtures.json:
+ * one region + passport program, four VERIFIED demo merchants with temporary branches/hours,
+ * products/variants/stock, a branch-scoped cashier, a regional operator and two visitors.
+ * Every row uses the fixture's fixed IDs, so seeding is idempotent (ON CONFLICT DO NOTHING).
+ *
+ *   pnpm demo:seed            insert missing demo rows
+ *   pnpm demo:reset           wipe ALL application data and reseed — refuses unless APP_ENV is local/demo/test,
+ *                             DEMO_FEATURES_ENABLED=true and every business/user present is a fixture row
+ *                             (pass --force-local to override the last check on APP_ENV=local only).
+ * Demo users sign in through the dev OTP inbox with their example.invalid email addresses.
+ */
+
+const FIXTURES = path.resolve(__dirname, '../../../docs/Liwa-Documentation-v1.0/docs/examples/demo-fixtures.json');
+
+interface Fixtures {
+  regions: Array<{ id: string; slug: string; name: { en: string; ar?: string }; timezone: string }>;
+  users: Array<{
+    id: string;
+    displayName: string;
+    email: string;
+    roleIntent: string;
+    businessId?: string;
+    branchIds?: string[];
+    permissions?: string[];
+    regionId?: string;
+  }>;
+  businesses: Array<{ id: string; regionId: string; ownerUserId: string; name: { en: string; ar?: string }; status: string }>;
+  branches: Array<{
+    id: string;
+    businessId: string;
+    name: string;
+    kind: string;
+    publicAddress: string;
+    coordinates: { latitude: number; longitude: number };
+    timezone: string;
+    validFrom: string | null;
+    validUntil: string | null;
+    hours: Array<{ weekday: number; opensLocal: string; closesLocal: string; closesNextDay: boolean }>;
+  }>;
+  products: Array<{
+    id: string;
+    businessId: string;
+    name: { en: string; ar?: string };
+    status: string;
+    variant: { id: string; sku: string; label: string; priceMinor: number; unit: string };
+    inventory: { branchId: string; onHand: number };
+  }>;
+  passportProgram: { id: string; regionId: string; name: { en: string; ar?: string }; policyVersion: number } & Record<string, unknown>;
+}
+
+const PRESERVED_TABLES = new Set(['schema_migrations', 'spatial_ref_sys']);
+
+async function main() {
+  loadDotEnv();
+  installPgTypeParsers();
+  const reset = process.argv.includes('--reset');
+  const forceLocal = process.argv.includes('--force-local');
+  const appEnv = process.env.APP_ENV ?? 'local';
+  const demoEnabled = ['true', '1'].includes(process.env.DEMO_FEATURES_ENABLED ?? '');
+  if (!['local', 'demo', 'test'].includes(appEnv)) throw new Error(`Refusing demo seed/reset in APP_ENV=${appEnv}`);
+  if (!demoEnabled) throw new Error('Refusing demo seed/reset: DEMO_FEATURES_ENABLED must be true');
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error('DATABASE_URL is required');
+
+  const fx = JSON.parse(fs.readFileSync(FIXTURES, 'utf8')) as Fixtures;
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  try {
+    if (reset) await resetData(client, fx, appEnv, forceLocal);
+    await seed(client, fx);
+    console.log(`demo seed complete (${fx.businesses.length} businesses, ${fx.products.length} products, ${fx.users.length} users)`);
+    console.log('Sign in via OTP with an example.invalid email from demo-fixtures.json; codes appear in the dev OTP inbox.');
+  } finally {
+    await client.end();
+  }
+}
+
+async function resetData(client: Client, fx: Fixtures, appEnv: string, forceLocal: boolean) {
+  const demoBusinesses = new Set(fx.businesses.map((b) => b.id));
+  const demoUsers = new Set(fx.users.map((u) => u.id));
+  const foreignBiz = (await client.query('SELECT id FROM businesses')).rows.filter((r) => !demoBusinesses.has(r.id));
+  const foreignUsers = (await client.query('SELECT id FROM users')).rows.filter((r) => !demoUsers.has(r.id));
+  if ((foreignBiz.length || foreignUsers.length) && !(forceLocal && appEnv === 'local')) {
+    throw new Error(
+      `Refusing reset: database contains ${foreignBiz.length} non-demo business(es) and ${foreignUsers.length} non-demo user(s). ` +
+        'Use --force-local only on a disposable local database.',
+    );
+  }
+  const tables = (
+    await client.query(`SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename`)
+  ).rows
+    .map((r) => r.tablename as string)
+    .filter((t) => !PRESERVED_TABLES.has(t));
+  await client.query(`TRUNCATE ${tables.map((t) => `"${t}"`).join(', ')} RESTART IDENTITY CASCADE`);
+  console.log(`reset: truncated ${tables.length} tables`);
+}
+
+async function seed(client: Client, fx: Fixtures) {
+  await client.query('BEGIN');
+  try {
+    for (const r of fx.regions) {
+      await client.query(
+        `INSERT INTO regions(id, slug, name_en, name_ar, timezone) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING`,
+        [r.id, r.slug, r.name.en, r.name.ar ?? null, r.timezone],
+      );
+    }
+    const pp = fx.passportProgram;
+    const { id: _id, regionId: _r, name: _n, policyVersion: _v, ...policy } = pp;
+    await client.query(
+      `INSERT INTO passport_programs(id, region_id, name_en, name_ar, policy_version, policy, active)
+       VALUES ($1,$2,$3,$4,$5,$6,true) ON CONFLICT (id) DO NOTHING`,
+      [pp.id, pp.regionId, pp.name.en, pp.name.ar ?? null, pp.policyVersion, JSON.stringify(policy)],
+    );
+    for (const u of fx.users) {
+      await client.query(
+        `INSERT INTO users(id, display_name, locale, terms_version, terms_accepted_at) VALUES ($1,$2,'en','demo-2026-12', now())
+         ON CONFLICT (id) DO NOTHING`,
+        [u.id, u.displayName],
+      );
+      await client.query(
+        `INSERT INTO user_identities(user_id, kind, normalized_identifier, verified_at) VALUES ($1,'EMAIL',$2, now())
+         ON CONFLICT (kind, normalized_identifier) DO NOTHING`,
+        [u.id, u.email.toLowerCase()],
+      );
+    }
+    for (const b of fx.businesses) {
+      await client.query(
+        `INSERT INTO businesses(id, region_id, owner_user_id, slug, name_en, name_ar, description_en, category, status, public_contact)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'{}') ON CONFLICT (id) DO NOTHING`,
+        [
+          b.id,
+          b.regionId,
+          b.ownerUserId,
+          b.name.en.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          b.name.en,
+          b.name.ar ?? null,
+          'Synthetic demonstration merchant — not a real business.',
+          'LOCAL_GOODS',
+          b.status,
+        ],
+      );
+      await client.query(
+        `INSERT INTO business_memberships(business_id, user_id, role, all_branches) VALUES ($1,$2,'OWNER',true)
+         ON CONFLICT (business_id, user_id) DO NOTHING`,
+        [b.id, b.ownerUserId],
+      );
+    }
+    for (const br of fx.branches) {
+      const biz = fx.businesses.find((b) => b.id === br.businessId)!;
+      await client.query(
+        `INSERT INTO branches(id, business_id, region_id, name, kind, public_address, location, timezone, valid_from, valid_until)
+         VALUES ($1,$2,$3,$4,$5,$6, ST_SetSRID(ST_MakePoint($7,$8),4326)::geography, $9,$10,$11) ON CONFLICT (id) DO NOTHING`,
+        [
+          br.id,
+          br.businessId,
+          biz.regionId,
+          br.name,
+          br.kind,
+          br.publicAddress,
+          br.coordinates.longitude,
+          br.coordinates.latitude,
+          br.timezone,
+          br.validFrom,
+          br.validUntil,
+        ],
+      );
+      for (const h of br.hours) {
+        await client.query(
+          `INSERT INTO branch_hours(branch_id, weekday, opens_local, closes_local, closes_next_day) VALUES ($1,$2,$3,$4,$5)
+           ON CONFLICT (branch_id, weekday, opens_local) DO NOTHING`,
+          [br.id, h.weekday, h.opensLocal, h.closesLocal, h.closesNextDay],
+        );
+      }
+    }
+    for (const p of fx.products) {
+      await client.query(
+        `INSERT INTO products(id, business_id, name_en, name_ar, description_en, category, status) VALUES ($1,$2,$3,$4,$5,$6,$7)
+         ON CONFLICT (id) DO NOTHING`,
+        [p.id, p.businessId, p.name.en, p.name.ar ?? null, 'Synthetic demonstration product.', 'LOCAL_GOODS', p.status],
+      );
+      await client.query(
+        `INSERT INTO product_variants(id, business_id, product_id, sku, label, price_minor, unit) VALUES ($1,$2,$3,$4,$5,$6,$7)
+         ON CONFLICT (id) DO NOTHING`,
+        [p.variant.id, p.businessId, p.id, p.variant.sku, p.variant.label, p.variant.priceMinor, p.variant.unit],
+      );
+      const inv = await client.query(
+        `INSERT INTO inventory_balances(business_id, branch_id, variant_id, on_hand) VALUES ($1,$2,$3,$4)
+         ON CONFLICT (branch_id, variant_id) DO NOTHING RETURNING id`,
+        [p.businessId, p.inventory.branchId, p.variant.id, p.inventory.onHand],
+      );
+      if (inv.rows[0]) {
+        await client.query(
+          `INSERT INTO inventory_movements(inventory_id, kind, quantity_delta, source_key, reason) VALUES ($1,'INITIAL',$2,$3,'demo seed')
+           ON CONFLICT (source_key) DO NOTHING`,
+          [inv.rows[0].id, p.inventory.onHand, `demo-seed:${p.variant.id}`],
+        );
+      }
+    }
+    for (const u of fx.users) {
+      if (u.roleIntent === 'STAFF' && u.businessId) {
+        const m = await client.query(
+          `INSERT INTO business_memberships(business_id, user_id, role, permissions, all_branches) VALUES ($1,$2,'STAFF',$3,false)
+           ON CONFLICT (business_id, user_id) DO NOTHING RETURNING id`,
+          [u.businessId, u.id, u.permissions ?? []],
+        );
+        for (const branchId of m.rows[0] ? (u.branchIds ?? []) : []) {
+          await client.query(
+            `INSERT INTO membership_branches(membership_id, branch_id, business_id) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`,
+            [m.rows[0].id, branchId, u.businessId],
+          );
+        }
+      }
+      if (u.roleIntent === 'COMMUNITY_ADMIN' && u.regionId) {
+        await client.query(
+          `INSERT INTO region_memberships(region_id, user_id, role, permissions) VALUES ($1,$2,'COMMUNITY_ADMIN',$3)
+           ON CONFLICT (region_id, user_id) DO NOTHING`,
+          [u.regionId, u.id, u.permissions ?? []],
+        );
+      }
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  }
+}
+
+main().catch((err) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+});
