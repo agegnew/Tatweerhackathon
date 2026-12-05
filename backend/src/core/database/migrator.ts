@@ -20,9 +20,7 @@ export function readMigrations(dir = MIGRATIONS_DIR): MigrationFile[] {
     .sort()
     .map((file) => {
       // Normalize line endings so checksums are stable across git autocrlf settings.
-      const sql = fs.readFileSync(path.join(dir, file), 'utf8').replace(/
-/g, '
-');
+      const sql = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\r\n/g, '\n');
       return {
         version: file.slice(0, 4),
         name: file.replace(/\.sql$/, ''),
