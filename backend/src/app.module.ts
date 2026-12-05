@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
 import { CoreModule } from './core/core.module';
 import { AuthModule } from './features/auth/auth.module';
+import { InventoryModule } from './features/inventory/inventory.module';
+import { MediaModule } from './features/media/media.module';
 import { MembershipsModule } from './features/memberships/memberships.module';
+import { ProductsModule } from './features/products/products.module';
 import { RegionsModule } from './features/regions/regions.module';
 import { UsersModule } from './features/users/users.module';
 
@@ -18,6 +21,10 @@ import { UsersModule } from './features/users/users.module';
     MembershipsModule,
     RegionsModule,
     UsersModule,
+    // M1 — catalog, inventory and media (BE-006/BE-007/BE-008)
+    InventoryModule,
+    MediaModule,
+    ProductsModule,
   ],
 })
 export class AppModule {}
