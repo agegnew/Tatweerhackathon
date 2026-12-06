@@ -1,6 +1,6 @@
 # 18 — Implementation roadmap and delivery boundaries
 
-**Status:** DESIGN-BASELINE. **Planning date:** 5 December 2026, UAE time. **Owners:** Agegnew and Nati. All implementation remains TODO.
+**Status:** DESIGN-BASELINE. **Planning date:** 5 December 2026, UAE time. **Owners:** Agegnew, Nati and Simeion (from 6 December 2026). On 6 December the M0–M3 backend is implemented; see [progress](22-PROGRESS.md).
 
 The full vision is documented. Building every part before the finals is a different question. Two people can deliver a convincing, connected core; trying to launch a map, social feed, POS, wallet, logistics network and marketplace at production depth in one sprint is not a credible commitment. Priorities below preserve the full product while making the first delivery reviewable.
 
@@ -25,21 +25,21 @@ Build that path before polishing dozens of empty dashboards. It validates the sh
 
 ## 3. Dependency order
 
-| Milestone | Nati's main work | Agegnew's main work | Completion gate |
-|---|---|---|---|
-| M0 Contract and workspace | FE-001–007: design foundations, shells, typed API/mocks, session UX | BE-001–004: runtime, schema, auth, scoped access | INT-001; same fixtures/contracts and permissions |
-| M1 Merchant and discovery | FE-008–013, FE-033: onboarding, catalog, storefront, map, verification UI | BE-005–009, BE-035: merchant/catalog/stock/media/discovery/moderation | INT-002; approved merchant public, draft private |
-| M2 Counter sale and passport | FE-014–019, FE-022–023 | BE-010–016, BE-019–020 | INT-003/004 core; sale, receipt, stamp, refund, review |
-| M3 Retained relationship | FE-020–032, FE-040, FE-045 | BE-017–018, BE-021–028 | INT-004/005; reward plus after-visit purchase flow |
-| M4 Community commerce | FE-034–039 | BE-029–034 | INT-006; accepted and bounded campaign/box, simulation labels |
-| M5 Rehearsal and evidence | FE-041–043 | BE-036–039 | INT-007; safe repeatable demo and honest evidence |
-| M6 Optional assistance | FE-044 | BE-040 | Draft-only assistant after core gates; no automatic publishing |
+| Milestone | Nati's main work | Simeion's main work | Agegnew's main work | Completion gate |
+|---|---|---|---|---|
+| M0 Contract and workspace | FE-001–003, FE-005: workspace, design foundations, shells | FE-004, FE-006–007: typed API/mocks, session, permissions | BE-001–004: runtime, schema, auth, scoped access (implemented) | INT-001; same fixtures/contracts and permissions |
+| M1 Merchant and discovery | FE-008–013, FE-033: onboarding, catalog, storefront, map, verification UI | Permission gating for these screens | BE-005–009, BE-035 (implemented) | INT-002; approved merchant public, draft private |
+| M2 Counter sale and passport | FE-014–015, FE-018–019, FE-022 | FE-016–017, FE-023 | BE-010–016, BE-019–020 (implemented) | INT-003/004 core; sale, receipt, stamp, refund, review |
+| M3 Retained relationship | FE-020, FE-024, FE-026–027, FE-032 | FE-021, FE-025, FE-028–031, FE-040, FE-045 | BE-017–018, BE-021–028 (implemented) | INT-004/005; reward plus after-visit purchase flow |
+| M4 Community commerce | FE-034–035 | BE-030, BE-032, BE-034; FE-036–039 | BE-029, BE-031, BE-033 | INT-006; accepted and bounded campaign/box, simulation labels |
+| M5 Rehearsal and evidence | FE-041, FE-043 | FE-042 | BE-036–039 | INT-007; safe repeatable demo and honest evidence |
+| M6 Optional assistance | FE-044 | — | BE-040 | Draft-only assistant after core gates; no automatic publishing |
 
 Security, accessibility, fixture creation and deployment are continuous tasks, even when their final gate appears at M5. Do not wait until the last day to deploy the first core loop. Backend outbox/reliability work BE-014 precedes relying on background stamp/notification effects.
 
 ## 4. Capacity before the deadline
 
-For a 19-day development window, the following illustrates raw capacity. The team must replace assumed hours with actual availability before committing dates.
+For a 19-day development window, the following illustrates raw capacity for the original two people. Simeion joined on 6 December; add his actual availability to these figures. The team must replace assumed hours with actual availability before committing dates.
 
 | Average availability per person | Two-person raw hours | Approximate feature time after a 25% integration/review buffer |
 |---|---:|---:|
@@ -66,9 +66,9 @@ At low availability, commit to P0 and one convincing after-visit path. At medium
 
 ## 6. Parallel working agreement
 
-Agegnew publishes the endpoint contract, state transitions and fixture examples before implementing a feature. Nati builds against the same generated client and mocks. Both agree on errors as well as success responses. A change to an enum, required field, permission or money calculation is a contract change; update the API, fixtures and affected tasks in the same review.
+Agegnew publishes the endpoint contract, state transitions and fixture examples before implementing a feature. Nati and Simeion build against the same generated client and mocks. All agree on errors as well as success responses. A change to an enum, required field, permission or money calculation is a contract change; update the API, fixtures and affected tasks in the same review.
 
-Use small vertical branches or pull requests with task IDs. Avoid two people editing the same shared package without coordination. Nati owns reusable visual components; Agegnew owns authoritative API types/contracts, domain logic and database migrations. Frontend state may render an optimistic draft but cannot declare a final paid/redeemed/stamped state before the backend confirms it.
+Use small vertical branches or pull requests with task IDs. Follow the path-ownership and shared-file rules in [team responsibilities §11](17-TEAM-RESPONSIBILITIES.md); avoid two people editing the same shared package without coordination. Nati owns reusable visual components. Simeion owns the generated client, mocks and frontend state rules. Agegnew owns authoritative API contracts, domain logic and database migrations, except the migrations for Simeion’s modules. Frontend state may render an optimistic draft but cannot declare a final paid/redeemed/stamped state before the backend confirms it.
 
 At each integration checkpoint, stop adding unrelated work until the critical broken connection is fixed. “Frontend done” and “backend done” do not mean the user journey is done.
 

@@ -1,8 +1,8 @@
 # Liwa Community Platform — complete documentation package
 
-**Version 1.0 · 5 December 2026 · Asia/Dubai**  
+**Version 1.1 · 6 December 2026 · Asia/Dubai** (v1.0: 5 December 2026)  
 **Working title:** Liwa Community Platform. Final product/team name remains open.  
-**Team:** Nati — frontend and UI/UX. Agegnew — backend, database, security and infrastructure.
+**Team:** Nati — UI/UX and most frontend screens. Simeion — frontend logic (API client, session, permissions, transaction state) and three backend calculation tasks. Agegnew — backend core, database, security and infrastructure. See [team responsibilities](17-TEAM-RESPONSIBILITIES.md).
 
 ## What this project does
 
@@ -16,11 +16,12 @@ The customer Personal Impact Score was explicitly rejected and is excluded. Merc
 
 1. Read [product vision](01-PRODUCT-VISION.md), [features](02-FEATURES.md) and [decisions](24-DECISIONS-AND-OPEN-QUESTIONS.md) together.
 2. Agree the current P0 scope and contract at **INT-001**. The first milestone is a real integrated sale-to-stamp flow in the demo environment.
-3. **Nati:** start FE-001–004, then shells/auth and merchant/customer screens against the shared contract and mocks.
-4. **Agegnew:** start BE-001–004, then onboarding/catalog/inventory; respect the task dependency graph for checkout, outbox and orders.
-5. Integrate incrementally and record evidence in [progress](22-PROGRESS.md). Do not leave the first frontend/backend meeting until the end.
+3. **Nati:** start FE-001–003 and FE-005, then merchant/customer screens against the shared contract and mocks.
+4. **Simeion:** start BE-034, then FE-004 (client and mocks) as soon as the workspace exists, then sign-in, permissions and the customer payment flow.
+5. **Agegnew:** the M0–M3 backend is implemented; continue with BE-029/031/033 and support integration. Respect the task dependency graph.
+6. Integrate incrementally and record evidence in [progress](22-PROGRESS.md). Do not leave the first frontend/backend meeting until the end.
 
-This ZIP contains specifications and reference contracts. It does not contain implemented frontend/backend applications, deployed infrastructure, live merchant accounts or executed product tests. All implementation tasks begin **TODO**.
+This package contains specifications and reference contracts. The application code lives next to it in the repository (`backend/`, later `frontend/`). Implementation status is tracked in [progress](22-PROGRESS.md). Version 1.1 changes only team ownership, task owners and statuses; product rules, API and schema are unchanged.
 
 ## Scope and decision labels
 
@@ -61,12 +62,12 @@ The implementation repository will have separate `frontend/`, `backend/`, `infra
 | [14-SECURITY.md](14-SECURITY.md) | Authentication, scope isolation, fraud, uploads, privacy and sandbox boundaries |
 | [15-TESTING.md](15-TESTING.md) | 48 acceptance scenarios plus concurrency, money, browser and recovery checks |
 | [16-DEPLOYMENT.md](16-DEPLOYMENT.md) | Environment contract, local setup, operations, secrets, backup and rollback |
-| [17-TEAM-RESPONSIBILITIES.md](17-TEAM-RESPONSIBILITIES.md) | Nati/Agegnew ownership, review and collaboration model |
+| [17-TEAM-RESPONSIBILITIES.md](17-TEAM-RESPONSIBILITIES.md) | Nati/Simeion/Agegnew ownership, work distribution, GitHub path ownership and review model |
 | [18-IMPLEMENTATION-PLAN.md](18-IMPLEMENTATION-PLAN.md) | Prioritized roadmap, dependencies, schedule assumptions and cutline |
-| [19-FRONTEND-TASKS.md](19-FRONTEND-TASKS.md) | 45 detailed tasks for Nati, with acceptance and verification |
-| [20-BACKEND-TASKS.md](20-BACKEND-TASKS.md) | 40 detailed tasks for Agegnew, with acceptance and verification |
+| [19-FRONTEND-TASKS.md](19-FRONTEND-TASKS.md) | 45 detailed frontend tasks (Nati 26, Simeion 19), with acceptance and verification |
+| [20-BACKEND-TASKS.md](20-BACKEND-TASKS.md) | 40 detailed backend tasks (Agegnew 37, Simeion 3), with acceptance and verification |
 | [21-INTEGRATION-PLAN.md](21-INTEGRATION-PLAN.md) | 7 shared integration gates and contract handoffs |
-| [22-PROGRESS.md](22-PROGRESS.md) | 92-task TODO tracker, blockers, evidence and decision log |
+| [22-PROGRESS.md](22-PROGRESS.md) | 92-task tracker with current statuses, blockers, evidence and decision log |
 | [23-DEMO-AND-VALIDATION.md](23-DEMO-AND-VALIDATION.md) | Demonstration script, pilot interviews and honest impact evidence |
 | [24-DECISIONS-AND-OPEN-QUESTIONS.md](24-DECISIONS-AND-OPEN-QUESTIONS.md) | Confirmed choices, proposed defaults and live-launch dependencies |
 | [25-REQUIREMENTS-TRACEABILITY.md](25-REQUIREMENTS-TRACEABILITY.md) | Every agreed requirement mapped to documents, tasks and validation |
@@ -96,7 +97,7 @@ The implementation repository will have separate `frontend/`, `backend/`, `infra
 
 ## Document ownership and change order
 
-Agegnew owns backend contracts, schema, business-rule enforcement and operating setup. Nati owns interface design, frontend structure and presentation behavior. Both review API changes and shared customer/merchant journeys. Document a changed rule first, then update the API/schema, task acceptance, mocks and UI together.
+Agegnew owns backend contracts, schema, business-rule enforcement and operating setup. Nati owns interface design, frontend structure and presentation behavior. Simeion owns the generated client, frontend state and permission logic, and the box-economics, settlement and reporting modules. All three review API changes and shared customer/merchant journeys. Document a changed rule first, then update the API/schema, task acceptance, mocks and UI together.
 
 For conflicts, the latest explicit product decision and [decision register](24-DECISIONS-AND-OPEN-QUESTIONS.md) take precedence; the domain specification explains intended behavior. Do not silently choose a convenient interpretation for money, identity, consent or rewards. Independent reversible implementation work can proceed while a narrowly affected live decision remains open.
 

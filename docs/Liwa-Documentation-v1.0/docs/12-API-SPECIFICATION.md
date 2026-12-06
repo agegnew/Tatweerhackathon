@@ -1,6 +1,6 @@
 # 12 — API specification
 
-**Status:** DESIGN-BASELINE, not a running service. **Owner:** Agegnew. **Consumer/reviewer:** Nati. The machine-readable source is [OpenAPI 3.1](api/openapi.yaml). It includes operation IDs, HTTP paths, request/response schemas, security schemes, permissions, stages and error envelopes. Generate the frontend client from that file; do not maintain a second handwritten DTO catalog.
+**Status:** DESIGN-BASELINE, not a running service. **Owner:** Agegnew. **Consumers/reviewers:** Simeion (generated client) and Nati. The machine-readable source is [OpenAPI 3.1](api/openapi.yaml). It includes operation IDs, HTTP paths, request/response schemas, security schemes, permissions, stages and error envelopes. Generate the frontend client from that file; do not maintain a second handwritten DTO catalog.
 
 ## 1. Common contract
 
@@ -474,7 +474,7 @@ The table below is generated from the same contract as the frontend client. **P0
 ## 10. Contract change and integration process
 
 1. Agegnew updates the owning business rule, OpenAPI request/response and relevant schema/migration together.
-2. Nati reviews payload usability, empty/error/loading states and privacy projections before integration.
+2. Nati and Simeion review payload usability, empty/error/loading states and privacy projections before integration.
 3. Generate the client and mock fixtures from the contract. Keep UI form-validation schemas separate from authoritative backend policy.
 4. Implement tests for meaningful happy/adverse cases, especially authorization, payment identity, stock conflicts, refund limits and consent.
 5. Update the relevant task and integration gate with actual evidence. An endpoint stub does not make a task DONE.

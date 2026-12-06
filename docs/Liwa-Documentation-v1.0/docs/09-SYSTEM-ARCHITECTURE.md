@@ -1,6 +1,6 @@
 # 09 — System architecture
 
-**Status:** DESIGN-BASELINE for implementation; no application has been built by this documentation package. **Accountable:** Agegnew. **Frontend owner:** Nati. Read [business rules](04-BUSINESS-RULES.md) before implementing orchestration.
+**Status:** DESIGN-BASELINE for implementation; no application has been built by this documentation package. **Accountable:** Agegnew. **Frontend owners:** Nati (UI) and Simeion (frontend logic). Read [business rules](04-BUSINESS-RULES.md) before implementing orchestration.
 
 ## 1. System boundary
 

@@ -1,7 +1,7 @@
-# 19. Frontend task plan — Nati
+# 19. Frontend task plan — Nati and Simeion
 
-**Version:** 1.0 · **Date:** 5 December 2026 · **Owner:** Nati  
-**Status:** All tasks start at **TODO**. These are implementation tasks, not completed work.
+**Version:** 1.1 · **Date:** 6 December 2026 · **Owners:** Nati (UI/UX and most screens) and Simeion (frontend logic), per [team responsibilities §2](17-TEAM-RESPONSIBILITIES.md)  
+**Status:** All tasks are **TODO** on 6 December 2026. These are implementation tasks, not completed work. Each owner works only in their own feature folders ([§11](17-TEAM-RESPONSIBILITIES.md)).
 
 ## How to use this plan
 
@@ -9,59 +9,59 @@ The task IDs are stable. Complete a small usable slice, integrate it, then conti
 
 **P0** establishes the full first sale-to-stamp journey and its trust boundaries. **P1** expands discovery, repeat purchase, rewards and retention. **P2** adds controlled community boxes, advanced simulation and later tools. A P2 priority does not remove the feature from the agreed vision.
 
-A dependency labeled **BE-xxx integration** means the backend is needed to finish integration. Nati may start using the agreed mock contract before that backend task is done. FE-041 and FE-042 are continuous verification tasks; they are not reasons to delay all testing until the end.
+A dependency labeled **BE-xxx integration** means the backend is needed to finish integration. The task owner may start using the agreed mock contract before that backend task is done. FE-041 and FE-042 are continuous verification tasks; they are not reasons to delay all testing until the end.
 
 Use the states **TODO**, **IN_PROGRESS**, **BLOCKED**, **IN_REVIEW**, **DONE** in the shared progress document. “DONE” requires acceptance evidence and working integration where applicable. Visual completion with a hardcoded happy path is not done.
 
 ## Task index
 
-| ID | Task | Priority |
-|---|---|---|
-| FE-001 | Create the frontend workspace | P0 |
-| FE-002 | Create the shared design system | P0 |
-| FE-003 | Establish English, Arabic and RTL | P0 |
-| FE-004 | Generate API client and realistic mocks | P0 |
-| FE-005 | Build application shells and public browsing | P0 |
-| FE-006 | Implement passwordless authentication and sessions | P0 |
-| FE-007 | Implement business context and permission-aware navigation | P0 |
-| FE-008 | Build merchant onboarding and review status | P0 |
-| FE-009 | Build profile and branch/stall management | P0 |
-| FE-010 | Build catalog and inventory management | P0 |
-| FE-011 | Build media upload and publishing UI | P0 |
-| FE-012 | Build map and list discovery | P0 |
-| FE-013 | Build public storefront and product detail | P0 |
-| FE-014 | Build merchant Sell composer | P0 |
-| FE-015 | Build checkout QR presentation and monitor | P0 |
-| FE-016 | Build customer QR claim and payment choice | P0 |
-| FE-017 | Build payment outcome, receipt and guest claim | P0 |
-| FE-018 | Build merchant order handling and handover | P0 |
-| FE-019 | Build persistent passport collection | P0 |
-| FE-020 | Build challenge discovery and progress | P1 |
-| FE-021 | Build reward reservation and redemption | P1 |
-| FE-022 | Build verified purchase reviews and merchant response | P0 |
-| FE-023 | Build cancellation, refund and reversal experiences | P0 |
-| FE-024 | Build visit and experience stamp collection | P1 |
-| FE-025 | Build merchant offers and reward configuration | P1 |
-| FE-026 | Build Smart Explorer Route | P1 |
-| FE-027 | Build Live Liwa and video discovery | P1 |
-| FE-028 | Build single-merchant online cart and checkout | P1 |
-| FE-029 | Build order history and delivery/pickup tracking | P1 |
-| FE-030 | Build follows and granular communication consent | P1 |
-| FE-031 | Build notifications and merchant newsletter UI | P1 |
-| FE-032 | Build Return to Liwa event discovery | P1 |
-| FE-033 | Build region-scoped admin verification and moderation | P0 |
-| FE-034 | Build community campaign administration | P2 |
-| FE-035 | Build merchant campaign acceptance | P2 |
-| FE-036 | Build selectable Liwa Box | P2 |
-| FE-037 | Build box fulfillment and settlement views | P2 |
-| FE-038 | Build sandbox wallet experience | P2 |
-| FE-039 | Build merchant and community analytics | P2 |
-| FE-040 | Complete PWA and offline recovery | P1 |
-| FE-041 | Verify accessibility, responsiveness and performance | P0 |
-| FE-042 | Implement cross-app contract and journey tests | P0 |
-| FE-043 | Prepare demo interface data and walkthrough | P0 |
-| FE-044 | Build optional AI listing/translation draft UI | P2 |
-| FE-045 | Build team invitations and granular permissions | P1 |
+| ID | Task | Owner | Priority |
+|---|---|---|---|
+| FE-001 | Create the frontend workspace | Nati | P0 |
+| FE-002 | Create the shared design system | Nati | P0 |
+| FE-003 | Establish English, Arabic and RTL | Nati | P0 |
+| FE-004 | Generate API client and realistic mocks | Simeion | P0 |
+| FE-005 | Build application shells and public browsing | Nati | P0 |
+| FE-006 | Implement passwordless authentication and sessions | Simeion | P0 |
+| FE-007 | Implement business context and permission-aware navigation | Simeion | P0 |
+| FE-008 | Build merchant onboarding and review status | Nati | P0 |
+| FE-009 | Build profile and branch/stall management | Nati | P0 |
+| FE-010 | Build catalog and inventory management | Nati | P0 |
+| FE-011 | Build media upload and publishing UI | Nati | P0 |
+| FE-012 | Build map and list discovery | Nati | P0 |
+| FE-013 | Build public storefront and product detail | Nati | P0 |
+| FE-014 | Build merchant Sell composer | Nati | P0 |
+| FE-015 | Build checkout QR presentation and monitor | Nati | P0 |
+| FE-016 | Build customer QR claim and payment choice | Simeion | P0 |
+| FE-017 | Build payment outcome, receipt and guest claim | Simeion | P0 |
+| FE-018 | Build merchant order handling and handover | Nati | P0 |
+| FE-019 | Build persistent passport collection | Nati | P0 |
+| FE-020 | Build challenge discovery and progress | Nati | P1 |
+| FE-021 | Build reward reservation and redemption | Simeion | P1 |
+| FE-022 | Build verified purchase reviews and merchant response | Nati | P0 |
+| FE-023 | Build cancellation, refund and reversal experiences | Simeion | P0 |
+| FE-024 | Build visit and experience stamp collection | Nati | P1 |
+| FE-025 | Build merchant offers and reward configuration | Simeion | P1 |
+| FE-026 | Build Smart Explorer Route | Nati | P1 |
+| FE-027 | Build Live Liwa and video discovery | Nati | P1 |
+| FE-028 | Build single-merchant online cart and checkout | Simeion | P1 |
+| FE-029 | Build order history and delivery/pickup tracking | Simeion | P1 |
+| FE-030 | Build follows and granular communication consent | Simeion | P1 |
+| FE-031 | Build notifications and merchant newsletter UI | Simeion | P1 |
+| FE-032 | Build Return to Liwa event discovery | Nati | P1 |
+| FE-033 | Build region-scoped admin verification and moderation | Nati | P0 |
+| FE-034 | Build community campaign administration | Nati | P2 |
+| FE-035 | Build merchant campaign acceptance | Nati | P2 |
+| FE-036 | Build selectable Liwa Box | Simeion | P2 |
+| FE-037 | Build box fulfillment and settlement views | Simeion | P2 |
+| FE-038 | Build sandbox wallet experience | Simeion | P2 |
+| FE-039 | Build merchant and community analytics | Simeion | P2 |
+| FE-040 | Complete PWA and offline recovery | Simeion | P1 |
+| FE-041 | Verify accessibility, responsiveness and performance | Nati | P0 |
+| FE-042 | Implement cross-app contract and journey tests | Simeion | P0 |
+| FE-043 | Prepare demo interface data and walkthrough | Nati | P0 |
+| FE-044 | Build optional AI listing/translation draft UI | Nati | P2 |
+| FE-045 | Build team invitations and granular permissions | Simeion | P1 |
 
 ## Detailed tasks
 
@@ -113,7 +113,7 @@ Generate typed client and transport wrapper; create scenario-based mocks for bot
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P0 |
 | Depends on | FE-001; INT-001 contract agreement |
 | Contracts | api/openapi.yaml; error/envelope conventions |
@@ -141,7 +141,7 @@ Build phone/email verification, resend/cooldown, expired-code recovery and logou
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P0 |
 | Depends on | FE-004, FE-005; BE-003 integration |
 | Contracts | POST /auth/otp/request; /auth/otp/verify; /auth/logout; GET /me |
@@ -155,7 +155,7 @@ Show permitted businesses/branches and use server permission data to render avai
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P0 |
 | Depends on | FE-006; BE-004 integration |
 | Contracts | Business membership and branch-scoped permissions |
@@ -281,7 +281,7 @@ Build immutable quote review, guest/authenticated claim and explicit supported m
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P0 |
 | Depends on | FE-006, FE-015; BE-011, BE-013 integration |
 | Contracts | GET /checkout-links/{token}; POST /checkout-links/{token}/claim; POST /checkouts/{checkoutId}/payment-attempts |
@@ -295,7 +295,7 @@ Implement pending/confirmed/failed payment views, receipt, stamp-pending message
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P0 |
 | Depends on | FE-016; BE-012, BE-013, BE-015, BE-016 integration |
 | Contracts | Checkout status; GET /me/orders; POST /orders/{orderId}/claim |
@@ -351,7 +351,7 @@ Build customer reward terms/code and merchant redemption verification screens.
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P1 |
 | Depends on | FE-020, FE-007; BE-018 integration |
 | Contracts | GET /me/rewards; POST /rewards/{rewardGrantId}/reserve; POST .../reward-redemptions/{redemptionId}/confirm |
@@ -379,7 +379,7 @@ Build customer status/request information and merchant line/amount refund UI wit
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P0 |
 | Depends on | FE-017, FE-018, FE-019; BE-020 integration |
 | Contracts | POST /businesses/{businessId}/orders/{orderId}/refunds; order/refund status |
@@ -407,7 +407,7 @@ Build discount/bundle/reward terms with eligibility, dates, stock/caps and previ
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P1 |
 | Depends on | FE-010, FE-007; BE-022, BE-018 integration |
 | Contracts | Merchant offer and reward-template capabilities |
@@ -449,7 +449,7 @@ Build after-visit purchase/reorder cart with delivery/pickup selection and final
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P1 |
 | Depends on | FE-013, FE-016, FE-025; BE-025 integration |
 | Contracts | POST /orders returns OrderIntent {checkout, quoteId}; payment-attempt flow |
@@ -463,7 +463,7 @@ Build online order list/detail, delivery/pickup steps, cancellation eligibility 
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P1 |
 | Depends on | FE-028, FE-018; BE-025 integration |
 | Contracts | GET /me/orders; authorized order detail/fulfillment |
@@ -477,7 +477,7 @@ Build follow/unfollow and per-merchant/channel plus separate regional marketing 
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P1 |
 | Depends on | FE-006, FE-013; BE-026 integration |
 | Contracts | GET /me/follows; /me/consents and mutation capabilities |
@@ -491,7 +491,7 @@ Build customer inbox/preferences and merchant preview/schedule for consented aud
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P1 |
 | Depends on | FE-030, FE-027; BE-027 integration |
 | Contracts | GET /me/notifications; notification preferences and merchant communication capabilities |
@@ -561,7 +561,7 @@ Build campaign catalog, filters, selection counter, caps/diversity guidance and 
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P2 |
 | Depends on | FE-028, FE-034, FE-035; BE-030, BE-031 integration |
 | Contracts | GET /campaigns/{campaignId}; POST /campaigns/{campaignId}/quote; POST .../orders |
@@ -575,7 +575,7 @@ Build customer progress, merchant child tasks, admin packing overview and simula
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P2 |
 | Depends on | FE-036, FE-018, FE-033; BE-031, BE-032 integration |
 | Contracts | Parent/child campaign orders, fulfillment and simulated settlement capabilities |
@@ -589,7 +589,7 @@ Build labeled demonstration balance and payment method integrated with checkout.
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P2 |
 | Depends on | FE-016, FE-017; BE-033 integration |
 | Contracts | Sandbox wallet balance/history/transfer capabilities gated by environment |
@@ -603,7 +603,7 @@ Build internal dashboards with defined metrics, date filters, assurance breakdow
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P2 |
 | Depends on | FE-007, FE-033; BE-034 integration |
 | Contracts | Scoped sales/repeat-customer/campaign reports |
@@ -617,7 +617,7 @@ Add installable customer shell, safe cached public content and reconnect UX.
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P1 |
 | Depends on | FE-005, FE-012, FE-017 |
 | Contracts | Public-cache policy; manifest/service-worker design |
@@ -645,7 +645,7 @@ Build meaningful browser tests against real backend for core role and transactio
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P0 |
 | Depends on | FE-004; add cases as FE-008 through FE-039 land |
 | Contracts | INT-001 through INT-007; testing plan |
@@ -687,7 +687,7 @@ Build owner/authorized manager staff invitations, branch assignments and permiss
 
 | Field | Specification |
 |---|---|
-| Owner | Nati |
+| Owner | Simeion |
 | Priority | P1 |
 | Depends on | FE-007; BE-004 integration |
 | Contracts | Membership invitations, branch grants, role update/revocation |

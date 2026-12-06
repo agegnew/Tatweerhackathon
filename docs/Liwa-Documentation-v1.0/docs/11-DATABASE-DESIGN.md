@@ -1,6 +1,6 @@
 # 11 — Database design
 
-**Status:** DESIGN-BASELINE. **Owner:** Agegnew. The [reference SQL](database/schema.sql) describes the full vision. Implement it through reviewed, phase-appropriate migrations; do not interpret the number of tables as the amount required for the first working sale.
+**Status:** DESIGN-BASELINE. **Owner:** Agegnew (Simeion writes the migrations for his analytics, settlement and box-economics modules). The [reference SQL](database/schema.sql) describes the full vision. Implement it through reviewed, phase-appropriate migrations; do not interpret the number of tables as the amount required for the first working sale.
 
 The SQL file gives exact column names, types, defaults, primary keys, foreign keys, checks and initial indexes. This document explains why those records exist and the transactions that keep them truthful. A syntax-valid schema does not by itself enforce authorization, financial provider behavior or every cross-row invariant.
 

@@ -1,6 +1,6 @@
-# 20 — Agegnew's backend and infrastructure tasks
+# 20 — Backend and infrastructure tasks (Agegnew, with three by Simeion)
 
-**Owner:** Agegnew. **Status:** every task is TODO. **Scope:** all backend, database, APIs, security, integrations and infrastructure. Nati owns the corresponding UI tasks in [frontend tasks](19-FRONTEND-TASKS.md).
+**Owners:** Agegnew, except BE-030, BE-032 and BE-034, which Simeion owns from 6 December 2026 ([team responsibilities §2](17-TEAM-RESPONSIBILITIES.md)). **Status:** as of 6 December 2026, see the index below and [progress](22-PROGRESS.md). **Scope:** all backend, database, APIs, security, integrations and infrastructure. Nati and Simeion own the corresponding UI tasks in [frontend tasks](19-FRONTEND-TASKS.md).
 
 Task numbers are stable identifiers, not execution order. Follow dependencies: for example, outbox and order-finalization foundations are needed before completing manual/provider payment tasks. A dependency on a later number is intentional and is not a cycle. Mocking a dependency can unblock UI development but cannot complete an integrated backend task.
 
@@ -10,48 +10,48 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 
 ## Task index
 
-| ID | Task | Priority | Status |
-|---|---|---|---|
-| BE-001 | Bootstrap the backend workspace and configuration | P0 | TODO |
-| BE-002 | Implement the database migration foundation | P0 | TODO |
-| BE-003 | Implement OTP authentication and server sessions | P0 | TODO |
-| BE-004 | Enforce business, branch and region permissions | P0 | TODO |
-| BE-005 | Implement merchant onboarding and branch lifecycle | P0 | TODO |
-| BE-006 | Build product, variant and price APIs | P0 | TODO |
-| BE-007 | Implement inventory, holds and movements | P0 | TODO |
-| BE-008 | Implement safe media upload and publication | P0 basic; P1 video processing | TODO |
-| BE-009 | Implement public map and discovery queries | P0 | TODO |
-| BE-010 | Build authoritative checkout composition and quoting | P0 | TODO |
-| BE-011 | Implement QR links, payer binding and receipt claims | P0 | TODO |
-| BE-012 | Record manual cash and external-terminal sales | P0 | TODO |
-| BE-013 | Integrate the payment adapter and provider sandbox | P0 | TODO |
-| BE-014 | Implement transactional outbox and event consumers | P0 | TODO |
-| BE-015 | Implement order finalization, fulfillment and receipts | P0 | TODO |
-| BE-016 | Implement the persistent passport and purchase stamps | P0 | TODO |
-| BE-017 | Implement versioned challenges and eligibility | P1 | TODO |
-| BE-018 | Implement funded rewards and atomic redemption | P1 | TODO |
-| BE-019 | Implement transaction-linked reviews and seller replies | P0 | TODO |
-| BE-020 | Implement cancellations, refunds and compensation | P0 | TODO |
-| BE-021 | Implement visit and experience verification | P1 | TODO |
-| BE-022 | Implement merchant offers and pricing eligibility | P1 | TODO |
-| BE-023 | Build Smart Explorer Route planning | P1 | TODO |
-| BE-024 | Implement Live Liwa, posts and video discovery | P1 | TODO |
-| BE-025 | Implement after-visit single-merchant ordering | P1 | TODO |
-| BE-026 | Implement follows and separate communication consent | P1 | TODO |
-| BE-027 | Implement transactional and consented notifications | P1 | TODO |
-| BE-028 | Implement Return to Liwa events and future offers | P1 | TODO |
-| BE-029 | Implement community campaign proposals and consent | P2 | TODO |
-| BE-030 | Validate box economics and selection constraints | P2 | TODO |
-| BE-031 | Implement box checkout and merchant child orders | P2 | TODO |
-| BE-032 | Implement settlement statements and payout simulation | P2 | TODO |
-| BE-033 | Implement the AirPay wallet demonstration adapter | P2 | TODO |
-| BE-034 | Implement internal business and community reporting | P2; basic evidence queries earlier | TODO |
-| BE-035 | Implement administrative verification and moderation | P0 basic; P1 expanded | TODO |
-| BE-036 | Implement privacy, audit and retention jobs | P0 minimum controls; P1 full requests | TODO |
-| BE-037 | Implement deployment, backups and observability | P0 | TODO |
-| BE-038 | Verify transaction security and reliability gates | P0, repeated for P1/P2 changes | TODO |
-| BE-039 | Create reproducible fixtures and demo reset tooling | P0 | TODO |
-| BE-040 | Add optional merchant listing and translation drafts | P2 optional | TODO |
+| ID | Task | Owner | Priority | Status |
+|---|---|---|---|---|
+| BE-001 | Bootstrap the backend workspace and configuration | Agegnew | P0 | IN_REVIEW |
+| BE-002 | Implement the database migration foundation | Agegnew | P0 | IN_REVIEW |
+| BE-003 | Implement OTP authentication and server sessions | Agegnew | P0 | IN_REVIEW |
+| BE-004 | Enforce business, branch and region permissions | Agegnew | P0 | IN_REVIEW |
+| BE-005 | Implement merchant onboarding and branch lifecycle | Agegnew | P0 | IN_REVIEW |
+| BE-006 | Build product, variant and price APIs | Agegnew | P0 | IN_REVIEW |
+| BE-007 | Implement inventory, holds and movements | Agegnew | P0 | IN_REVIEW |
+| BE-008 | Implement safe media upload and publication | Agegnew | P0 basic; P1 video processing | IN_REVIEW |
+| BE-009 | Implement public map and discovery queries | Agegnew | P0 | IN_REVIEW |
+| BE-010 | Build authoritative checkout composition and quoting | Agegnew | P0 | IN_REVIEW |
+| BE-011 | Implement QR links, payer binding and receipt claims | Agegnew | P0 | IN_REVIEW |
+| BE-012 | Record manual cash and external-terminal sales | Agegnew | P0 | IN_REVIEW |
+| BE-013 | Integrate the payment adapter and provider sandbox | Agegnew | P0 | IN_REVIEW |
+| BE-014 | Implement transactional outbox and event consumers | Agegnew | P0 | IN_REVIEW |
+| BE-015 | Implement order finalization, fulfillment and receipts | Agegnew | P0 | IN_REVIEW |
+| BE-016 | Implement the persistent passport and purchase stamps | Agegnew | P0 | IN_REVIEW |
+| BE-017 | Implement versioned challenges and eligibility | Agegnew | P1 | IN_REVIEW |
+| BE-018 | Implement funded rewards and atomic redemption | Agegnew | P1 | IN_REVIEW |
+| BE-019 | Implement transaction-linked reviews and seller replies | Agegnew | P0 | IN_REVIEW |
+| BE-020 | Implement cancellations, refunds and compensation | Agegnew | P0 | IN_REVIEW |
+| BE-021 | Implement visit and experience verification | Agegnew | P1 | IN_REVIEW |
+| BE-022 | Implement merchant offers and pricing eligibility | Agegnew | P1 | IN_REVIEW |
+| BE-023 | Build Smart Explorer Route planning | Agegnew | P1 | IN_REVIEW |
+| BE-024 | Implement Live Liwa, posts and video discovery | Agegnew | P1 | IN_REVIEW |
+| BE-025 | Implement after-visit single-merchant ordering | Agegnew | P1 | IN_REVIEW |
+| BE-026 | Implement follows and separate communication consent | Agegnew | P1 | IN_REVIEW |
+| BE-027 | Implement transactional and consented notifications | Agegnew | P1 | IN_REVIEW |
+| BE-028 | Implement Return to Liwa events and future offers | Agegnew | P1 | IN_REVIEW |
+| BE-029 | Implement community campaign proposals and consent | Agegnew | P2 | TODO |
+| BE-030 | Validate box economics and selection constraints | Simeion | P2 | TODO |
+| BE-031 | Implement box checkout and merchant child orders | Agegnew | P2 | TODO |
+| BE-032 | Implement settlement statements and payout simulation | Simeion | P2 | TODO |
+| BE-033 | Implement the AirPay wallet demonstration adapter | Agegnew | P2 | TODO |
+| BE-034 | Implement internal business and community reporting | Simeion | P2; basic evidence queries earlier | TODO |
+| BE-035 | Implement administrative verification and moderation | Agegnew | P0 basic; P1 expanded | IN_REVIEW |
+| BE-036 | Implement privacy, audit and retention jobs | Agegnew | P0 minimum controls; P1 full requests | IN_PROGRESS |
+| BE-037 | Implement deployment, backups and observability | Agegnew | P0 | IN_PROGRESS |
+| BE-038 | Verify transaction security and reliability gates | Agegnew | P0, repeated for P1/P2 changes | IN_REVIEW |
+| BE-039 | Create reproducible fixtures and demo reset tooling | Agegnew | P0 | IN_REVIEW |
+| BE-040 | Add optional merchant listing and translation drafts | Agegnew | P2 optional | TODO |
 
 ## Detailed tasks
 
@@ -64,7 +64,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/; infrastructure/` |
 | Depends on | None |
 | Contracts / UI handoff | FE-001, INT-001; architecture and repository structure |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Create the NestJS/TypeScript workspace, package scripts, pinned supported runtime/dependencies, validated environment configuration and local service wiring. Establish lint/import rules, lockfile and a repeatable clean setup.
 
@@ -85,7 +85,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/core/database/; backend/migrations/` |
 | Depends on | BE-001 |
 | Contracts / UI handoff | 11-DATABASE-DESIGN.md; database/schema.sql |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Translate the reference schema into explicit versioned migrations. Set up PostgreSQL/PostGIS access with TypeORM data mapping, transaction helpers and consistent money/time conventions.
 
@@ -106,7 +106,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/auth/; users/; core/security/` |
 | Depends on | BE-001, BE-002 |
 | Contracts / UI handoff | POST /auth/otp/request, /auth/otp/verify, /auth/logout; GET /me; FE-006 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Implement purpose-bound OTP challenges, verification, session issue/revocation, CSRF and secure cookie behavior. Provide a local development adapter and a provider interface.
 
@@ -127,7 +127,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/businesses/; regions/; core/guards/` |
 | Depends on | BE-002, BE-003 |
 | Contracts / UI handoff | 03-ROLES-AND-PERMISSIONS.md; FE-007, FE-045 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Implement active memberships, scoped permission resolution, owner/manager/staff assignments, region administrators and permission-aware resource queries. Include invitation and revocation service contracts.
 
@@ -148,7 +148,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/businesses/; regions/` |
 | Depends on | BE-003, BE-004 |
 | Contracts / UI handoff | Business and branch APIs; FE-008, FE-009, FE-033 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Create business drafts, profiles, permanent/temporary branches, hours and verification submissions. Record decisions, reasons and evidence references without exposing private documents.
 
@@ -169,7 +169,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/products/` |
 | Depends on | BE-002, BE-004, BE-005 |
 | Contracts / UI handoff | Business products APIs; FE-010, FE-013 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Implement seller-owned product/variant records, localized fields, price in fils, publication state, category and media references. Separate editable catalog data from immutable checkout snapshots.
 
@@ -190,7 +190,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/inventory/` |
 | Depends on | BE-002, BE-004, BE-006 |
 | Contracts / UI handoff | Inventory capabilities; checkout reservation contract; FE-010 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Represent stock per variant/location, immutable adjustments/movements and expiring reservations. Use deterministic row-lock ordering when a basket spans several inventory rows.
 
@@ -211,7 +211,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/media/; core/storage/` |
 | Depends on | BE-001, BE-004, BE-005 |
 | Contracts / UI handoff | Upload capability and media status APIs; FE-011, FE-027 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Provide constrained signed uploads, metadata validation, quarantine/processing states, safe public renditions and controlled deletion. Start with product photos; add short video processing for the feed.
 
@@ -232,7 +232,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/discovery/; core/maps/` |
 | Depends on | BE-005, BE-006 |
 | Contracts / UI handoff | GET /regions, /businesses, /businesses/{businessId}, /map/locations; FE-012, FE-013 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Provide paginated public business/product discovery, category filters, distance/bounds queries and active branch hours using PostGIS. Preserve a list response for users without location access.
 
@@ -253,7 +253,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/airpay/; orders/` |
 | Depends on | BE-004, BE-006, BE-007 |
 | Contracts / UI handoff | POST /businesses/{businessId}/checkouts; open action; FE-014, FE-015 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Create DRAFT sales, compute server totals and open a checkout with immutable item/price/offer/tax snapshots and inventory holds. A checkout is not an unpaid order.
 
@@ -274,7 +274,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/airpay/; orders/` |
 | Depends on | BE-003, BE-010 |
 | Contracts / UI handoff | GET /checkout-links/{token}; claim; POST /orders/{orderId}/claim; FE-016, FE-017 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Generate opaque hashed expiring QR secrets, bind one authenticated or guest payer session, and implement later verified-account attachment through a separate receipt claim secret.
 
@@ -295,7 +295,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/payments/; airpay/` |
 | Depends on | BE-004, BE-010, BE-011, BE-014, BE-015 |
 | Contracts / UI handoff | Manual payment confirmation endpoint; FE-017, FE-018 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Allow authorized staff to record received cash or non-integrated terminal payment with the proper evidence label. Finalize payment, order/handover, stock and outbox effects in the defined transaction.
 
@@ -316,7 +316,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/payments/; core/integrations/` |
 | Depends on | BE-010, BE-011, BE-014, BE-015 |
 | Contracts / UI handoff | POST /checkouts/{checkoutId}/payment-attempts; webhook; FE-017 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Implement a provider-neutral adapter, deterministic simulator and selected provider sandbox when credentials are available. Verify webhooks, persist attempts/events and provide status reconciliation.
 
@@ -337,7 +337,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/core/events/; features/*/events/` |
 | Depends on | BE-002 |
 | Contracts / UI handoff | Domain event contracts in architecture/API; INT-003 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Persist outbox events in the same database transaction as the state change, deliver through a worker, and deduplicate each consumer. Provide retries, dead-letter visibility and safe replay.
 
@@ -358,7 +358,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/orders/` |
 | Depends on | BE-002, BE-004, BE-007, BE-010, BE-014 |
 | Contracts / UI handoff | Merchant order capabilities and GET /me/orders; FE-017, FE-018, FE-029 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Create CONFIRMED merchant orders only after successful payment. Counter cash plus handover may complete atomically; online orders follow preparing/ready/shipped/completed states with evidence.
 
@@ -379,7 +379,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/passport/` |
 | Depends on | BE-014, BE-015 |
 | Contracts / UI handoff | GET /me/passport; passport.stamp.awarded; FE-019 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Create a user passport, append eligible completed-order purchase stamps, preserve history and expose challenge-ready provenance. Online is a channel attribute, not a second stamp for one order.
 
@@ -400,7 +400,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/passport/` |
 | Depends on | BE-016, BE-005 |
 | Contracts / UI handoff | GET /challenges; passport challenge views; FE-020 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Define merchant/community challenge versions, eligible stamp evidence, date windows, distinct-merchant/location counts and completion conditions. Freeze terms when participation begins.
 
@@ -421,7 +421,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/rewards/` |
 | Depends on | BE-016, BE-017, BE-022 |
 | Contracts / UI handoff | GET /me/rewards; reserve/confirm redemption; FE-021 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Create merchant-owned reward definitions and grants with stock/budget limits; reserve briefly, confirm at an authorized branch, expire/release safely and revoke unspent dependent grants after refunds.
 
@@ -442,7 +442,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/reviews/` |
 | Depends on | BE-003, BE-004, BE-015 |
 | Contracts / UI handoff | POST /orders/{orderId}/reviews; review/reply resources; FE-022 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Allow a purchaser to review their completed merchant order once, edit under policy, and receive an owner reply. Preserve moderation/report history and accurate payment-evidence labels.
 
@@ -463,7 +463,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/orders/; payments/; passport/` |
 | Depends on | BE-012, BE-013, BE-015, BE-016 |
 | Contracts / UI handoff | POST /businesses/{businessId}/orders/{orderId}/refunds; FE-023 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Cancel unpaid checkouts safely; record line-based partial/full refunds through the appropriate payment adapter/manual evidence; recompute stock and loyalty effects using original sale terms.
 
@@ -484,7 +484,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/passport/; businesses/` |
 | Depends on | BE-004, BE-016, BE-017 |
 | Contracts / UI handoff | Visit/experience capability contracts; FE-024 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Provide rotating staff challenges or explicit staff confirmation for physical visits and completed experiences. Make location assistance optional and record verification provenance.
 
@@ -505,7 +505,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/promotions/` |
 | Depends on | BE-004, BE-006, BE-007, BE-010 |
 | Contracts / UI handoff | Merchant offer APIs and quote integration; FE-025 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Support the documented percentage/fixed/BOGO/bundle/returning-customer/passport offer types with duration, SKU scope, minimum spend, caps, funding and explicit no-stacking default.
 
@@ -526,7 +526,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/routes/; core/maps/` |
 | Depends on | BE-009 |
 | Contracts / UI handoff | POST /routes/preview; FE-026 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Create a bounded itinerary using selected interests, available time, budget, start point, opening windows and travel estimates. Use a map-provider adapter and explicit estimate/fallback fields.
 
@@ -547,7 +547,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/live-liwa/; discovery/; media/` |
 | Depends on | BE-004, BE-008, BE-009, BE-022 |
 | Contracts / UI handoff | GET /feed and merchant post resources; FE-027 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Publish merchant-controlled videos, announcements, timed offers and local activity with moderation, pagination and deterministic discovery rules.
 
@@ -568,7 +568,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/orders/; airpay/` |
 | Depends on | BE-006, BE-007, BE-010, BE-013, BE-015, BE-020, BE-022 |
 | Contracts / UI handoff | POST /orders returns OrderIntent; GET /me/orders; FE-028, FE-029 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Prepare a server-quoted checkout for a single seller online cart, with permitted delivery/pickup details and later fulfillment. Actual merchant order creation occurs only after successful payment.
 
@@ -589,7 +589,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/users/; notifications/; discovery/` |
 | Depends on | BE-003, BE-005 |
 | Contracts / UI handoff | GET/modify /me/follows and /me/consents; FE-030 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Store followed businesses independently from marketing preferences. Record channel, business/region, purpose/version, source and timestamp for explicit opt-ins/withdrawals.
 
@@ -610,7 +610,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/notifications/; core/integrations/` |
 | Depends on | BE-014, BE-026 |
 | Contracts / UI handoff | GET /me/notifications; channel delivery adapters; FE-031 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Deliver receipts/order updates through operational channels and newsletters/merchant offers through separately permitted marketing channels. Support in-app inbox, retries, send-time checks and unsubscribe.
 
@@ -631,7 +631,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/discovery/; live-liwa/` |
 | Depends on | BE-004, BE-005, BE-024, BE-026 |
 | Contracts / UI handoff | GET /events; merchant/admin event resources; FE-032 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Publish dated experiences, seasonal activity and returning-visitor offers with location, organizer, capacity/booking information and validity. Keep event discovery separate from unbuilt ticketing.
 
@@ -668,9 +668,10 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 
 | Field | Value |
 |---|---|
-| Owner | Agegnew |
+| Owner | Simeion |
 | Priority | P2 |
-| Target | `backend/src/features/liwa-box/; campaigns/` |
+| Target | `backend/src/features/box-economics/` (own module; reads campaign terms through the campaigns module’s exported services) |
+| Can start before dependencies | Pure validator and exhaustive basket tests on fixtures before BE-029 lands; wire it to campaign tables afterwards |
 | Depends on | BE-029, BE-007 |
 | Contracts / UI handoff | POST /campaigns/{campaignId}/quote; FE-036 |
 | Status | TODO |
@@ -692,7 +693,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Owner | Agegnew |
 | Priority | P2 |
 | Target | `backend/src/features/liwa-box/; orders/; inventory/` |
-| Depends on | BE-025, BE-029, BE-030, BE-014 |
+| Depends on | BE-025, BE-029, BE-030 (Simeion), BE-014 |
 | Contracts / UI handoff | POST /campaigns/{campaignId}/orders returns OrderIntent; FE-036, FE-037 |
 | Status | TODO |
 
@@ -710,9 +711,10 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 
 | Field | Value |
 |---|---|
-| Owner | Agegnew |
+| Owner | Simeion |
 | Priority | P2 |
-| Target | `backend/src/features/campaigns/; payments/` |
+| Target | `backend/src/features/settlements/` (own module; reads campaign, order and refund data through exported services) |
+| Can start before dependencies | Statement model, rounding and adjustment rules for single-merchant orders and refunds before BE-031 lands; add merchant child orders afterwards |
 | Depends on | BE-020, BE-031 |
 | Contracts / UI handoff | Merchant/admin settlement capability; FE-037 |
 | Status | TODO |
@@ -752,7 +754,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 
 | Field | Value |
 |---|---|
-| Owner | Agegnew |
+| Owner | Simeion |
 | Priority | P2; basic evidence queries earlier |
 | Target | `backend/src/features/analytics/` |
 | Depends on | BE-015, BE-016, BE-020, BE-026 |
@@ -778,7 +780,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/businesses/; media/; reviews/; regions/` |
 | Depends on | BE-004, BE-005 |
 | Contracts / UI handoff | Region-scoped admin APIs; FE-033 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Provide queues for merchant verification, reported content and appeals, with reasoned decisions, suspension effects and audit references. Separate operational controls from merchant-owned commercial terms.
 
@@ -799,7 +801,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/core/audit/; features/users/; notifications/` |
 | Depends on | BE-003, BE-004, BE-014 |
 | Contracts / UI handoff | Security/privacy contracts; FE-030 |
-| Status | TODO |
+| Status | IN_PROGRESS |
 
 **Deliverable:** Record sensitive state changes and support access; implement account data requests, consent deletion and configurable retention/anonymization jobs based on D-011.
 
@@ -820,7 +822,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `infrastructure/; backend/src/core/health/; config/` |
 | Depends on | BE-001, BE-002 |
 | Contracts / UI handoff | 16-DEPLOYMENT.md; /health/live, /health/ready; INT-007 |
-| Status | TODO |
+| Status | IN_PROGRESS |
 
 **Deliverable:** Create Docker/CI configuration, release scripts, safe environment validation, health checks, structured metrics/logs, backups and a documented rollback/restore path.
 
@@ -841,7 +843,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/tests/; features/*/tests/` |
 | Depends on | BE-004, BE-012, BE-013, BE-016, BE-020 |
 | Contracts / UI handoff | 15-TESTING.md T-001..048; FE-042; INT-003/004/007 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Run the required adversarial integration/concurrency tests and resolve concrete defects in tenant isolation, payment, stock, claims, refunds and passport effects.
 
@@ -862,7 +864,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/seeds/; backend/tests/fixtures/; infrastructure/` |
 | Depends on | BE-002, BE-005, BE-006 |
 | Contracts / UI handoff | examples/demo-fixtures.json; FE-043; INT-007 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Build deterministic synthetic merchants/products, users/roles, branch locations and scenario states for onboarding, sale, refund, reward, repeat purchase and later box demonstrations.
 

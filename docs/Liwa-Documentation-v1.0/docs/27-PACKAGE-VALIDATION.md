@@ -41,3 +41,7 @@ The SQL has **not** been executed as migrations on a running PostgreSQL/PostGIS 
 The sample data is synthetic. No actual money moved, no external message was sent, no merchant accepted a campaign and no live service was deployed. Production provider, operational and funding dependencies remain in [the decision register](24-DECISIONS-AND-OPEN-QUESTIONS.md).
 
 This is a checked implementation blueprint. Completion of product behavior is established by the named task and integration gates, with evidence recorded in [progress](22-PROGRESS.md).
+
+## Revision 1.1 (6 December 2026)
+
+Simeion joined the team. Task owners changed for 19 frontend and 3 backend tasks. Backend statuses were synced to the implemented code, and GitHub collaboration rules were added to [team responsibilities](17-TEAM-RESPONSIBILITIES.md). Product rules, the API contract, the reference SQL and the fixtures are unchanged. The task inventory is still 45 FE + 40 BE + 7 INT = 92. Relative links in the edited documents were re-checked, and `SHA256SUMS.txt` was regenerated over the LF-normalized files.

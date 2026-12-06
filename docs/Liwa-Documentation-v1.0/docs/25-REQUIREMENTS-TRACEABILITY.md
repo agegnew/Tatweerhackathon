@@ -2,9 +2,9 @@
 
 This matrix preserves all forty requirements from [the feature catalog](02-FEATURES.md). It maps the product intent to its owning documents, named team tasks, integration gates and baseline acceptance cases. A link is planned coverage, not a claim that tests have run. Each task card adds its own verification details; later findings extend the catalogue without renumbering IDs.
 
-Document numbers resolve through [the index](README.md). Frontend tasks belong to **Nati**; backend tasks belong to **Agegnew**. INT gates belong to both. The optional AI assistant remains a P2 draft-only feature. The rejected Personal Impact Score is intentionally excluded from the build.
+Document numbers resolve through [the index](README.md). Frontend tasks belong to **Nati** or **Simeion**, and backend tasks to **Agegnew** or **Simeion** (owners in [TASK-INDEX.csv](TASK-INDEX.csv) and [team responsibilities §2](17-TEAM-RESPONSIBILITIES.md)). INT gates belong to all three. The optional AI assistant remains a P2 draft-only feature. The rejected Personal Impact Score is intentionally excluded from the build.
 
-| Requirement | Coverage | Documents | Nati | Agegnew | Gate | Baseline checks |
+| Requirement | Coverage | Documents | Frontend tasks | Backend tasks | Gate | Baseline checks |
 |---|---|---|---|---|---|---|
 | RQ-001 | Lasting local opportunity across visit lifecycle | 01,02,23 | FE-012, FE-019, FE-028, FE-039 | BE-009, BE-016, BE-025, BE-034 | INT-003, INT-005 | T-023, T-035 |
 | RQ-002 | Guest browsing and verified passwordless identity | 03,05,14 | FE-005, FE-006 | BE-003, BE-004 | INT-001 | T-001, T-002, T-003 |
@@ -60,6 +60,6 @@ Document numbers resolve through [the index](README.md). Frontend tasks belong t
 
 ## Cross-domain acceptance ownership
 
-**Nati** proves the visitor/merchant/admin sees accurate prices, status, consent and recovery options. **Agegnew** proves those states are enforced by authoritative data, permissions, transactional invariants and provider evidence. **Both** complete the integrated journey with a second device/browser context and record evidence in [progress](22-PROGRESS.md).
+The **frontend owners** (Nati and Simeion) prove the visitor/merchant/admin sees accurate prices, status, consent and recovery options. The **backend owners** (Agegnew, and Simeion for BE-030/032/034) prove those states are enforced by authoritative data, permissions, transactional invariants and provider evidence. **All three** complete the integrated journey with a second device/browser context and record evidence in [progress](22-PROGRESS.md).
 
 The machine-readable API and SQL describe the complete planned system. P0/P1/P2 staging orders delivery; it does not remove an agreed feature. [Open decisions](24-DECISIONS-AND-OPEN-QUESTIONS.md) identify the live operating dependencies and safe prototype defaults.

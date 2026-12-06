@@ -1,6 +1,6 @@
 # 15 — Testing and acceptance strategy
 
-**Status:** DESIGN-BASELINE; no implementation tests have run. **Owners:** Agegnew for backend/security, Nati for frontend/accessibility, both for integration.
+**Status:** DESIGN-BASELINE; no implementation tests have run. **Owners:** Agegnew for backend/security, Nati for frontend UI/accessibility, Simeion for frontend logic and cross-app journeys (and his backend modules), all three for integration.
 
 Test the promises that can break: one charge, correct stock, one eligible stamp, controlled rewards, merchant independence and a usable bilingual journey. Do not spend the deadline writing tests that merely repeat a function's implementation or assert that a static label exists.
 
@@ -11,7 +11,7 @@ Test the promises that can break: one charge, correct stock, one eligible stamp,
 | Domain tests | Money allocation, eligibility, transitions, campaign feasibility | Backend test runner chosen with Nest bootstrap | Agegnew |
 | Database integration | Transactions, constraints, locks, scoped queries, outbox | Real disposable PostgreSQL with PostGIS | Agegnew |
 | API/contract tests | Authorization, status codes, request/response schemas | OpenAPI validation and HTTP integration runner | Agegnew; Nati consumes |
-| UI behavior | Forms, disabled states, recovery, RTL layout logic | Frontend test runner + DOM tooling | Nati |
+| UI behavior | Forms, disabled states, recovery, RTL layout logic | Frontend test runner + DOM tooling | Nati; Simeion for state and permission logic |
 | Browser journey | Merchant and visitor flows across actual APIs | Playwright baseline | Both |
 | Provider sandbox | Payment success, failure, duplicate/late webhook, refunds | Selected provider's test mode or explicit simulator | Agegnew |
 | Operational rehearsal | Backup restore, deployment, restart recovery | Disposable staging environment | Agegnew |
@@ -99,7 +99,7 @@ Tax fixtures use an explicit test policy and label it. They do not establish a l
 
 ## 5. Browser journeys that matter
 
-The minimum release rehearsal uses two browser contexts or devices, one for cashier and one for visitor. Nati drives the visitor flow while Agegnew observes server evidence; then swap. Cover:
+The minimum release rehearsal uses two browser contexts or devices, one for cashier and one for visitor. Nati or Simeion drives the visitor flow while Agegnew observes server evidence; then swap. Cover:
 
 1. Guest discovery → storefront → sign-in → merchant sale → QR → explicit payment selection → confirmed receipt → passport stamp → review.
 2. Same flow as a guest who claims the receipt afterwards, including a failed unauthorized claim.

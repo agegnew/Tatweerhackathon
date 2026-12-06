@@ -278,7 +278,7 @@ Compress/resize images through the backend media pipeline, lazy-load video and m
 
 ## 16. Design handoff
 
-For each screen, Nati delivers the route, component composition, responsive behavior, EN/AR state, permissions, input validation, loading/empty/error states and contract references. Agegnew supplies real status transitions and error codes.
+For each screen, its owner (Nati or Simeion, see [team responsibilities](17-TEAM-RESPONSIBILITIES.md)) delivers the route, component composition, responsive behavior, EN/AR state, permissions, input validation, loading/empty/error states and contract references. Agegnew supplies real status transitions and error codes.
 
 The minimum design review should include:
 

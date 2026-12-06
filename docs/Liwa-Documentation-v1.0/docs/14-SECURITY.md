@@ -1,6 +1,6 @@
 # 14 — Security, privacy and fraud controls
 
-**Status:** DESIGN-BASELINE. **Accountable owner:** Agegnew. **Frontend owner:** Nati. **Implementation:** TODO.
+**Status:** DESIGN-BASELINE. **Accountable owner:** Agegnew. **Frontend owners:** Nati, and Simeion for session, permission and offline handling. **Implementation:** TODO.
 
 This document defines controls for the actual product: merchant accounts, public discovery, purchase records, a persistent passport, rewards and community campaigns. It is an engineering plan, not a certification or a claim that legal review has happened. Live payment and retention decisions remain in [the decision register](24-DECISIONS-AND-OPEN-QUESTIONS.md). Supporting official technical sources are collected in [sources](26-SOURCES-AND-ASSUMPTIONS.md).
 

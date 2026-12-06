@@ -1,12 +1,12 @@
 # 21 — Frontend/backend integration plan
 
-**Status:** DESIGN-BASELINE. **Owners:** Nati + Agegnew. All INT tasks start TODO.
+**Status:** DESIGN-BASELINE. **Owners:** Nati + Simeion + Agegnew ([team responsibilities §10](17-TEAM-RESPONSIBILITIES.md)). All INT tasks are TODO on 6 December 2026.
 
 Integration means a visitor can finish a truthful journey using the real application API. A frontend mock and a backend endpoint reviewed separately are useful progress, but do not satisfy an integration gate. The shared contract is [the API specification](12-API-SPECIFICATION.md), including `api/openapi.yaml`, state names, permissions, money fields and errors.
 
 ## 1. Contract handoff
 
-For each feature Agegnew provides endpoint/schema changes, actor/scope, expected statuses, examples, idempotency/version requirements and a seeded case. Nati reviews whether the contract supports loading, success, empty, denied, pending, conflict and retry states. Resolve mismatches before each person builds a different interpretation.
+For each feature Agegnew provides endpoint/schema changes, actor/scope, expected statuses, examples, idempotency/version requirements and a seeded case. Nati and Simeion review whether the contract supports loading, success, empty, denied, pending, conflict and retry states. Resolve mismatches before each person builds a different interpretation.
 
 Generate the shared API client/types from the canonical OpenAPI file. Mock handlers use the same schemas and fixtures; a hand-written second DTO definition must not silently become another source of truth. A generated-client diff is reviewed with the contract change. Backend data structures are not exposed directly as public API responses.
 
@@ -25,7 +25,7 @@ Rules that must stay aligned:
 
 | Field | Value |
 |---|---|
-| Owners | Agegnew: API/schema; Nati: generated client/mocks |
+| Owners | Agegnew: API/schema; Simeion: generated client/mocks; Nati: workspace and screen needs |
 | Depends on | FE-001–007; BE-001–004 |
 | Status | TODO |
 | Deliverable | Reproducible local setup, shared API types, fixtures and login/permission behavior |
@@ -38,7 +38,7 @@ Rules that must stay aligned:
 
 | Field | Value |
 |---|---|
-| Owners | Nati: business/admin/customer screens; Agegnew: business/catalog/discovery APIs |
+| Owners | Nati: business/admin/customer screens; Simeion: sign-in, business context and permission gating; Agegnew: business/catalog/discovery APIs |
 | Depends on | INT-001; FE-008–013, FE-033; BE-005–009, BE-035 |
 | Status | TODO |
 | Deliverable | Draft → admin review → verified merchant → public map/storefront |
@@ -51,7 +51,7 @@ Rules that must stay aligned:
 
 | Field | Value |
 |---|---|
-| Owners | Agegnew: transactional path; Nati: counter/visitor experience |
+| Owners | Agegnew: transactional path; Nati: counter, QR monitor and passport; Simeion: customer claim, payment outcome and receipt |
 | Depends on | INT-002; FE-014–019, FE-022; BE-010–016, BE-019; applicable BE-038 checks |
 | Status | TODO |
 | Deliverable | One sale across separate merchant and visitor devices |
@@ -66,7 +66,7 @@ Repeat the confirmation and webhook, close/reopen the customer tab, scan an expi
 
 | Field | Value |
 |---|---|
-| Owners | Agegnew: eligibility/compensation; Nati: clear refund/reward states |
+| Owners | Agegnew: eligibility/compensation; Simeion: refund and reward states; Nati: challenge progress and reversal display |
 | Depends on | INT-003; FE-020–023; BE-017–020, BE-022 |
 | Status | TODO |
 | Deliverable | Correct purchase reversals and one controlled reward lifecycle |
@@ -81,7 +81,7 @@ Repeat the confirmation and webhook, close/reopen the customer tab, scan an expi
 
 | Field | Value |
 |---|---|
-| Owners | Nati: discovery/retention screens; Agegnew: route/feed/order/consent services |
+| Owners | Nati: discovery, route, feed, events and visit screens; Simeion: online order, tracking, follows, consent and notifications; Agegnew: route/feed/order/consent services |
 | Depends on | INT-003 and P0 part of INT-004; FE-024–032, FE-040, FE-045; BE-021–028 |
 | Status | TODO |
 | Deliverable | Explore in Liwa, then return online without pretending to be physically there |
@@ -96,7 +96,7 @@ Consent withdrawal suppresses an already-queued marketing message. Offline store
 
 | Field | Value |
 |---|---|
-| Owners | Agegnew: campaign economics/orders; Nati: admin/merchant/customer box journey |
+| Owners | Agegnew: campaign terms, box checkout/child orders and wallet; Simeion: box economics, settlements, reports and the customer box/settlement/analytics/wallet screens; Nati: admin campaign builder and merchant acceptance |
 | Depends on | INT-004/005; FE-034–039; BE-029–034 |
 | Status | TODO |
 | Deliverable | Consent-based, financially bounded multi-merchant campaign demonstration |
@@ -111,7 +111,7 @@ Choose a deliberately expensive forbidden combination and a last-stock concurren
 
 | Field | Value |
 |---|---|
-| Owners | Both; Agegnew owns deployment and data recovery |
+| Owners | All three; Agegnew owns deployment and data recovery; Simeion owns the cross-app journey suite |
 | Depends on | Applicable integrated milestones; FE-041–043; BE-036–039 |
 | Status | TODO |
 | Deliverable | A repeatable release, evidence bundle and honest demo script |

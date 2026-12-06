@@ -2,7 +2,7 @@
 
 **Working product name:** Liwa Community Platform  
 **Specification date:** 5 December 2026, UAE time  
-**Product owners:** Agegnew and Nati  
+**Product owners:** Agegnew, Nati and Simeion  
 **Status:** implementation specification; no feature is represented as already built.
 
 ## 1. The promise
@@ -84,6 +84,6 @@ Targets such as interviewing 5–10 merchants are proposed validation activities
 
 ## 8. Ownership and next reading
 
-Nati owns all frontend implementation and UI/UX. Agegnew owns all backend, data, integrations, security enforcement and infrastructure. Both agree on API contracts and review the full purchase journey. The repository has separate `frontend/`, `backend/` and `infrastructure/` folders, with shared infrastructure separated from feature code. Every document, including the README, lives under `docs/`.
+Nati owns UI/UX and most frontend screens. Simeion owns the frontend logic (API client, session, permissions, transaction state) and the box-economics, settlement and reporting backend modules. Agegnew owns the rest of the backend, data, integrations, security enforcement and infrastructure. All three agree on API contracts and review the full purchase journey. The repository has separate `frontend/`, `backend/` and `infrastructure/` folders, with shared infrastructure separated from feature code. Every document, including the README, lives under `docs/`.
 
 Read [features](02-FEATURES.md), [business rules](04-BUSINESS-RULES.md) and [team responsibilities](17-TEAM-RESPONSIBILITIES.md) before implementation planning.

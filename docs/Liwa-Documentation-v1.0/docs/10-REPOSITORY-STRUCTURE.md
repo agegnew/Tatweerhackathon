@@ -1,7 +1,7 @@
 # 10. Repository structure and coding boundaries
 
 **Version:** 1.0 · **Date:** 5 December 2026 · **Status:** DESIGN-BASELINE  
-**Owners:** Agegnew — backend and infrastructure; Nati — frontend and UI/UX.
+**Owners:** Agegnew — backend and infrastructure; Nati — frontend UI/UX and most screens; Simeion — frontend logic packages and three backend modules. Path-level ownership is in [team responsibilities §11](17-TEAM-RESPONSIBILITIES.md).
 
 This document specifies the repository to create. The delivered ZIP contains documentation, not an already implemented application. Every documentation file, including the documentation index, belongs under **docs/**. No root README, CLAUDE.md, or AGENTS.md is required by this plan.
 
@@ -341,7 +341,7 @@ A shared TypeScript enum is not authorization. Every scoped resource access must
 
 ## 6. API generation and mocks
 
-The source contract lives at [api/openapi.yaml](api/openapi.yaml). Agegnew owns backend semantics; Nati reviews screen needs and consumes generated types. The workflow is:
+The source contract lives at [api/openapi.yaml](api/openapi.yaml). Agegnew owns backend semantics; Simeion generates the client and mocks; Nati and Simeion review screen needs and consume generated types. The workflow is:
 
 1. Agree a request, response, error and permission contract.
 2. Update OpenAPI and representative examples together.
@@ -387,7 +387,7 @@ The client formats **20000** fils as **AED 200.00**; it does not invent a new st
 
 ## 9. Environment and secrets
 
-Agegnew owns secret provisioning, infrastructure and backend environment validation. Nati owns public frontend configuration and verifies it contains no secrets. Commit only variable names and safe examples.
+Agegnew owns secret provisioning, infrastructure and backend environment validation. Nati owns public frontend configuration and, with Simeion, verifies it contains no secrets. Commit only variable names and safe examples.
 
 Client-visible values may include the API proxy path, public map token restricted to allowed origins, supported locales and demo labels. Payment secret keys, database credentials, OTP provider secrets, object-store write credentials and webhook secrets never use a client-public environment prefix.
 
@@ -404,15 +404,15 @@ The following command names are proposed scripts to implement during bootstrap; 
 | **pnpm install --frozen-lockfile** | Reproduce pinned dependencies | Both |
 | **pnpm dev** | Start selected local frontend/backend applications | Agegnew defines orchestration |
 | **pnpm lint** / **pnpm typecheck** | Static checks across workspace | Both |
-| **pnpm api:generate** | Regenerate frontend client from contract | Agegnew owns schema; Nati owns consumption |
+| **pnpm api:generate** | Regenerate frontend client from contract | Agegnew owns schema; Simeion regenerates; Nati and Simeion consume |
 | **pnpm test** | Relevant unit/component tests | Each owner |
-| **pnpm test:integration** | Backend transaction and integration checks | Agegnew |
-| **pnpm test:e2e** | Browser journeys across apps | Nati, jointly reviewed |
-| **pnpm db:migrate** | Apply explicit migrations | Agegnew |
+| **pnpm test:integration** | Backend transaction and integration checks | Agegnew; Simeion for his modules |
+| **pnpm test:e2e** | Browser journeys across apps | Simeion, jointly reviewed |
+| **pnpm db:migrate** | Apply explicit migrations | Agegnew; Simeion writes migrations in range 0500–0599 |
 | **pnpm demo:seed** | Create labeled synthetic scenarios | Agegnew |
 | **pnpm build** | Build production-shaped artifacts | Both |
 
-Use task branches scoped to FE, BE or INT IDs. Keep generated-client changes in the same change set as the API contract where possible. Never hand-edit deployed SQL or seed real customer records to make a demo look successful.
+Use task branches scoped to FE, BE or INT IDs, following the branch, path-ownership and shared-file rules in [team responsibilities §11](17-TEAM-RESPONSIBILITIES.md). Keep generated-client changes in the same change set as the API contract where possible. Never hand-edit deployed SQL or seed real customer records to make a demo look successful.
 
 ## 11. Documentation placement and maintenance
 
