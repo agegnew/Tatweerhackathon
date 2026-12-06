@@ -1,9 +1,11 @@
 import { Global, Module } from '@nestjs/common';
 import { AppConfig } from '../config/app-config';
+import { DevOtpInboxController } from './otp/dev-otp-inbox.controller';
 import { DevInboxOtpProvider, DisabledOtpProvider, OtpProvider } from './otp/otp-provider';
 
 @Global()
 @Module({
+  controllers: [DevOtpInboxController],
   providers: [
     {
       provide: OtpProvider,
