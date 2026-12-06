@@ -27,6 +27,7 @@ import {
   OpenedCheckoutDto,
   snapshotOf,
 } from './checkout.types';
+import { CheckoutSourceHooks } from './checkout-source-hooks';
 import { CheckoutPricingRules, Quote, QuoteEngine, QuoteLineInput } from './pricing';
 
 export const CHECKOUT_EXPIRY_JOB = 'airpay.expire-checkouts';
@@ -88,6 +89,7 @@ export class CheckoutsService implements OnModuleInit {
     private readonly provider: PaymentProvider,
     private readonly rules: CheckoutPricingRules,
     private readonly wallet: DemoWalletService,
+    private readonly sources: CheckoutSourceHooks,
   ) {}
 
   onModuleInit(): void {
@@ -103,11 +105,12 @@ export class CheckoutsService implements OnModuleInit {
   }
 
   /**
-   * Methods allowed for one checkout. Remote (ONLINE) orders are paid only through the verified provider path:
-   * there is no merchant at a counter to confirm cash/terminal receipt (06-AIRPAY §4, UF-010).
+   * Methods allowed for one checkout. Remote (ONLINE) orders and Liwa Boxes (BOX, BE-031) are paid only through the
+   * verified provider path: there is no merchant at a counter to confirm cash/terminal receipt (06-AIRPAY §4, UF-010),
+   * and the demo wallet has no campaign collection account for a multi-merchant box (D-006).
    */
   allowedMethodsFor(c: Row): PaymentMethod[] {
-    return c.source === 'ONLINE' ? [...this.provider.supportedMethods] : this.allowedMethods();
+    return c.source === 'ONLINE' || c.source === 'BOX' ? [...this.provider.supportedMethods] : this.allowedMethods();
   }
 
   // =========================================================================================== merchant commands
@@ -533,6 +536,7 @@ export class CheckoutsService implements OnModuleInit {
   /** OPEN → EXPIRED: releases holds (EXPIRED), revokes links and publishes checkout.expired. Caller holds the row lock. */
   async expireLocked(c: Row): Promise<Row> {
     if (c.status !== 'OPEN') return c;
+    await this.sources.handlerFor(c)?.release(c, 'EXPIRED');
     await this.inventory.releaseForCheckout(c.id, 'EXPIRED');
     await this.db.exec(`UPDATE checkout_links SET revoked_at = now(), updated_at = now() WHERE checkout_id = $1 AND revoked_at IS NULL`, [c.id]);
     const expired = await this.db.one(`UPDATE checkouts SET status = 'EXPIRED', version = version + 1, updated_at = now() WHERE id = $1 RETURNING *`, [
@@ -554,6 +558,7 @@ export class CheckoutsService implements OnModuleInit {
    */
   async cancelLocked(c: Row, by: { role: 'PAYER' | 'MERCHANT'; actorUserId: string | null; reason: string }): Promise<Row> {
     if (!['DRAFT', 'OPEN', 'PAYMENT_PENDING'].includes(c.status)) throw stateConflict(c.status, 'This checkout can no longer be cancelled');
+    await this.sources.handlerFor(c)?.release(c, 'CANCELLED');
     await this.inventory.releaseForCheckout(c.id, 'RELEASED');
     await this.db.exec(`UPDATE checkout_links SET revoked_at = now(), updated_at = now() WHERE checkout_id = $1 AND revoked_at IS NULL`, [c.id]);
     const cancelled = await this.db.one(

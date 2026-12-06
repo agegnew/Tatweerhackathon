@@ -5,7 +5,11 @@ import { Assurance, lineName, MoneySummary, PricedLineDto, SaleChannel, SaleLine
 export type OrderStatus = 'CONFIRMED' | 'PREPARING' | 'READY' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED';
 export type FinancialStatus = 'PAID' | 'REFUND_PENDING' | 'PARTIALLY_REFUNDED' | 'REFUNDED' | 'DISPUTED';
 export type StampStatus = 'UNCLAIMED' | 'PENDING_FULFILLMENT' | 'PENDING_SYNC' | 'AWARDED' | 'INELIGIBLE' | 'REVERSED';
-export type FulfillmentMode = 'HANDOVER' | 'PICKUP' | 'MERCHANT_DELIVERY' | 'HUB_DELIVERY';
+export type FulfillmentMode = 'HANDOVER' | 'PICKUP' | 'MERCHANT_DELIVERY' | 'HUB_PICKUP' | 'HUB_DELIVERY' | 'SPLIT_SHIPPING';
+/** Liwa Box fulfillment modes (BE-031, 08 §8): consolidated pickup/delivery through a hub, or declared split shipping. */
+export type BoxFulfillmentMode = 'HUB_PICKUP' | 'HUB_DELIVERY' | 'SPLIT_SHIPPING';
+/** Box modes in which merchants hand items to a hub operator, who completes the box (merchant READY ≠ delivered). */
+export const CONSOLIDATED_BOX_MODES: readonly FulfillmentMode[] = ['HUB_PICKUP', 'HUB_DELIVERY'];
 export type FulfillmentStatus = 'PENDING' | 'PREPARING' | 'READY' | 'SHIPPED' | 'DELIVERED' | 'FAILED' | 'RETURNED';
 
 /** OpenAPI FulfillmentView (private per-role projection; in-person handover carries no address/contact). */
@@ -18,6 +22,8 @@ export interface FulfillmentViewDto {
   /** Online delivery destination: the buyer, and the merchant handling the order while it is still open. */
   deliveryAddress?: string;
   contactPhone?: string;
+  /** Liwa Box group fulfillment (BE-031): the declared hub/packing operator. */
+  assignedOperatorDisplayName?: string;
 }
 
 /** OpenAPI Order. */
@@ -75,18 +81,52 @@ export interface OrderTermsSnapshot {
     changeMinor: number | null;
   };
   appliedOffers: unknown[];
+  /** Liwa Box child orders (BE-031): the accepted campaign terms and this merchant's agreed payout (simulated). */
+  campaign?: BoxChildTermsSnapshot;
+}
+
+/** Merchant terms of one Liwa Box child order, frozen at payment (08 §7, §9): payout is NOT the buyer allocation. */
+export interface BoxChildTermsSnapshot {
+  campaignId: string;
+  campaignVersionId: string;
+  version: number;
+  termsHash: string | null;
+  orderGroupId: string;
+  fulfillmentMode: BoxFulfillmentMode;
+  payoutTotalMinor: number;
+  lines: Array<{
+    checkoutLineId: string;
+    campaignProductId: string;
+    variantId: string;
+    quantity: number;
+    referencePriceMinor: number;
+    payoutPerUnitMinor: number;
+    payoutMinor: number;
+    paidAllocationMinor: number;
+  }>;
+  isSimulated: true;
 }
 
 const INSTRUCTIONS: Record<FulfillmentMode, string> = {
   HANDOVER: 'Items are handed over at the merchant counter.',
   PICKUP: 'Collect your order at the merchant pickup point.',
   MERCHANT_DELIVERY: 'The merchant delivers this order.',
+  HUB_PICKUP: 'Liwa Box items: the merchant hands them to the campaign hub, and the whole box is collected at the hub pickup point (simulated consolidation).',
   HUB_DELIVERY: 'This order is delivered through the community hub.',
+  SPLIT_SHIPPING: 'Liwa Box items shipped directly by this merchant as a separate, declared parcel (simulated delivery).',
 };
 
-export function toFulfillmentView(f: Row | undefined, contact?: { deliveryAddress?: string; contactPhone?: string }): FulfillmentViewDto {
+export function toFulfillmentView(
+  f: Row | undefined,
+  contact?: { deliveryAddress?: string; contactPhone?: string },
+  publicInstructions?: string,
+): FulfillmentViewDto {
   const mode: FulfillmentMode = (f?.mode as FulfillmentMode) ?? 'HANDOVER';
-  const view: FulfillmentViewDto = { mode, status: (f?.status as FulfillmentStatus) ?? 'PENDING', publicInstructions: INSTRUCTIONS[mode] };
+  const view: FulfillmentViewDto = {
+    mode,
+    status: (f?.status as FulfillmentStatus) ?? 'PENDING',
+    publicInstructions: (publicInstructions ?? INSTRUCTIONS[mode]).slice(0, 2000),
+  };
   if (f?.carrier_reference) view.carrierReference = String(f.carrier_reference).slice(0, 200);
   if (f?.delivered_at) view.deliveredAt = new Date(f.delivered_at).toISOString();
   // Remote orders only, already-authorized viewers only (see OrdersService.hydrate).

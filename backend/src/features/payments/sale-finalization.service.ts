@@ -3,6 +3,7 @@ import { Db, Row } from '../../core/database/db';
 import { DomainError, Errors } from '../../core/http/errors';
 import { OutboxService } from '../../core/messaging/outbox.service';
 import { snapshotOf } from '../airpay/checkout.types';
+import { CheckoutSourceHooks } from '../airpay/checkout-source-hooks';
 import { CheckoutsService } from '../airpay/checkouts.service';
 import { TAX_POLICY } from '../airpay/pricing';
 import { InventoryService } from '../inventory/inventory.service';
@@ -40,6 +41,10 @@ export type ApplyResult =
  * A provider success that can no longer be applied (expired/cancelled/already-paid checkout, released stock,
  * contradictory events) is still recorded as SUCCEEDED but NOT applied, creates no order and opens a reconciliation
  * case publishing `payment.reconciliation_required`. Manual confirmations are rejected instead (no money moved yet).
+ *
+ * A Liwa Box checkout (source BOX, BE-031) goes through the same commit; its registered CheckoutSourceHooks handler
+ * locks the campaign commitments before the stock (step 2) and replaces step 5 with one order group and one child
+ * order per merchant, converting the box reservations exactly once.
  */
 @Injectable()
 export class SaleFinalizationService {
@@ -50,6 +55,7 @@ export class SaleFinalizationService {
     private readonly orders: OrdersService,
     private readonly reconciliation: ReconciliationService,
     private readonly outbox: OutboxService,
+    private readonly sources: CheckoutSourceHooks,
   ) {}
 
   async applySuccessfulAttempt(input: ApplyAttemptInput): Promise<ApplyResult> {
@@ -90,8 +96,11 @@ export class SaleFinalizationService {
       throw Errors.conflict('CHECKOUT_STATE_CONFLICT', 'This checkout can no longer be paid', [{ status: c.status, reason: kind }]);
     }
 
+    const source = this.sources.handlerFor(c);
     if (!kind) {
       try {
+        // Source commitments (campaign capacity/allocations/funding) are locked before stock, as at reservation.
+        await source?.lockForSale(c);
         await this.inventory.consumeForCheckout(c.id, manual?.confirmedBy ?? null);
       } catch (err) {
         // consumeForCheckout validates before writing, so the transaction is still usable after this rejection.
@@ -119,8 +128,28 @@ export class SaleFinalizationService {
       [a.id, manual?.confirmedBy ?? null, manual?.terminalReference ?? null, manual?.method ?? null, input.provider?.providerReference ?? null],
     );
     const paid = await this.checkouts.markPaid(c);
+    const orders = source ? await source.createOrders({ checkout: c, attempt }) : [await this.createMerchantOrder(c, attempt, input)];
+    await this.outbox.publish({
+      type: 'payment.succeeded',
+      aggregateType: 'payment_attempt',
+      aggregateId: attempt.id,
+      payload: {
+        paymentAttemptId: attempt.id,
+        checkoutId: c.id,
+        businessId: c.business_id,
+        ...(c.campaign_version_id ? { campaignVersionId: c.campaign_version_id } : {}),
+        amountMinor: attempt.amount_minor,
+        assurance: attempt.assurance,
+      },
+    });
+    return { outcome: 'APPLIED', checkout: paid, attempt, orders };
+  }
+
+  /** The single merchant order of a paid IN_STORE / ONLINE checkout. */
+  private async createMerchantOrder(c: Row, attempt: Row, input: ApplyAttemptInput): Promise<CreatedOrder> {
+    const manual = input.manual ?? null;
     const snap = snapshotOf(c);
-    const order = await this.orders.createForPaidSale({
+    return this.orders.createForPaidSale({
       checkoutId: c.id,
       regionId: c.region_id,
       businessId: c.business_id,
@@ -152,19 +181,6 @@ export class SaleFinalizationService {
       handover: input.handover ?? null,
       fulfillment: snap.fulfillment ?? null,
     });
-    await this.outbox.publish({
-      type: 'payment.succeeded',
-      aggregateType: 'payment_attempt',
-      aggregateId: attempt.id,
-      payload: {
-        paymentAttemptId: attempt.id,
-        checkoutId: c.id,
-        businessId: c.business_id,
-        amountMinor: attempt.amount_minor,
-        assurance: attempt.assurance,
-      },
-    });
-    return { outcome: 'APPLIED', checkout: paid, attempt, orders: [order] };
   }
 
   /**

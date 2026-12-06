@@ -5,6 +5,7 @@ import { Db, Row } from '../../core/database/db';
 import { PaymentProvider, ProviderMethod, ProviderPaymentStatus } from '../../core/integrations/payments/payment-provider';
 import { JobRegistry } from '../../core/jobs/job-registry';
 import { Actor, actorScope } from '../../core/security/actor';
+import { checkoutPayeeKey } from '../airpay/checkout.types';
 import { CheckoutsService } from '../airpay/checkouts.service';
 import { AccessService } from '../memberships/access.service';
 import { isManualAttempt } from './payment.types';
@@ -142,7 +143,7 @@ export class PaymentRecoveryService implements OnModuleInit {
    */
   private async ensureProviderReference(a: Row): Promise<Row> {
     if (a.provider_reference || isManualAttempt(a) || a.provider !== this.provider.name || a.status !== 'CREATED') return a;
-    const c = await this.db.one(`SELECT business_id FROM checkouts WHERE id = $1`, [a.checkout_id]);
+    const c = await this.db.one(`SELECT business_id, campaign_version_id FROM checkouts WHERE id = $1`, [a.checkout_id]);
     let result;
     try {
       result = await this.provider.createPayment({
@@ -151,7 +152,7 @@ export class PaymentRecoveryService implements OnModuleInit {
         amountMinor: a.amount_minor,
         currency: 'AED',
         method: a.method as ProviderMethod,
-        merchantAccount: this.provider.merchantAccountFor(c.business_id),
+        merchantAccount: this.provider.merchantAccountFor(checkoutPayeeKey(c)),
       });
     } catch {
       return a;
@@ -185,13 +186,13 @@ export class PaymentRecoveryService implements OnModuleInit {
     status: ProviderPaymentStatus,
     ctx: { source: 'pending-timeout' | 'recheck'; caseId?: string },
   ): Promise<{ caseStatus: 'INVESTIGATING' | 'RESOLVED'; note: string }> {
-    const c = await this.db.one(`SELECT business_id FROM checkouts WHERE id = $1`, [attempt.checkout_id]);
+    const c = await this.db.one(`SELECT business_id, campaign_version_id FROM checkouts WHERE id = $1`, [attempt.checkout_id]);
     // A success is applied only when the provider reports the exact amount, currency and destination; a status that
     // omits any of them cannot be verified and is treated like a mismatch (investigated, never applied blindly).
     const mismatch =
       status.amountMinor !== attempt.amount_minor ||
       status.currency !== attempt.currency ||
-      status.merchantAccount !== this.provider.merchantAccountFor(c.business_id);
+      status.merchantAccount !== this.provider.merchantAccountFor(checkoutPayeeKey(c));
     if (status.outcome === 'SUCCEEDED' && mismatch) {
       await this.reconciliation.openCase({
         checkoutId: attempt.checkout_id,

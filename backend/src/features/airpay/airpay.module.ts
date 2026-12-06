@@ -8,6 +8,7 @@ import { OffersModule } from '../offers/offers.module';
 import { OffersPricingRules } from '../offers/offers-pricing-rules';
 import { OrdersModule } from '../orders/orders.module';
 import { ProductsModule } from '../products/products.module';
+import { CheckoutSourceHooks } from './checkout-source-hooks';
 import { CheckoutsController } from './checkouts.controller';
 import { CheckoutsService } from './checkouts.service';
 import { CheckoutPricingRules, QuoteEngine } from './pricing';
@@ -20,11 +21,12 @@ import { CheckoutPricingRules, QuoteEngine } from './pricing';
  * eligibility, atomic cap reservation at open, per-customer check at claim). `NoOffersPricingRules` remains the
  * list-price-only fallback implementation.
  * Exports CheckoutsService (state primitives used by the payments finalization and online orders) and QuoteEngine.
+ * CheckoutSourceHooks lets a checkout source with its own commitments (BE-031 Liwa Box) join expiry/cancel/payment.
  */
 @Module({
   imports: [MembershipsModule, ProductsModule, InventoryModule, OrdersModule, PaymentProviderModule, OffersModule, DemoWalletModule],
   controllers: [CheckoutsController],
-  providers: [CheckoutsService, QuoteEngine, AirpayPrivacyContributor, { provide: CheckoutPricingRules, useExisting: OffersPricingRules }],
-  exports: [CheckoutsService, QuoteEngine, CheckoutPricingRules],
+  providers: [CheckoutsService, QuoteEngine, AirpayPrivacyContributor, { provide: CheckoutPricingRules, useExisting: OffersPricingRules }, CheckoutSourceHooks],
+  exports: [CheckoutsService, QuoteEngine, CheckoutPricingRules, CheckoutSourceHooks],
 })
 export class AirpayModule {}

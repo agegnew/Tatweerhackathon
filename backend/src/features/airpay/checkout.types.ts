@@ -31,13 +31,20 @@ export interface CheckoutSnapshot {
   quoteId?: string;
   /** ONLINE orders (BE-025): the chosen remote fulfillment; address/contact are ciphertext only. */
   fulfillment?: RemoteFulfillmentSnapshot;
+  /**
+   * BOX checkouts (BE-031): the campaign version whose accepted quote was reserved. A box has no single merchant: its
+   * snapshot has no `business`/`branch` (readers use optional access; the lines carry each merchant).
+   */
+  campaign?: { id: string; versionId: string; version: number; nameEn: string; nameAr: string | null };
 }
 
 /** OpenAPI Checkout. */
 export interface CheckoutDto {
   id: string;
-  businessId: string;
-  branchId: string;
+  /** Absent for a Liwa Box (BOX): its lines belong to several merchants. */
+  businessId?: string;
+  branchId?: string;
+  campaignId?: string;
   status: CheckoutStatus;
   source: 'IN_STORE' | 'ONLINE' | 'BOX';
   lines: PricedLineDto[];
@@ -64,6 +71,16 @@ export interface CheckoutLinkDto {
   businessDisplayName: string;
 }
 
+/**
+ * Payee key of a checkout's provider destination (`PaymentProvider.merchantAccountFor`): the merchant of an IN_STORE /
+ * ONLINE sale; for a Liwa Box (BE-031), which has no single merchant, the campaign version's simulated collection
+ * account. Payment creation, webhook/recheck verification and refunds all derive the destination from the checkout
+ * through this helper so they always agree. Live box collection / merchant of record stays OPEN-LIVE (D-006).
+ */
+export function checkoutPayeeKey(c: { business_id?: string | null; campaign_version_id?: string | null }): string {
+  return c.business_id ?? `campaign-version:${c.campaign_version_id}`;
+}
+
 export function snapshotOf(row: Row): CheckoutSnapshot {
   return (row.snapshot ?? {}) as CheckoutSnapshot;
 }
@@ -87,8 +104,9 @@ export function baseCheckoutDto(row: Row, lines: Row[], locale: 'en' | 'ar', fal
   const snap = snapshotOf(row);
   const dto: CheckoutDto = {
     id: row.id,
-    businessId: row.business_id,
-    branchId: row.branch_id,
+    ...(row.business_id ? { businessId: row.business_id } : {}),
+    ...(row.branch_id ? { branchId: row.branch_id } : {}),
+    ...(snap.campaign?.id ? { campaignId: snap.campaign.id } : {}),
     status: row.status,
     source: row.source,
     lines: lines.map((l) => toCheckoutLineDto(l, locale)),

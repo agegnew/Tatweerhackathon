@@ -11,7 +11,10 @@ import { BusinessesService } from '../businesses/businesses.service';
 import { AccessService, isUuid } from '../memberships/access.service';
 import { cursorAtSql, pageOf, readCursor } from '../memberships/keyset';
 import {
+  BoxChildTermsSnapshot,
+  CONSOLIDATED_BOX_MODES,
   FinancialStatus,
+  FulfillmentMode,
   FulfillmentStatus,
   OrderDto,
   OrderStatus,
@@ -29,7 +32,7 @@ export interface PaidSaleInput {
   regionId: string;
   businessId: string;
   branchId: string;
-  channel: 'IN_STORE' | 'ONLINE';
+  channel: 'IN_STORE' | 'ONLINE' | 'BOX';
   customerUserId: string | null;
   guestSessionId: string | null;
   payment: {
@@ -42,7 +45,16 @@ export interface PaidSaleInput {
     terminalReference: string | null;
     tenderedMinor: number | null;
   };
-  lines: Array<{ checkoutLineId: string; variantId: string; quantity: number; paidAllocationMinor: number; taxIncludedMinor: number; snapshot: SaleLineSnapshot }>;
+  lines: Array<{
+    checkoutLineId: string;
+    variantId: string;
+    quantity: number;
+    paidAllocationMinor: number;
+    taxIncludedMinor: number;
+    snapshot: SaleLineSnapshot;
+    /** Liwa Box lines: the merchant's agreed payout for the line (not the buyer allocation). */
+    merchantPayoutMinor?: number | null;
+  }>;
   money: MoneySummary;
   seller: OrderTermsSnapshot['seller'];
   taxLabel: string;
@@ -51,6 +63,12 @@ export interface PaidSaleInput {
   handover: { actorUserId: string; evidence: Record<string, unknown> } | null;
   /** ONLINE orders (BE-025): remote pickup/delivery chosen at the intent; absent = in-person HANDOVER. */
   fulfillment?: RemoteFulfillmentSnapshot | null;
+  /**
+   * Liwa Box child order (BE-031, channel BOX): one merchant's share of a paid box. The order total is this merchant's
+   * merchandise allocation (a part of the payment); `fulfillment` carries the destination only for SPLIT_SHIPPING
+   * (consolidated children get hub instructions, never the customer address).
+   */
+  box?: { orderGroupId: string; terms: BoxChildTermsSnapshot } | null;
 }
 
 export interface CreatedOrder {
@@ -88,7 +106,9 @@ const ORDER_STATUSES: OrderStatus[] = ['CONFIRMED', 'PREPARING', 'READY', 'SHIPP
 const PASSPORT_CONSUMER = 'passport.purchase-stamps';
 const REF_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
-type Viewer = { kind: 'CUSTOMER'; userId: string } | { kind: 'GUEST' } | { kind: 'MERCHANT' };
+/** Who an order projection is built for. OPERATOR = assigned Liwa Box hub operator (BE-031): no child contact data. */
+export type OrderViewer = { kind: 'CUSTOMER'; userId: string } | { kind: 'GUEST' } | { kind: 'MERCHANT' } | { kind: 'OPERATOR' };
+type Viewer = OrderViewer;
 
 function newReference(): string {
   const bytes = randomBytes(10);
@@ -137,7 +157,11 @@ export class OrdersService {
     const merchandise = input.lines.reduce((s, l) => s + l.paidAllocationMinor, 0);
     const tax = input.lines.reduce((s, l) => s + l.taxIncludedMinor, 0);
     const total = merchandise + input.money.deliveryMinor + input.money.feeMinor;
-    if (total !== input.money.totalMinor || total !== input.payment.amountMinor || total <= 0) {
+    const box = input.channel === 'BOX' ? (input.box ?? null) : null;
+    if (input.channel === 'BOX' && !box) throw new Error('A box child order needs its order group and terms');
+    // A box child is one merchant's share of the payment; any other order is the whole payment.
+    const paymentCovers = box ? total <= input.payment.amountMinor : total === input.payment.amountMinor;
+    if (total !== input.money.totalMinor || !paymentCovers || total <= 0) {
       throw new Error('Paid sale totals do not reconcile with the applied payment');
     }
     const completed = !!input.handover;
@@ -158,14 +182,16 @@ export class OrdersService {
         changeMinor: change,
       },
       appliedOffers: input.appliedOffers,
+      ...(box ? { campaign: box.terms } : {}),
     };
 
     let order: Row | null = null;
     for (let i = 0; i < 5 && !order; i++) {
       order = await this.db.maybeOne(
         `INSERT INTO orders(checkout_id, business_id, branch_id, customer_user_id, guest_session_id, reference, channel, status,
-                            merchandise_minor, delivery_minor, fee_minor, tax_included_minor, total_minor, completed_at, assurance, terms_snapshot)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, CASE WHEN $8 = 'COMPLETED' THEN now() END, $14,$15)
+                            merchandise_minor, delivery_minor, fee_minor, tax_included_minor, total_minor, completed_at, assurance, terms_snapshot,
+                            order_group_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, CASE WHEN $8 = 'COMPLETED' THEN now() END, $14,$15,$16)
          ON CONFLICT (reference) DO NOTHING
          RETURNING id, reference, status, completed_at, version`,
         [
@@ -184,6 +210,7 @@ export class OrdersService {
           total,
           input.payment.assurance,
           JSON.stringify(terms),
+          box?.orderGroupId ?? null,
         ],
       );
     }
@@ -191,9 +218,9 @@ export class OrdersService {
 
     for (const l of input.lines) {
       await this.db.exec(
-        `INSERT INTO order_lines(order_id, checkout_line_id, variant_id, quantity, paid_minor, tax_included_minor, snapshot)
-         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-        [order.id, l.checkoutLineId, l.variantId, l.quantity, l.paidAllocationMinor, l.taxIncludedMinor, JSON.stringify(l.snapshot)],
+        `INSERT INTO order_lines(order_id, checkout_line_id, variant_id, quantity, paid_minor, tax_included_minor, snapshot, merchant_payout_minor)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [order.id, l.checkoutLineId, l.variantId, l.quantity, l.paidAllocationMinor, l.taxIncludedMinor, JSON.stringify(l.snapshot), l.merchantPayoutMinor ?? null],
       );
     }
     await this.db.exec(`INSERT INTO order_payment_allocations(payment_attempt_id, order_id, amount_minor) VALUES ($1,$2,$3)`, [
@@ -218,14 +245,16 @@ export class OrdersService {
         [order.id, input.handover.actorUserId, `order:${order.id}:COMPLETED`, JSON.stringify({ handover: true, ...input.handover.evidence })],
       );
     }
-    const remote = !completed && input.channel === 'ONLINE' ? (input.fulfillment ?? null) : null;
+    const directToCustomer = input.channel === 'ONLINE' || box?.terms.fulfillmentMode === 'SPLIT_SHIPPING';
+    const remote = !completed && directToCustomer ? (input.fulfillment ?? null) : null;
+    const mode: FulfillmentMode = box?.terms.fulfillmentMode ?? remote?.mode ?? 'HANDOVER';
     const blob = (b64: string | null | undefined) => (b64 ? Buffer.from(b64, 'base64') : null);
     await this.db.exec(
       `INSERT INTO fulfillments(order_id, mode, status, delivered_at, evidence, address_encrypted, contact_encrypted)
        VALUES ($1,$2,$3, CASE WHEN $3 = 'DELIVERED' THEN now() END, $4, $5, $6)`,
       [
         order.id,
-        remote?.mode ?? 'HANDOVER',
+        mode,
         completed ? 'DELIVERED' : 'PENDING',
         JSON.stringify(completed ? { handoverConfirmedBy: input.handover!.actorUserId } : {}),
         blob(remote?.addressCiphertext),
@@ -241,6 +270,7 @@ export class OrdersService {
       regionId: input.regionId,
       customerUserId: input.customerUserId,
       channel: input.channel,
+      ...(box ? { orderGroupId: box.orderGroupId } : {}),
     };
     await this.outbox.publish({
       type: 'order.confirmed',
@@ -446,6 +476,10 @@ export class OrdersService {
    * allowed. COMPLETED requires handover/pickup/delivery evidence and publishes `order.completed` exactly once
    * (COMPLETED is terminal). CANCELLED after capture publishes `order.cancelled` but does not refund money:
    * the refund workflow (BE-020) is separate and the financial status is untouched.
+   *
+   * Liwa Box child orders (BE-031) in a consolidated mode (HUB_PICKUP/HUB_DELIVERY): the merchant's READY means
+   * "handed to the hub", never delivered — SHIPPED/COMPLETED are recorded by the assigned campaign operator on the
+   * order group, which completes the child through {@link completeBoxChild}.
    */
   async advanceFulfillment(actor: Actor, businessId: string, orderId: string, expectedVersion: number, cmd: FulfillmentCommand): Promise<OrderDto> {
     const userId = requireUserId(actor);
@@ -466,6 +500,12 @@ export class OrdersService {
         throw Errors.conflict('INVALID_TRANSITION', `An order cannot move from ${from} to ${to}`, [{ from, to, allowed: ORDER_TRANSITIONS[from] }]);
       }
       const f = await this.db.maybeOne(`SELECT * FROM fulfillments WHERE order_id = $1 FOR UPDATE`, [o.id]);
+      if (o.channel === 'BOX' && CONSOLIDATED_BOX_MODES.includes(f?.mode) && (to === 'SHIPPED' || to === 'COMPLETED')) {
+        throw Errors.unprocessable(
+          'FULFILLMENT_UNAVAILABLE',
+          'Liwa Box items are handed to the campaign hub (READY); the campaign operator completes them when the box is delivered or collected',
+        );
+      }
       const evidence: Record<string, unknown> = {};
       if (to === 'SHIPPED') {
         if (o.channel === 'IN_STORE') throw Errors.unprocessable('FULFILLMENT_UNAVAILABLE', 'In-store orders are handed over, not shipped');
@@ -485,62 +525,89 @@ export class OrdersService {
       if (to === 'CANCELLED' && !cmd.reason?.trim()) throw Errors.unprocessable('REASON_REQUIRED', 'Cancelling an order requires a reason');
       if (cmd.evidence?.trim()) evidence.note = cmd.evidence.trim();
       if (cmd.reason?.trim()) evidence.reason = cmd.reason.trim();
-
-      const updated = await this.db.one(
-        `UPDATE orders SET status = $2, completed_at = CASE WHEN $2 = 'COMPLETED' THEN now() ELSE completed_at END,
-                           version = version + 1, updated_at = now()
-          WHERE id = $1 RETURNING *`,
-        [o.id, to],
-      );
-      updated.region_id = o.region_id;
-      await this.db.exec(
-        `INSERT INTO order_status_events(order_id, actor_user_id, from_status, to_status, source_key, evidence) VALUES ($1,$2,$3,$4,$5,$6)`,
-        [o.id, userId, from, to, `order:${o.id}:${to}:v${o.version}`, JSON.stringify(evidence)],
-      );
-      const fStatus = FULFILLMENT_STATUS_FOR[to];
-      if (f && fStatus) {
-        await this.db.exec(
-          `UPDATE fulfillments SET status = $2, carrier_reference = COALESCE($3, carrier_reference),
-                  delivered_at = CASE WHEN $2 = 'DELIVERED' THEN now() ELSE delivered_at END,
-                  evidence = evidence || $4::jsonb, updated_at = now()
-            WHERE id = $1`,
-          [f.id, fStatus, cmd.carrierReference?.trim() || null, JSON.stringify(evidence)],
-        );
-      }
-      const base = { orderId: o.id, businessId: o.business_id, regionId: o.region_id, customerUserId: o.customer_user_id };
-      if (to === 'COMPLETED') {
-        await this.outbox.publish({
-          type: 'order.completed',
-          aggregateType: 'order',
-          aggregateId: o.id,
-          aggregateVersion: updated.version,
-          payload: {
-            ...base,
-            checkoutId: o.checkout_id,
-            branchId: o.branch_id,
-            channel: o.channel,
-            assurance: o.assurance,
-            eligibleMerchandiseMinor: o.merchandise_minor,
-            totalMinor: o.total_minor,
-            completedAt: new Date(updated.completed_at).toISOString(),
-          },
-        });
-      }
-      if (to === 'CANCELLED') {
-        await this.outbox.publish({ type: 'order.cancelled', aggregateType: 'order', aggregateId: o.id, aggregateVersion: updated.version, payload: base });
-        await this.audit.record({
-          action: 'order.cancelled',
-          resourceType: 'order',
-          resourceId: o.id,
-          businessId: o.business_id,
-          regionId: o.region_id,
-          reason: cmd.reason?.trim() ?? null,
-          detail: { from, financialStatus: o.financial_status },
-        });
-      }
-      return updated;
+      return this.transitionLocked(o, f, to, userId, evidence, cmd);
     });
     return (await this.hydrate([row], { kind: 'MERCHANT' }, actor.user?.locale ?? 'en'))[0];
+  }
+
+  /**
+   * Liwa Box (BE-031): the assigned campaign operator recorded the box delivered/collected. Completes one child order
+   * through the same transition as a merchant completion — `order.completed` exactly once, hence exactly one
+   * passport stamp per completed child (never per item or for the parent). Only a child whose items reached the hub
+   * (READY) or were shipped (SHIPPED) completes; any other child stays unresolved (no fabricated completion).
+   * Runs inside the caller's transaction, after the order group row lock. Returns null when nothing changed.
+   */
+  async completeBoxChild(orderId: string, actorUserId: string, evidence: Record<string, unknown>): Promise<Row | null> {
+    if (!this.db.inTransaction()) throw new Error('completeBoxChild must run inside the order group transaction');
+    const o = await this.lockOrder(orderId);
+    if (!o || o.channel !== 'BOX' || (o.status !== 'READY' && o.status !== 'SHIPPED')) return null;
+    const f = await this.db.maybeOne(`SELECT * FROM fulfillments WHERE order_id = $1 FOR UPDATE`, [o.id]);
+    return this.transitionLocked(o, f, 'COMPLETED', actorUserId, { ...evidence, completedByBoxOperator: true }, {});
+  }
+
+  /** One validated status transition of a locked order: row, status evidence, fulfillment, events and audit. */
+  private async transitionLocked(
+    o: Row,
+    f: Row | null,
+    to: Exclude<OrderStatus, 'CONFIRMED'>,
+    actorUserId: string,
+    evidence: Record<string, unknown>,
+    cmd: Pick<FulfillmentCommand, 'carrierReference' | 'reason'>,
+  ): Promise<Row> {
+    const from = o.status as OrderStatus;
+    const updated = await this.db.one(
+      `UPDATE orders SET status = $2, completed_at = CASE WHEN $2 = 'COMPLETED' THEN now() ELSE completed_at END,
+                         version = version + 1, updated_at = now()
+        WHERE id = $1 RETURNING *`,
+      [o.id, to],
+    );
+    updated.region_id = o.region_id;
+    await this.db.exec(
+      `INSERT INTO order_status_events(order_id, actor_user_id, from_status, to_status, source_key, evidence) VALUES ($1,$2,$3,$4,$5,$6)`,
+      [o.id, actorUserId, from, to, `order:${o.id}:${to}:v${o.version}`, JSON.stringify(evidence)],
+    );
+    const fStatus = FULFILLMENT_STATUS_FOR[to];
+    if (f && fStatus) {
+      await this.db.exec(
+        `UPDATE fulfillments SET status = $2, carrier_reference = COALESCE($3, carrier_reference),
+                delivered_at = CASE WHEN $2 = 'DELIVERED' THEN now() ELSE delivered_at END,
+                evidence = evidence || $4::jsonb, updated_at = now()
+          WHERE id = $1`,
+        [f.id, fStatus, cmd.carrierReference?.trim() || null, JSON.stringify(evidence)],
+      );
+    }
+    const base = { orderId: o.id, businessId: o.business_id, regionId: o.region_id, customerUserId: o.customer_user_id };
+    if (to === 'COMPLETED') {
+      await this.outbox.publish({
+        type: 'order.completed',
+        aggregateType: 'order',
+        aggregateId: o.id,
+        aggregateVersion: updated.version,
+        payload: {
+          ...base,
+          checkoutId: o.checkout_id,
+          branchId: o.branch_id,
+          channel: o.channel,
+          assurance: o.assurance,
+          eligibleMerchandiseMinor: o.merchandise_minor,
+          totalMinor: o.total_minor,
+          completedAt: new Date(updated.completed_at).toISOString(),
+        },
+      });
+    }
+    if (to === 'CANCELLED') {
+      await this.outbox.publish({ type: 'order.cancelled', aggregateType: 'order', aggregateId: o.id, aggregateVersion: updated.version, payload: base });
+      await this.audit.record({
+        action: 'order.cancelled',
+        resourceType: 'order',
+        resourceId: o.id,
+        businessId: o.business_id,
+        regionId: o.region_id,
+        reason: cmd.reason?.trim() ?? null,
+        detail: { from, financialStatus: o.financial_status },
+      });
+    }
+    return updated;
   }
 
   // ------------------------------------------------------------------------------------------ hooks for other features
@@ -578,6 +645,7 @@ export class OrdersService {
    */
   private remoteContact(f: Row | undefined, status: OrderStatus, viewer: Viewer): { deliveryAddress?: string; contactPhone?: string } | undefined {
     if (!f || (!f.address_encrypted && !f.contact_encrypted)) return undefined;
+    if (viewer.kind === 'OPERATOR') return undefined;
     if (viewer.kind === 'MERCHANT' && (status === 'COMPLETED' || status === 'CANCELLED')) return undefined;
     const open = (blob: Buffer | null) => {
       if (!blob) return undefined;

@@ -33,6 +33,7 @@ import { RoutesModule } from './features/routes/routes.module';
 import { SupportModule } from './features/support/support.module';
 import { UsersModule } from './features/users/users.module';
 import { VisitsModule } from './features/visits/visits.module';
+import { LiwaBoxModule } from './features/liwa-box/liwa-box.module';
 
 /**
  * Modular monolith root. Each feature module owns its tables and exposes application services;
@@ -89,6 +90,8 @@ import { VisitsModule } from './features/visits/visits.module';
     DemoWalletModule,
     // P2 optional — merchant listing and translation drafts (BE-040)
     ContentAssistModule,
+    // P2 — Liwa Box checkout and merchant child orders (BE-031)
+    LiwaBoxModule,
   ],
 })
 export class AppModule {}
