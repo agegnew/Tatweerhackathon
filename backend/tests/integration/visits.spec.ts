@@ -142,7 +142,7 @@ describe('BE-021 visit and experience verification', () => {
       const rotated = await scan(customer, old.token);
       expect(rotated.status).toBe(410);
       expect(rotated.body.error.code).toBe('QR_EXPIRED');
-      await t.db.exec(`UPDATE visit_challenges SET expires_at = now() - interval '1 second' WHERE id = $1`, [fresh.id]);
+      await t.db.exec(`UPDATE visit_challenges SET expires_at = now() - interval '1 minute' WHERE id = $1`, [fresh.id]);
       expect((await scan(customer, fresh.token)).body.error.code).toBe('QR_EXPIRED');
       // Location data is not accepted as evidence.
       const gps = await customer.client.post('/v1/visits/checkins', { challengeToken: 'x'.repeat(43), lat: 23.13, lng: 53.77 }, { idempotencyKey: true });

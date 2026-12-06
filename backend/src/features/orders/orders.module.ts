@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { OrdersPrivacyContributor } from './orders.privacy';
 import { BusinessesModule } from '../businesses/businesses.module';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { OrdersController } from './orders.controller';
@@ -15,7 +16,7 @@ import { ReceiptClaimsService } from './receipt-claims.service';
 @Module({
   imports: [MembershipsModule, BusinessesModule],
   controllers: [OrdersController],
-  providers: [OrdersService, ReceiptClaimsService],
+  providers: [OrdersService, ReceiptClaimsService, OrdersPrivacyContributor],
   exports: [OrdersService, ReceiptClaimsService],
 })
 export class OrdersModule {}

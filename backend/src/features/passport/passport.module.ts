@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PassportPrivacyContributor } from './passport.privacy';
 import { PassportEventConsumers } from './passport.consumers';
 import { PassportController } from './passport.controller';
 import { PassportService } from './passport.service';
@@ -9,7 +10,7 @@ import { PassportService } from './passport.service';
  */
 @Module({
   controllers: [PassportController],
-  providers: [PassportService, PassportEventConsumers],
+  providers: [PassportService, PassportEventConsumers, PassportPrivacyContributor],
   exports: [PassportService],
 })
 export class PassportModule {}

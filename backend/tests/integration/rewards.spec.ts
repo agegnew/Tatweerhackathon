@@ -394,7 +394,7 @@ describe('BE-018 funded rewards and atomic redemption', () => {
 
       // Reservation times out: confirm refused; the job releases it and the grant is available again.
       const second = await reserve(w, customer, grantId);
-      await t.db.exec(`UPDATE reward_redemptions SET expires_at = now() - interval '1 second' WHERE id = $1`, [second.id]);
+      await t.db.exec(`UPDATE reward_redemptions SET expires_at = now() - interval '1 minute' WHERE id = $1`, [second.id]);
       const expired = await staff.client.post(
         `/v1/businesses/${w.businessId}/reward-redemptions/${second.id}/confirm`,
         { redemptionToken: second.redemptionToken },
@@ -407,13 +407,13 @@ describe('BE-018 funded rewards and atomic redemption', () => {
 
       // A lapsed reservation does not block a new one (expired lazily on reserve).
       const third = await reserve(w, customer, grantId);
-      await t.db.exec(`UPDATE reward_redemptions SET expires_at = now() - interval '1 second' WHERE id = $1`, [third.id]);
+      await t.db.exec(`UPDATE reward_redemptions SET expires_at = now() - interval '1 minute' WHERE id = $1`, [third.id]);
       const fourth = await reserve(w, customer, grantId);
       expect((await t.db.one(`SELECT status FROM reward_redemptions WHERE id = $1`, [third.id])).status).toBe('EXPIRED');
 
       // The grant itself expires while reserved: the reservation lapse does not revive it.
-      await t.db.exec(`UPDATE reward_grants SET expires_at = now() - interval '1 second' WHERE id = $1`, [grantId]);
-      await t.db.exec(`UPDATE reward_redemptions SET expires_at = now() - interval '1 second' WHERE id = $1`, [fourth.id]);
+      await t.db.exec(`UPDATE reward_grants SET expires_at = now() - interval '1 minute' WHERE id = $1`, [grantId]);
+      await t.db.exec(`UPDATE reward_redemptions SET expires_at = now() - interval '1 minute' WHERE id = $1`, [fourth.id]);
       await t.jobs.runNow(REWARDS_EXPIRY_JOB);
       expect((await t.db.one(`SELECT status FROM reward_grants WHERE id = $1`, [grantId])).status).toBe('EXPIRED');
       const gone = await customer.client.post(`/v1/rewards/${grantId}/reserve`, { businessId: w.businessId }, { idempotencyKey: true });
@@ -424,7 +424,7 @@ describe('BE-018 funded rewards and atomic redemption', () => {
 
     it('an AVAILABLE grant past expiry is shown and treated as expired before the job runs', async () => {
       const { w, customer, grantId } = await grantWorld();
-      await t.db.exec(`UPDATE reward_grants SET expires_at = now() - interval '1 second' WHERE id = $1`, [grantId]);
+      await t.db.exec(`UPDATE reward_grants SET expires_at = now() - interval '1 minute' WHERE id = $1`, [grantId]);
       expect((await customer.client.get('/v1/me/rewards')).body.data[0].status).toBe('EXPIRED');
       const res = await customer.client.post(`/v1/rewards/${grantId}/reserve`, { businessId: w.businessId }, { idempotencyKey: true });
       expect(res.status).toBe(410);

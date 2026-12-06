@@ -22,6 +22,14 @@ export const EnvSchema = z.object({
   PUBLIC_APP_BASE_URL: z.string().url().default('http://localhost:3000'),
   PUBLIC_API_BASE_URL: z.string().url().default('http://localhost:4000'),
   CORS_ORIGINS: z.string().default(''),
+  /**
+   * Express proxy trust (16-DEPLOYMENT §2): `loopback` (local), a hop count (`1` = one reverse proxy in front) or a
+   * comma-separated list of proxy subnets. Never `true`: arbitrary X-Forwarded-For values must not choose the client IP.
+   */
+  TRUST_PROXY: z
+    .string()
+    .regex(/^(loopback|\d{1,2}|[0-9a-fA-F.:/]+(,[0-9a-fA-F.:/]+)*)$/, 'loopback, a hop count or proxy subnets')
+    .default('loopback'),
   OTP_PROVIDER: z.enum(['dev-inbox', 'disabled']).default('dev-inbox'),
   PAYMENT_PROVIDER: z.enum(['simulator', 'disabled']).default('simulator'),
   PAYMENT_LIVE_MODE: bool.default(false),
@@ -41,6 +49,26 @@ export const EnvSchema = z.object({
   USER_SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
   GUEST_SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  /** `json` = one structured, redacted JSON object per line (deployments); `pretty` = Nest console format (local). */
+  LOG_FORMAT: z.enum(['json', 'pretty']).default('pretty'),
+  /** Bearer token for GET /internal/metrics. Unset = the endpoint answers 404 (BE-037). */
+  METRICS_TOKEN: z.string().min(24).optional(),
+  /**
+   * false = a restored or quarantined environment: no outbox dispatch, no background jobs and no new provider
+   * payment attempts until reconciliation is checked (16-DEPLOYMENT §7, BE-037). Reads still work.
+   */
+  EXTERNAL_EFFECTS_ENABLED: bool.default(true),
+  // BE-036 retention and privacy schedules. ENGINEERING PLACEHOLDERS, not legal retention periods: D-011 is OPEN-LIVE.
+  /** Hours between a deletion request (account restricted at once) and anonymization. */
+  PRIVACY_DELETION_GRACE_HOURS: z.coerce.number().int().min(0).max(720).default(0),
+  /** How long a generated personal-data export stays downloadable before it is destroyed. */
+  PRIVACY_EXPORT_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(72),
+  /** OTP challenges (encrypted destination) are deleted this many days after they expire. */
+  RETENTION_OTP_DAYS: z.coerce.number().int().min(1).max(365).default(7),
+  /** Expired HTTP idempotency replay records are deleted this many days after expiry (domain uniqueness is separate). */
+  RETENTION_IDEMPOTENCY_DAYS: z.coerce.number().int().min(1).max(365).default(7),
+  /** Delivery address/contact of finished remote orders is destroyed this many days after the order ended. */
+  RETENTION_DELIVERY_CONTACT_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

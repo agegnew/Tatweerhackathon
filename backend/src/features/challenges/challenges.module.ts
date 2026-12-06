@@ -5,6 +5,7 @@ import { RewardsModule } from '../rewards/rewards.module';
 import { ChallengeProgressService } from './challenge-progress.service';
 import { ChallengeEventConsumers } from './challenges.consumers';
 import { ChallengesController } from './challenges.controller';
+import { ChallengesPrivacyContributor } from './challenges.privacy';
 import { ChallengesService } from './challenges.service';
 
 /**
@@ -23,6 +24,7 @@ import { ChallengesService } from './challenges.service';
     ChallengesService,
     ChallengeProgressService,
     ChallengeEventConsumers,
+    ChallengesPrivacyContributor,
     { provide: CHALLENGE_PROGRESS_READER, useExisting: ChallengeProgressService },
   ],
   exports: [ChallengesService, ChallengeProgressService, CHALLENGE_PROGRESS_READER],

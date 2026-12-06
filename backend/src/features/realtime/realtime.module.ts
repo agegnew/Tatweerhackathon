@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { RealtimePrivacyContributor } from './realtime.privacy';
 import { AirpayModule } from '../airpay/airpay.module';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { RealtimeController } from './realtime.controller';
@@ -11,7 +12,7 @@ import { RealtimeService } from './realtime.service';
 @Module({
   imports: [MembershipsModule, AirpayModule],
   controllers: [RealtimeController],
-  providers: [RealtimeService],
+  providers: [RealtimeService, RealtimePrivacyContributor],
   exports: [RealtimeService],
 })
 export class RealtimeModule {}

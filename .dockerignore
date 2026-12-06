@@ -1,0 +1,17 @@
+# Keep the build context small and free of secrets and local state.
+**/node_modules
+**/dist
+**/coverage
+**/*.log
+**/.env
+**/.env.*
+!**/.env.example
+**/*.env
+**/var
+.git
+.claude
+docs/**
+# Synthetic demo fixtures are needed by `node dist/scripts/demo-seed.js` on demo deployments (refused in production).
+!docs/Liwa-Documentation-v1.0/docs/examples/demo-fixtures.json
+infrastructure/backups
+**/*.tsbuildinfo

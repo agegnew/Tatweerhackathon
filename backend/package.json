@@ -16,7 +16,10 @@
     "demo:seed": "ts-node --swc src/scripts/demo-seed.ts",
     "demo:reset": "ts-node --swc src/scripts/demo-seed.ts --reset",
     "api:op": "node scripts/api-op.mjs",
-    "smoke:demo": "node scripts/smoke-demo.mjs"
+    "smoke:demo": "node scripts/smoke-demo.mjs",
+    "ops:reconcile": "ts-node --swc src/scripts/reconcile-check.ts",
+    "start:migrate": "node dist/scripts/migrate.js",
+    "start:reconcile": "node dist/scripts/reconcile-check.js"
   },
   "dependencies": {
     "@nestjs/common": "11.2.12",

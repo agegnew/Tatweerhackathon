@@ -227,7 +227,7 @@ describe('BE-011/BE-015 orders, fulfillment and receipts', () => {
       expect(audit.reason).toBe('Customer lost the receipt');
       expect(JSON.stringify(audit.detail)).not.toContain(fresh);
 
-      await t.db.exec(`UPDATE receipt_claims SET expires_at = now() - interval '1 second' WHERE checkout_id = $1 AND revoked_at IS NULL`, [g.checkoutId]);
+      await t.db.exec(`UPDATE receipt_claims SET expires_at = now() - interval '1 minute' WHERE checkout_id = $1 AND revoked_at IS NULL`, [g.checkoutId]);
       const user = await newCustomer(t);
       const late = await user.post(`/v1/orders/${g.orderId}/claim`, { claimToken: fresh }, { idempotencyKey: true });
       expect(late.status).toBe(410);

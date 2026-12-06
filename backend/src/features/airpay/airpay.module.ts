@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AirpayPrivacyContributor } from './airpay.privacy';
 import { PaymentProviderModule } from '../../core/integrations/payments/payment-provider.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { MembershipsModule } from '../memberships/memberships.module';
@@ -22,7 +23,7 @@ import { CheckoutPricingRules, QuoteEngine } from './pricing';
 @Module({
   imports: [MembershipsModule, ProductsModule, InventoryModule, OrdersModule, PaymentProviderModule, OffersModule],
   controllers: [CheckoutsController],
-  providers: [CheckoutsService, QuoteEngine, { provide: CheckoutPricingRules, useExisting: OffersPricingRules }],
+  providers: [CheckoutsService, QuoteEngine, AirpayPrivacyContributor, { provide: CheckoutPricingRules, useExisting: OffersPricingRules }],
   exports: [CheckoutsService, QuoteEngine, CheckoutPricingRules],
 })
 export class AirpayModule {}

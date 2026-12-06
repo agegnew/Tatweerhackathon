@@ -25,6 +25,11 @@ export class OutboxRunner implements OnApplicationBootstrap, OnApplicationShutdo
 
   start(intervalMs = 1000): void {
     if (!this.stopped) return;
+    if (!this.config.env.EXTERNAL_EFFECTS_ENABLED) {
+      // Never replay a restored outbox before provider/consumer effects are reconciled (16-DEPLOYMENT §7).
+      this.logger.warn('EXTERNAL_EFFECTS_ENABLED=false: outbox dispatch is not started');
+      return;
+    }
     this.stopped = false;
     this.unsubscribe = this.signal.subscribe(() => this.kick());
     this.timer = setInterval(() => this.kick(), intervalMs);

@@ -1,0 +1,96 @@
+# Backend CI (BE-037, 16-DEPLOYMENT §6): typecheck, lint, secret scan, migrations on a fresh PostGIS database (twice,
+# to prove idempotence), the full integration suite in band, the reconciliation report, and the production image.
+name: backend-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "backend/**"
+      - "infrastructure/**"
+      - "pnpm-lock.yaml"
+      - "package.json"
+      - ".dockerignore"
+      - ".github/workflows/backend-ci.yml"
+      - "docs/Liwa-Documentation-v1.0/docs/examples/demo-fixtures.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5-alpine
+        env:
+          POSTGRES_USER: liwa
+          POSTGRES_PASSWORD: liwa_dev_password
+          POSTGRES_DB: liwa
+        ports: ["5544:5432"]
+        options: >-
+          --health-cmd "pg_isready -U liwa -d liwa"
+          --health-interval 5s --health-timeout 3s --health-retries 30
+    env:
+      # CI-only throwaway credentials for the service container above.
+      DATABASE_URL: postgres://liwa:liwa_dev_password@127.0.0.1:5544/liwa
+      TEST_ADMIN_DATABASE_URL: postgres://liwa:liwa_dev_password@127.0.0.1:5544/postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Secret scan (tracked files)
+        run: |
+          set -eu
+          if git ls-files | grep -E '(^|/)\.env$|(^|/)staging\.env$|\.(pem|key|p12|pfx)$'; then
+            echo "::error::committed environment or key file"; exit 1
+          fi
+          if git grep -nIE -- '-----BEGIN ([A-Z ]+ )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|sk_live_[0-9a-zA-Z]{16,}|ghp_[0-9A-Za-z]{36}|xox[baprs]-[0-9A-Za-z-]{10,}' -- . ':!pnpm-lock.yaml'; then
+            echo "::error::possible secret in tracked files"; exit 1
+          fi
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --filter @liwa/backend...
+
+      - name: Typecheck
+        run: pnpm --filter @liwa/backend typecheck
+      - name: Lint
+        run: pnpm --filter @liwa/backend lint
+
+      - name: Migrations apply on a fresh database and are idempotent
+        working-directory: backend
+        run: |
+          pnpm db:migrate
+          pnpm db:migrate | tee migrate-again.log
+          grep -q "database schema is up to date" migrate-again.log
+
+      - name: Test suite (in band)
+        run: pnpm --filter @liwa/backend test:integration
+
+      - name: Reconciliation report on the migrated database
+        working-directory: backend
+        run: pnpm ops:reconcile
+
+  image:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build -f backend/Dockerfile -t liwa-backend:${{ github.sha }} .
+      - name: Image runs as non-root and refuses to start without configuration
+        run: |
+          set -eu
+          test "$(docker run --rm --entrypoint id liwa-backend:${{ github.sha }} -un)" = node
+          if docker run --rm liwa-backend:${{ github.sha }}; then echo "::error::started without configuration"; exit 1; fi

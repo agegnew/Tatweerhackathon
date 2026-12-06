@@ -9,6 +9,8 @@ import { IdempotencyInterceptor } from './http/idempotency';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { JobsModule } from './jobs/jobs.module';
 import { MessagingModule } from './messaging/messaging.module';
+import { ObservabilityModule } from './observability/observability.module';
+import { PrivacyModule } from './privacy/privacy.module';
 import { SecurityModule } from './security/security.module';
 
 /** Cross-cutting infrastructure only — no feature policy lives here. */
@@ -16,10 +18,12 @@ import { SecurityModule } from './security/security.module';
   imports: [
     ConfigModule,
     DatabaseModule,
+    ObservabilityModule,
     SecurityModule,
     AuditModule,
     MessagingModule,
     JobsModule,
+    PrivacyModule,
     IntegrationsModule,
     HealthModule,
   ],

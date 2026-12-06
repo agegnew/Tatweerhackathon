@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MediaPrivacyContributor } from './media.privacy';
 import { StorageModule } from '../../core/storage/storage.module';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { MediaObjectsController } from './media-objects.controller';
@@ -13,7 +14,7 @@ import { MediaService } from './media.service';
 @Module({
   imports: [MembershipsModule, StorageModule],
   controllers: [MediaController, MediaObjectsController],
-  providers: [MediaService, MediaProcessor],
+  providers: [MediaService, MediaProcessor, MediaPrivacyContributor],
   exports: [MediaService],
 })
 export class MediaModule {}

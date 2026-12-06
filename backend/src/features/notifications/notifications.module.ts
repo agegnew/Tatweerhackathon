@@ -8,6 +8,7 @@ import { InboxController } from './inbox.controller';
 import { InboxService } from './inbox.service';
 import { MerchantNewslettersController, RegionalNewslettersController } from './newsletters.controller';
 import { NewslettersService } from './newsletters.service';
+import { NotificationsPrivacyContributor } from './notifications.privacy';
 import { TransactionalNotificationsConsumer } from './transactional.consumer';
 import { UnsubscribeTokens } from './unsubscribe-token';
 
@@ -32,6 +33,7 @@ import { UnsubscribeTokens } from './unsubscribe-token';
     NewslettersService,
     NotificationDeliveryService,
     TransactionalNotificationsConsumer,
+    NotificationsPrivacyContributor,
   ],
   exports: [ConsentsService, InboxService, NewslettersService, NotificationDeliveryService],
 })

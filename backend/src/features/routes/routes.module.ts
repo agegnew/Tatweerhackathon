@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { RoutesPrivacyContributor } from './routes.privacy';
 import { MapsModule } from '../../core/maps/maps.module';
 import { DiscoveryModule } from '../discovery/discovery.module';
 import { MyRoutesController, RoutesController } from './routes.controller';
@@ -8,7 +9,7 @@ import { RoutesService } from './routes.service';
 @Module({
   imports: [DiscoveryModule, MapsModule],
   controllers: [RoutesController, MyRoutesController],
-  providers: [RoutesService],
+  providers: [RoutesService, RoutesPrivacyContributor],
   exports: [RoutesService],
 })
 export class RoutesModule {}
