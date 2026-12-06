@@ -2,7 +2,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { AuditService } from '../../core/audit/audit.service';
 import { AppConfig } from '../../core/config/app-config';
 import { Db, Row } from '../../core/database/db';
-import { PaymentProvider, ProviderPaymentStatus } from '../../core/integrations/payments/payment-provider';
+import { PaymentProvider, ProviderMethod, ProviderPaymentStatus } from '../../core/integrations/payments/payment-provider';
 import { JobRegistry } from '../../core/jobs/job-registry';
 import { Actor, actorScope } from '../../core/security/actor';
 import { CheckoutsService } from '../airpay/checkouts.service';
@@ -68,9 +68,10 @@ export class PaymentRecoveryService implements OnModuleInit {
         });
         continue;
       }
-      const status = await this.inspect(a);
+      const resumed = await this.ensureProviderReference(a);
+      const status = await this.inspect(resumed);
       handled += await this.db.transaction(async () => {
-        await this.applyProviderStatus(a, status, { source: 'pending-timeout' });
+        await this.applyProviderStatus(resumed, status, { source: 'pending-timeout' });
         return 1;
       });
     }
@@ -91,9 +92,10 @@ export class PaymentRecoveryService implements OnModuleInit {
     if (phase1.replay) return { status: phase1.replay.status, body: phase1.replay.body, replayed: true };
     const kase = phase1.row!;
     try {
-      const attempt = kase.payment_attempt_id
+      const stored = kase.payment_attempt_id
         ? await this.db.maybeOne(`SELECT * FROM payment_attempts WHERE id = $1`, [kase.payment_attempt_id])
         : null;
+      const attempt = stored ? await this.ensureProviderReference(stored) : null;
       const providerAttempt = attempt && !isManualAttempt(attempt) && attempt.provider === this.provider.name && attempt.provider_reference;
       const status = providerAttempt ? await this.inspect(attempt) : null;
       return await this.db.transaction(async () => {
@@ -132,6 +134,39 @@ export class PaymentRecoveryService implements OnModuleInit {
 
   // ------------------------------------------------------------------------------------------------ internals
 
+  /**
+   * An attempt whose provider call failed (outage) is left CREATED without a provider reference; nothing could be
+   * inspected or rechecked and the checkout stayed frozen. Resume the same provider call with the attempt's durable
+   * idempotency key (outside any transaction) so the provider returns the one payment for that key, then record the
+   * reference exactly as the original call would have. If the provider is still unreachable the attempt is unchanged.
+   */
+  private async ensureProviderReference(a: Row): Promise<Row> {
+    if (a.provider_reference || isManualAttempt(a) || a.provider !== this.provider.name || a.status !== 'CREATED') return a;
+    const c = await this.db.one(`SELECT business_id FROM checkouts WHERE id = $1`, [a.checkout_id]);
+    let result;
+    try {
+      result = await this.provider.createPayment({
+        attemptId: a.id,
+        idempotencyKey: a.provider_idempotency_key,
+        amountMinor: a.amount_minor,
+        currency: 'AED',
+        method: a.method as ProviderMethod,
+        merchantAccount: this.provider.merchantAccountFor(c.business_id),
+      });
+    } catch {
+      return a;
+    }
+    return this.db.transaction(async () => {
+      await this.checkouts.lockCheckout(a.checkout_id);
+      return this.db.one(
+        `UPDATE payment_attempts SET provider_reference = COALESCE(provider_reference, $2),
+                status = CASE WHEN status = 'CREATED' THEN 'PENDING' ELSE status END, updated_at = now()
+          WHERE id = $1 RETURNING *`,
+        [a.id, result.providerReference],
+      );
+    });
+  }
+
   private async inspect(a: Row): Promise<ProviderPaymentStatus> {
     if (!a.provider_reference || a.provider !== this.provider.name) return { providerReference: a.provider_reference ?? '', outcome: 'PENDING' };
     try {
@@ -151,10 +186,12 @@ export class PaymentRecoveryService implements OnModuleInit {
     ctx: { source: 'pending-timeout' | 'recheck'; caseId?: string },
   ): Promise<{ caseStatus: 'INVESTIGATING' | 'RESOLVED'; note: string }> {
     const c = await this.db.one(`SELECT business_id FROM checkouts WHERE id = $1`, [attempt.checkout_id]);
+    // A success is applied only when the provider reports the exact amount, currency and destination; a status that
+    // omits any of them cannot be verified and is treated like a mismatch (investigated, never applied blindly).
     const mismatch =
-      (status.amountMinor !== undefined && status.amountMinor !== attempt.amount_minor) ||
-      (status.currency !== undefined && status.currency !== attempt.currency) ||
-      (status.merchantAccount !== undefined && status.merchantAccount !== this.provider.merchantAccountFor(c.business_id));
+      status.amountMinor !== attempt.amount_minor ||
+      status.currency !== attempt.currency ||
+      status.merchantAccount !== this.provider.merchantAccountFor(c.business_id);
     if (status.outcome === 'SUCCEEDED' && mismatch) {
       await this.reconciliation.openCase({
         checkoutId: attempt.checkout_id,

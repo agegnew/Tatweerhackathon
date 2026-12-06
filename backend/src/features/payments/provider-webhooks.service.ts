@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AuditService } from '../../core/audit/audit.service';
+import { AppConfig } from '../../core/config/app-config';
 import { Db, Row } from '../../core/database/db';
 import { DomainError, Errors } from '../../core/http/errors';
 import { PaymentProvider, VerifiedProviderEvent, WebhookVerificationError } from '../../core/integrations/payments/payment-provider';
@@ -9,6 +10,13 @@ import { isUuid } from '../memberships/access.service';
 import { ProviderRefundEvents } from './provider-refund-events';
 import { ReconciliationService } from './reconciliation.service';
 import { SaleFinalizationService } from './sale-finalization.service';
+
+/** A verified success that matches no local attempt yet: redelivery requested (provider_events.status RETRY). */
+class UnmatchedProviderEventError extends Error {
+  constructor() {
+    super('verified provider success does not match a local attempt yet');
+  }
+}
 
 export interface WebhookAck {
   accepted: true;
@@ -22,8 +30,9 @@ export interface WebhookAck {
  * dedupe (UNIQUE(provider,event_id), payload stored encrypted with its hash) → known attempt → amount, currency,
  * provider reference and merchant destination match → apply. Duplicate and out-of-order events are idempotent:
  * success is applied once through the finalization commit, failure after success is ignored, success after failure
- * or expiry is recorded and routed to reconciliation. Unknown or mismatching events are quarantined and acknowledged
- * (so the provider stops retrying) without changing money state. Raw payloads and signatures are never logged.
+ * or expiry is recorded and routed to reconciliation. Mismatching events are quarantined and acknowledged (so the
+ * provider stops retrying) without changing money state. A success matching no attempt yet is answered 503 (RETRY)
+ * while recent, then quarantined as unmatched evidence. Raw payloads and signatures are never logged.
  * Verified refund events (`event.refund`) pass the same signature/dedupe gate and are handed to the refunds feature
  * through ProviderRefundEvents (BE-020).
  */
@@ -40,6 +49,7 @@ export class ProviderWebhooksService {
     private readonly audit: AuditService,
     private readonly limiter: RateLimiter,
     private readonly refundEvents: ProviderRefundEvents,
+    private readonly config: AppConfig,
   ) {}
 
   async ingest(providerName: string, rawBody: Buffer | undefined, headers: Record<string, string | string[] | undefined>, ip?: string): Promise<WebhookAck> {
@@ -61,7 +71,8 @@ export class ProviderWebhooksService {
       return await this.db.transaction(() => this.process(event, rawBody!));
     } catch (err) {
       if (err instanceof DomainError && err.status < 500) throw err;
-      this.logger.error(`webhook ${providerName} event processing failed: ${(err as Error).message}`);
+      if (err instanceof UnmatchedProviderEventError) this.logger.warn(`webhook ${providerName}: ${err.message}; redelivery requested`);
+      else this.logger.error(`webhook ${providerName} event processing failed: ${(err as Error).message}`);
       await this.db
         .detached(() =>
           this.db.exec(
@@ -111,7 +122,26 @@ export class ProviderWebhooksService {
         this.provider.name,
       ]);
     }
-    if (!a) return this.finish(eventRowId, 'QUARANTINED', ack); // provider success without a known attempt: evidence kept
+    if (!a) {
+      // The event may have raced our own commit of the provider reference (a provider that does not echo our
+      // attempt id). While the event is recent, ask the provider to redeliver (5xx → status RETRY, evidence kept)
+      // instead of acknowledging and dropping a possible capture; after the bounded hold it is quarantined as
+      // unmatched evidence for operators.
+      const first = await this.db.one<{ ageSeconds: number }>(
+        `SELECT EXTRACT(EPOCH FROM now() - received_at)::int AS "ageSeconds" FROM provider_events WHERE id = $1`,
+        [eventRowId],
+      );
+      if (event.outcome === 'SUCCEEDED' && first.ageSeconds < this.config.env.PAYMENT_HOLD_MAX_SECONDS) {
+        throw new UnmatchedProviderEventError();
+      }
+      await this.audit.record({
+        action: 'payment.webhook_unmatched',
+        resourceType: 'provider_event',
+        resourceId: eventRowId,
+        detail: { provider: this.provider.name, outcome: event.outcome },
+      });
+      return this.finish(eventRowId, 'QUARANTINED', ack);
+    }
 
     const c = await this.db.one(`SELECT id, business_id FROM checkouts WHERE id = $1`, [a.checkout_id]);
     const mismatch =

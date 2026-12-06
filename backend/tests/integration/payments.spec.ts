@@ -311,8 +311,15 @@ describe('BE-012/BE-013 payments, webhooks and reconciliation', () => {
       expect(other.status).toBe(200);
       expect(await count(t, `SELECT 1 FROM orders WHERE checkout_id = $1`, [checkout.id])).toBe(0);
       const unknown = simulatorWebhook({ providerReference: 'sim_pay_unknown', outcome: 'SUCCEEDED', amountMinor: 100, merchantAccount: 'x', eventId: 'evt_unknown_1' });
-      expect((await deliverWebhook(t, unknown.rawBody, unknown.headers)).status).toBe(200);
+      // A verified success matching no attempt may have raced our reference commit: redelivery is requested while recent…
+      expect((await deliverWebhook(t, unknown.rawBody, unknown.headers)).status).toBe(503);
+      expect((await t.db.one(`SELECT status FROM provider_events WHERE event_id = 'evt_unknown_1'`)).status).toBe('RETRY');
+      // …and after the bounded hold it is quarantined as unmatched evidence and acknowledged.
+      await t.db.exec(`UPDATE provider_events SET received_at = now() - interval '2 hours' WHERE event_id = 'evt_unknown_1'`);
+      const redelivery = { [SIMULATOR_SIGNATURE_HEADER]: signSimulatorWebhook(unknown.rawBody) }; // identical bytes, fresh signature
+      expect((await deliverWebhook(t, unknown.rawBody, redelivery)).status).toBe(200);
       expect((await t.db.one(`SELECT status FROM provider_events WHERE event_id = 'evt_unknown_1'`)).status).toBe('QUARANTINED');
+      expect(await count(t, `SELECT 1 FROM audit_events WHERE action = 'payment.webhook_unmatched'`, [])).toBe(1);
     });
 
     it('blocks cash, payment switching and cancellation while a provider payment is unresolved', async () => {
@@ -408,6 +415,39 @@ describe('BE-012/BE-013 payments, webhooks and reconciliation', () => {
       expect(recheck.body.data.status).toBe('RESOLVED');
       expect((await t.db.one(`SELECT status FROM checkouts WHERE id = $1`, [checkout.id])).status).toBe('PAID');
       expect(await count(t, `SELECT 1 FROM orders WHERE checkout_id = $1`, [checkout.id])).toBe(1);
+    });
+
+    it('resumes a provider attempt whose creation call hit an outage, so the checkout can be resolved instead of frozen', async () => {
+      const support = await createUser(t.db);
+      await addRegionMember(t.db, { regionId: s.regionId, userId: support.id, role: 'SUPPORT' });
+      const supportClient = await t.client().actAs(support.id);
+      const customer = await newCustomer(t);
+      const o = await openAndClaim(t, s, customer, { lines: [{ variantId: s.variantId, quantity: 1 }] });
+      simulator(t).simulatePaymentOutage(true);
+      const res = await startProviderPayment(customer, o.checkout.id, o.checkout.version);
+      simulator(t).simulatePaymentOutage(false);
+      expect(res.status).toBe(503);
+      const stuck = await t.db.one(`SELECT id, status, provider_reference FROM payment_attempts WHERE checkout_id = $1`, [o.checkout.id]);
+      expect(stuck).toMatchObject({ status: 'CREATED', provider_reference: null });
+
+      await ageCheckout(t, o.checkout.id, 1801);
+      await t.jobs.runNow(PENDING_TIMEOUT_JOB);
+      const resumed = await t.db.one(`SELECT status, provider_reference FROM payment_attempts WHERE id = $1`, [stuck.id]);
+      expect(resumed.status).toBe('PENDING');
+      expect(resumed.provider_reference).toMatch(/^sim_pay_/);
+      const kase = await t.db.one(`SELECT id, kind FROM reconciliation_cases WHERE payment_attempt_id = $1`, [stuck.id]);
+      expect(kase.kind).toBe('PAYMENT_PENDING_TIMEOUT');
+
+      // The provider now reports the never-completed payment as cancelled: recheck resolves it and frees the checkout.
+      simulator(t).settle(resumed.provider_reference, 'CANCELLED');
+      const recheck = await supportClient.post(`/v1/admin/regions/${s.regionId}/reconciliation-cases/${kase.id}/recheck`, undefined, {
+        idempotencyKey: true,
+      });
+      expect(recheck.status).toBe(202);
+      expect(recheck.body.data.status).toBe('RESOLVED');
+      expect((await t.db.one(`SELECT status FROM payment_attempts WHERE id = $1`, [stuck.id])).status).toBe('CANCELLED');
+      expect((await t.db.one(`SELECT status FROM checkouts WHERE id = $1`, [o.checkout.id])).status).not.toBe('PAYMENT_PENDING');
+      expect(await count(t, `SELECT 1 FROM orders WHERE checkout_id = $1`, [o.checkout.id])).toBe(0);
     });
 
     it('expires an unconfirmed cash selection pending past the bound (no money moved)', async () => {

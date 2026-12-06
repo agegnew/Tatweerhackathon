@@ -134,6 +134,7 @@ export class SimulatorPaymentProvider extends PaymentProvider {
   private readonly ledger = new Map<string, SimulatedPayment>();
   private readonly refunds = new Map<string, SimulatedRefund>();
   private refundOutage = false;
+  private paymentOutage = false;
 
   constructor(
     private readonly webhookSecret: string,
@@ -152,6 +153,7 @@ export class SimulatorPaymentProvider extends PaymentProvider {
 
   async createPayment(request: CreatePaymentRequest): Promise<CreatePaymentResult> {
     if (!this.supportedMethods.includes(request.method)) throw new Error(`Simulator does not support ${request.method}`);
+    if (this.paymentOutage) throw new PaymentProviderUnavailableError('Simulated provider outage');
     const providerReference = this.referenceFor(request.idempotencyKey);
     if (!this.ledger.has(providerReference)) {
       this.ledger.set(providerReference, {
@@ -246,6 +248,11 @@ export class SimulatorPaymentProvider extends PaymentProvider {
   }
 
   /** Test driver: while on, `createRefund` fails as if the provider could not be reached. */
+  /** Test/demo driver: createPayment fails as if the provider were unreachable (no payment is created). */
+  simulatePaymentOutage(on: boolean): void {
+    this.paymentOutage = on;
+  }
+
   simulateRefundOutage(on: boolean): void {
     this.refundOutage = on;
   }
