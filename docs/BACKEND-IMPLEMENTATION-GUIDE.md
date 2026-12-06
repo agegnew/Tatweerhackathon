@@ -4,6 +4,7 @@
 organized so every backend task (BE-xxx) follows the same conventions. The product/contract source of truth
 remains `docs/Liwa-Documentation-v1.0/docs/` (business rules 04, architecture 09, database 11, API 12,
 security 14, testing 15, backend tasks 20) and `docs/Liwa-Documentation-v1.0/docs/api/openapi.yaml`.
+Status, evidence, frontend notes and known gaps for M0–M3: [BACKEND-PROGRESS.md](BACKEND-PROGRESS.md).
 
 ## 1. Run it
 
@@ -18,6 +19,7 @@ pnpm test                              # unit + integration (real PostgreSQL, on
 pnpm --filter @liwa/backend exec jest tests/integration/auth.spec.ts   # a single file
 pnpm --filter @liwa/backend typecheck && pnpm --filter @liwa/backend lint
 pnpm api:op createCheckout             # compact OpenAPI view of an operation (also '#SchemaName' or '/path')
+pnpm --filter @liwa/backend demo:reset    # synthetic demo world (guarded); then: pnpm --filter @liwa/backend smoke:demo
 ```
 
 Pinned versions (BE-001): Node 22, pnpm 10.29, NestJS 11.2, TypeScript 5.9, TypeORM 0.3 (connection only),
