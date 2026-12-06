@@ -182,12 +182,13 @@ describe('BE-012/BE-013 payments, webhooks and reconciliation', () => {
       expect((await t.db.one(`SELECT status FROM payment_attempts WHERE id = $1`, [sel.body.data.id])).status).toBe('CANCELLED');
     });
 
-    it('offers only usable methods: demo wallet is disabled, unsupported methods are unavailable', async () => {
+    it('offers only usable methods: an empty demo wallet cannot pay, unsupported methods are unavailable', async () => {
       const payer = await newCustomer(t);
       const o = await openAndClaim(t, s, payer, { lines: [{ variantId: s.variantId, quantity: 1 }] });
+      // BE-033: the demo wallet is offered in test/demo environments; without demo credit it cannot cover the total.
       const wallet = await startProviderPayment(payer, o.checkout.id, o.checkout.version, { method: 'DEMO_WALLET' });
-      expect(wallet.status).toBe(403);
-      expect(wallet.body.error.code).toBe('FEATURE_DISABLED');
+      expect(wallet.status).toBe(422);
+      expect(wallet.body.error.code).toBe('INSUFFICIENT_DEMO_BALANCE');
       const apple = await startProviderPayment(payer, o.checkout.id, o.checkout.version, { method: 'APPLE_PAY' });
       expect(apple.status).toBe(422);
       expect(apple.body.error.code).toBe('METHOD_UNAVAILABLE');

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AirpayPrivacyContributor } from './airpay.privacy';
 import { PaymentProviderModule } from '../../core/integrations/payments/payment-provider.module';
+import { DemoWalletModule } from '../demo-wallet/demo-wallet.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { OffersModule } from '../offers/offers.module';
@@ -21,7 +22,7 @@ import { CheckoutPricingRules, QuoteEngine } from './pricing';
  * Exports CheckoutsService (state primitives used by the payments finalization and online orders) and QuoteEngine.
  */
 @Module({
-  imports: [MembershipsModule, ProductsModule, InventoryModule, OrdersModule, PaymentProviderModule, OffersModule],
+  imports: [MembershipsModule, ProductsModule, InventoryModule, OrdersModule, PaymentProviderModule, OffersModule, DemoWalletModule],
   controllers: [CheckoutsController],
   providers: [CheckoutsService, QuoteEngine, AirpayPrivacyContributor, { provide: CheckoutPricingRules, useExisting: OffersPricingRules }],
   exports: [CheckoutsService, QuoteEngine, CheckoutPricingRules],

@@ -6,8 +6,10 @@ import { PaymentProvider, ProviderMethod } from '../../core/integrations/payment
 import { Actor, actorScope, requireUserId } from '../../core/security/actor';
 import { CryptoService } from '../../core/security/crypto.service';
 import { RateLimiter } from '../../core/security/rate-limiter.service';
-import { CheckoutDto } from '../airpay/checkout.types';
+import { CheckoutDto, snapshotOf } from '../airpay/checkout.types';
 import { CheckoutsService } from '../airpay/checkouts.service';
+import { DemoWalletService } from '../demo-wallet/demo-wallet.service';
+import { DEMO_WALLET_PROVIDER } from '../demo-wallet/demo-wallet.types';
 import { AccessService, isUuid } from '../memberships/access.service';
 import { ReceiptClaimProofDto } from '../orders/orders.types';
 import { ReceiptClaimsService } from '../orders/receipt-claims.service';
@@ -63,6 +65,7 @@ export class PaymentAttemptsService {
     private readonly idempotency: ProviderCallIdempotency,
     private readonly audit: AuditService,
     private readonly limiter: RateLimiter,
+    private readonly wallet: DemoWalletService,
   ) {}
 
   // ================================================================================================ payer
@@ -80,7 +83,7 @@ export class PaymentAttemptsService {
     const key = this.idempotency.requireKey(rawKey);
     if (!isUuid(checkoutId)) throw Errors.notFound('Checkout not found');
     this.limiter.consume('payment-attempt', scope, 30, 60);
-    if (input.method === 'DEMO_WALLET') throw Errors.featureDisabled('The demo wallet');
+    if (input.method === 'DEMO_WALLET') return this.payWithDemoWallet(actor, scope, checkoutId, key, input, path);
     const hash = this.idempotency.requestHash('POST', path, input);
     const providerKey = this.crypto.sha256Hex(`payment-attempt|${scope}|${checkoutId}|${key}`);
 
@@ -174,6 +177,101 @@ export class PaymentAttemptsService {
       await this.idempotency.complete(scope, OP_CREATE_ATTEMPT, key, 201, body);
       return { status: 201, body, replayed: false };
     });
+  }
+
+  /**
+   * createPaymentAttempt with method DEMO_WALLET (BE-033; local/test/demo only, signed-in bound payer). There is no
+   * external provider, so the whole payment is ONE transaction: claim the Idempotency-Key, lock the checkout, create
+   * the attempt (assurance SIMULATED), debit the payer's wallet to the merchant's wallet under the wallet account
+   * locks, then apply the success through the same finalization commit as every other payment (stock consumed,
+   * checkout PAID, order + receipt snapshot, payment.succeeded / order.* events; the purchase stamp follows order
+   * completion as usual). Any rejection — insufficient balance, expired or already-paid checkout — rolls everything
+   * back: no attempt, no transfer. A replay (same key) returns the same attempt; a second submission with another key
+   * finds the checkout PAID (409), so the wallet is never debited twice.
+   */
+  private async payWithDemoWallet(
+    actor: Actor,
+    scope: string,
+    checkoutId: string,
+    key: string,
+    input: PaymentInput,
+    path: string,
+  ): Promise<{ status: number; body: unknown; replayed: boolean }> {
+    if (!this.wallet.available) throw Errors.featureDisabled('The demo wallet');
+    const hash = this.idempotency.requestHash('POST', path, input);
+    const providerKey = this.crypto.sha256Hex(`payment-attempt|${scope}|${checkoutId}|${key}`);
+    const out = await this.db.transaction(async () => {
+      const replay = await this.idempotency.claim(scope, OP_CREATE_ATTEMPT, key, hash);
+      if (replay) return { replay };
+      const c = await this.checkouts.lockCheckout(checkoutId);
+      if (!c || !this.checkouts.isBoundPayer(actor, c)) throw Errors.notFound('Checkout not found');
+      const resumed = await this.db.maybeOne(`SELECT * FROM payment_attempts WHERE provider_idempotency_key = $1 FOR UPDATE`, [providerKey]);
+      if (resumed) {
+        const body = { data: await this.toDto(resumed) };
+        await this.idempotency.complete(scope, OP_CREATE_ATTEMPT, key, 201, body);
+        return { done: body };
+      }
+      if (!this.checkouts.allowedMethodsFor(c).includes('DEMO_WALLET')) {
+        throw Errors.unprocessable('METHOD_UNAVAILABLE', 'This payment method is not available for this checkout');
+      }
+      if (!actor.user || c.payer_user_id !== actor.user.id) {
+        throw Errors.unprocessable('METHOD_UNAVAILABLE', 'The demo wallet needs a signed-in customer bound to this checkout');
+      }
+      this.assertPayable(c);
+      this.checkouts.assertAcceptedVersion(c, input.acceptedVersion);
+      const active = await this.db.maybeOne(
+        `SELECT * FROM payment_attempts WHERE checkout_id = $1 AND status IN ('CREATED','PENDING') FOR UPDATE`,
+        [c.id],
+      );
+      if (active && !isManualAttempt(active)) {
+        throw Errors.conflict('PAYMENT_ALREADY_PENDING', 'A card payment is still being processed for this checkout; wait for its result');
+      }
+      // Switching away from an unconfirmed cash/terminal selection: no money moved, cancel it explicitly.
+      if (active) await this.db.exec(`UPDATE payment_attempts SET status = 'CANCELLED', updated_at = now() WHERE id = $1`, [active.id]);
+
+      const attempt = await this.db.one(
+        `INSERT INTO payment_attempts(checkout_id, method, provider, provider_idempotency_key, status, assurance, amount_minor, currency, is_simulated)
+         VALUES ($1,'DEMO_WALLET',$2,$3,'CREATED','SIMULATED',$4,'AED',true) RETURNING *`,
+        [c.id, DEMO_WALLET_PROVIDER, providerKey, c.total_minor],
+      );
+      const merchantName = snapshotOf(c).business?.nameEn ?? 'merchant';
+      const transfer = await this.wallet.payMerchant({
+        payerUserId: actor.user.id,
+        businessId: c.business_id,
+        paymentAttemptId: attempt.id,
+        amountMinor: attempt.amount_minor,
+        reason: `Payment to ${merchantName} (simulated demo funds)`,
+      });
+      const result = await this.finalization.applySuccessfulAttempt({
+        checkoutId: c.id,
+        attemptId: attempt.id,
+        provider: { providerReference: transfer.id },
+      });
+      if (result.outcome !== 'APPLIED') {
+        // Never keep a wallet debit that did not pay the sale: roll the whole payment back.
+        throw Errors.conflict('CHECKOUT_STATE_CONFLICT', 'This checkout can no longer be paid', [{ status: result.checkout.status }]);
+      }
+      await this.audit.record({
+        action: 'payment.demo_wallet_paid',
+        resourceType: 'payment_attempt',
+        resourceId: attempt.id,
+        actorUserId: actor.user.id,
+        businessId: c.business_id,
+        regionId: c.region_id,
+        detail: {
+          checkoutId: c.id,
+          amountMinor: attempt.amount_minor,
+          walletTransferId: transfer.id,
+          assurance: 'SIMULATED',
+          orderIds: result.orders.map((o) => o.orderId),
+        },
+      });
+      const body = { data: await this.toDto(result.attempt) };
+      await this.idempotency.complete(scope, OP_CREATE_ATTEMPT, key, 201, body);
+      return { done: body };
+    });
+    if ('replay' in out && out.replay) return { status: out.replay.status, body: out.replay.body, replayed: true };
+    return { status: 201, body: (out as { done: unknown }).done, replayed: false };
   }
 
   /** getPaymentAttempt: the bound payer or branch-scoped staff with checkout.read. */

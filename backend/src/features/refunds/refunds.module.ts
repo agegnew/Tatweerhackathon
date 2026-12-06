@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PaymentProviderModule } from '../../core/integrations/payments/payment-provider.module';
+import { DemoWalletModule } from '../demo-wallet/demo-wallet.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { OrdersModule } from '../orders/orders.module';
@@ -20,7 +21,7 @@ import { RefundsService } from './refunds.service';
  * payments/orders; a cancelled paid order is refunded here.
  */
 @Module({
-  imports: [MembershipsModule, OrdersModule, PaymentsModule, InventoryModule, PaymentProviderModule],
+  imports: [MembershipsModule, OrdersModule, PaymentsModule, InventoryModule, PaymentProviderModule, DemoWalletModule],
   controllers: [RefundsController, DemoRefundSimulatorController],
   providers: [RefundsService, RefundSettlementService],
   exports: [RefundsService, RefundSettlementService],

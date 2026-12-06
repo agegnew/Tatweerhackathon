@@ -69,6 +69,38 @@ const CHECKS: Array<Omit<ReconciliationCheck, 'count'> & { sql: string }> = [
             WHERE r.inventory_id = b.id AND r.status = 'HELD'), 0)`,
   },
   {
+    name: 'demo_wallet_negative_balance',
+    severity: 'invariant',
+    description: 'demo wallet USER/MERCHANT accounts with a negative simulated balance',
+    sql: `SELECT count(*) FROM demo_wallet_accounts a WHERE a.kind <> 'DEMO_ISSUER'
+            AND COALESCE((SELECT sum(amount_minor) FROM demo_wallet_transfers t WHERE t.credit_account_id = a.id), 0)
+              < COALESCE((SELECT sum(amount_minor) FROM demo_wallet_transfers t WHERE t.debit_account_id = a.id), 0)`,
+  },
+  {
+    name: 'demo_wallet_reversals_within_payment',
+    severity: 'invariant',
+    description: 'demo wallet payment transfers reversed (refunded) beyond their amount',
+    sql: `SELECT count(*) FROM demo_wallet_transfers f WHERE f.reversal_of IS NULL
+            AND f.amount_minor < COALESCE((SELECT sum(r.amount_minor) FROM demo_wallet_transfers r WHERE r.reversal_of = f.id), 0)`,
+  },
+  {
+    name: 'demo_wallet_payment_transfer',
+    severity: 'invariant',
+    description: 'captured demo wallet payment attempts without exactly one matching wallet transfer',
+    sql: `SELECT count(*) FROM payment_attempts pa WHERE pa.provider = 'demo-wallet'
+            AND pa.status IN ('SUCCEEDED','REFUND_PENDING','PARTIALLY_REFUNDED','REFUNDED')
+            AND (SELECT count(*) FROM demo_wallet_transfers t
+                  WHERE t.payment_attempt_id = pa.id AND t.reversal_of IS NULL AND t.amount_minor = pa.amount_minor) <> 1`,
+  },
+  {
+    name: 'demo_wallet_refund_transfer',
+    severity: 'invariant',
+    description: 'succeeded demo wallet refunds without a wallet reversal of the same amount',
+    sql: `SELECT count(*) FROM refunds r JOIN payment_attempts pa ON pa.id = r.payment_attempt_id
+           WHERE pa.provider = 'demo-wallet' AND r.status = 'SUCCEEDED'
+             AND NOT EXISTS (SELECT 1 FROM demo_wallet_transfers t WHERE t.refund_id = r.id AND t.amount_minor = r.amount_minor)`,
+  },
+  {
     name: 'outbox_dead_letter',
     severity: 'attention',
     description: 'outbox events in dead letter (reprocess individually after fixing the cause)',

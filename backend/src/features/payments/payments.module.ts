@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PaymentProviderModule } from '../../core/integrations/payments/payment-provider.module';
 import { AirpayModule } from '../airpay/airpay.module';
+import { DemoWalletModule } from '../demo-wallet/demo-wallet.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { OrdersModule } from '../orders/orders.module';
@@ -23,7 +24,7 @@ import { SaleFinalizationService } from './sale-finalization.service';
  * and ProviderRefundEvents through which the refunds feature (BE-020) receives verified provider refund events.
  */
 @Module({
-  imports: [MembershipsModule, InventoryModule, OrdersModule, AirpayModule, PaymentProviderModule],
+  imports: [MembershipsModule, InventoryModule, OrdersModule, AirpayModule, PaymentProviderModule, DemoWalletModule],
   controllers: [PaymentsController, DemoPaymentSimulatorController],
   providers: [
     PaymentAttemptsService,
