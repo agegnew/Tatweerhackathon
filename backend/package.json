@@ -15,7 +15,8 @@
     "db:migrate": "ts-node --swc src/scripts/migrate.ts",
     "demo:seed": "ts-node --swc src/scripts/demo-seed.ts",
     "demo:reset": "ts-node --swc src/scripts/demo-seed.ts --reset",
-    "api:op": "node scripts/api-op.mjs"
+    "api:op": "node scripts/api-op.mjs",
+    "smoke:demo": "node scripts/smoke-demo.mjs"
   },
   "dependencies": {
     "@nestjs/common": "11.2.12",

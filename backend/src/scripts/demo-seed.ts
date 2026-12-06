@@ -132,8 +132,8 @@ async function seed(client: Client, fx: Fixtures) {
     }
     for (const b of fx.businesses) {
       await client.query(
-        `INSERT INTO businesses(id, region_id, owner_user_id, slug, name_en, name_ar, description_en, category, status, public_contact)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'{}') ON CONFLICT (id) DO NOTHING`,
+        `INSERT INTO businesses(id, region_id, owner_user_id, slug, name_en, name_ar, description_en, category, status, public_contact, is_demo)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'{}',true) ON CONFLICT (id) DO NOTHING`,
         [
           b.id,
           b.regionId,
