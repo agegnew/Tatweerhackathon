@@ -1,6 +1,6 @@
-# Backend progress — M0 to M3, BE-036 and BE-037 (Agegnew)
+# Backend progress — M0 to M3, operations and P2 (Agegnew)
 
-**Snapshot:** 6 December 2026, Asia/Dubai. M0–M3 is on `main` (`fe723a8`). BE-036 (privacy and retention) and BE-037 (deployment, backups, observability) are on branch `be/036-037-privacy-ops`. Implementation mode: **simulator** for payments, the dev inbox for OTP, and local storage for media. No live provider is connected (D-003).
+**Snapshot:** 7 December 2026, Asia/Dubai. All 37 of Agegnew's backend tasks are implemented and merged on `main`: M0–M3, BE-036/037 (privacy, operations) and the P2 tasks BE-029, BE-031, BE-033 and BE-040. Simeion's BE-030, BE-032 and BE-034 are not started. Implementation mode: **simulator** for payments, the dev inbox for OTP, and local storage for media. No live provider is connected (D-003).
 
 This file tracks the backend as built. The v1.0 documentation package (`docs/Liwa-Documentation-v1.0/`) is left unchanged so its `SHA256SUMS.txt` still verifies. Copy the statuses below into `22-PROGRESS.md` when the team updates the package.
 
@@ -29,6 +29,9 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
 - **M0–M3 tip (`fe723a8`):** full suite in band, **408/408 tests, 39 suites**, 544 s (Windows 11, PostGIS 17-3.5). This closes the BE-038 full-run gate.
 - **With BE-036/BE-037:** the first full run in band passed **426/427 tests (41 suites)** in 341 s. The one failure was a test-only clock issue: the Docker VM clock runs about 1–1.5 s ahead of the host, and five specs backdated an expiry by only 1 s against checks that use the host clock. Those specs now backdate by 1 minute and pass 70/70. The final complete re-run passed **427/427 tests, 41 suites**, in 163 s.
 - New specs: `privacy.spec.ts` (10 tests: export, staged deletion, blockers, audit append-only, retention sweep) and `observability.spec.ts` (9 tests: readiness, metrics auth, log leakage, effects pause, reconciliation).
+- **With BE-029, BE-033, region grants and BE-040 (`9475d88`):** full suite in band, **484/484 tests, 46 suites**, 518 s.
+- **With BE-031 (`eb63b99`, integrated P2 tip):** full suite in band, ****506/506 tests, 47 suites**, 443 s**.
+- P2 specs: `campaigns.spec.ts` (24), `liwa-box.spec.ts` (22), `demo-wallet.spec.ts` (14), `platform-region-grants.spec.ts` (8), `content-assist.spec.ts` (6) and the unit spec `anthropic-text-provider.spec.ts` (5). The specs touched by the shared changes were re-run one by one and pass: payments, checkout, online orders, orders/receipts, refunds, passport, inventory, privacy, observability, memberships, access, admin moderation.
 
 **Deployment rehearsal (BE-037, 6 Dec 2026, local Docker)**
 - `release.sh` on an empty host: PostGIS started, the one-shot `migrate` job applied 13 migrations, then the API (healthy on `/health/ready`), worker and Caddy started. Through the proxy, `/internal/metrics` and the dev OTP inbox both returned 404.
@@ -47,13 +50,10 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
   - A success webhook that matches no known attempt is retried while it is recent, then quarantined.
   - A provider status check must report amount, currency and destination before a success is applied.
 
-**OpenAPI coverage:** 154 of 189 operations are implemented. The 35 remaining are all P2:
-- P2 campaigns and box (BE-029–031)
-- settlements (BE-032)
-- the demo wallet (BE-033)
-- reports (BE-034)
-- AI drafts (BE-040)
-- platform region grants
+**OpenAPI coverage:** 182 of 189 operations are implemented (route table checked against `openapi.yaml`). The 7 remaining belong to Simeion:
+- BE-030: `quoteBox`, `validateCampaignEconomics`
+- BE-032: `listMerchantSettlements`, `listRegionSettlements`, `simulateSettlementRelease`
+- BE-034: `getMerchantReports`, `getRegionalReports`
 
 ## 3. Task status
 
@@ -62,7 +62,7 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
 | BE-001 | Workspace and configuration | IN_REVIEW | NestJS 11 / TS 5.9 / pnpm. Validated env refuses simulator, dev inbox and dev secrets in production, and dev secrets on staging/demo. |
 | BE-002 | Migration foundation | IN_REVIEW | Versioned SQL with checksums (CRLF-normalised) and an advisory lock. Test DBs are cloned from a template named by the migrations fingerprint. |
 | BE-003 | OTP auth and sessions | IN_REVIEW | Opaque hashed sessions; CSRF bound to the authorising session; step-up / recent auth. |
-| BE-004 | Business/branch/region permissions | IN_REVIEW | `AccessService`: 404 for non-members, 403 for missing permission. Invitations: hashed one-time token, grant limits, financial permissions owner-only, last OWNER protected. |
+| BE-004 | Business/branch/region permissions | IN_REVIEW | `AccessService`: 404 for non-members, 403 for missing permission. Invitations: hashed one-time token, grant limits, financial permissions owner-only, last OWNER protected. Platform `createRegion` and regional grants (list/assign/revoke) with recent auth, reasons, audit and immediate revocation. |
 | BE-005 | Merchant onboarding and branches | IN_REVIEW | Lifecycle DRAFT → PENDING_REVIEW → VERIFIED/REJECTED; suspend/reinstate; temporary stalls; timezone-aware hours and exceptions. |
 | BE-006 | Products, variants, prices | IN_REVIEW | If-Match versions; public projection is VERIFIED businesses / ACTIVE products only. |
 | BE-007 | Inventory, holds, movements | IN_REVIEW | Deterministic lock order; parallel-hold race tests; append-only movements; hold expiry never touches checkouts with payment in flight. |
@@ -90,9 +90,12 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
 | BE-035 | Admin verification, moderation, support | IN_REVIEW | Region-scoped decisions with reasons and audit; affiliated admins blocked; support cases with purpose-bound access. |
 | BE-036 | Privacy, audit and retention | IN_REVIEW | `PersonalDataRegistry`: each module exports, restricts, erases and sweeps only its own tables. Staged deletion: restrict at once, anonymize after a configurable grace period. Blockers: open orders, refunds or disputes, payment in progress, business owner. Encrypted exports that expire. Audit rows are append-only (trigger + role). Retention sweeps. Periods are placeholders (D-011). |
 | BE-037 | Deployment, backups, observability | IN_REVIEW | Single image; staging compose with a private DB, one-shot migrations and a Caddy edge; limited DB role; release, backup and isolated restore scripts with read-only reconciliation; JSON redacted logs; private Prometheus metrics; readiness checks migrations; `EXTERNAL_EFFECTS_ENABLED=false` quarantine; CI workflow. Rehearsed locally (§2), not yet on a real host. |
-| BE-038 | Security and reliability gates | IN_REVIEW | Race, replay and forgery tests per slice, an independent review, and a passing full suite in band on the integrated tip (§2). Log-leakage and audit-immutability tests were added with BE-036/037. |
+| BE-038 | Security and reliability gates | IN_REVIEW | Race, replay and forgery tests per slice, an independent review, and a passing full suite in band on the integrated tip (§2). Log-leakage and audit-immutability tests were added with BE-036/037. P2 adds last-item races, duplicate finalization, double-spend and stale-terms tests. |
 | BE-039 | Fixtures and demo reset | IN_REVIEW | `pnpm demo:seed` / `demo:reset` (guarded, idempotent); `pnpm smoke:demo`; dev OTP inbox. |
-| BE-029, BE-031, BE-033, BE-040 | P2 (Agegnew) | TODO | Campaigns, box checkout and child orders, demo wallet, optional AI drafts. |
+| BE-029 | Community campaigns and merchant consent | IN_REVIEW | Admin lifecycle DRAFT → INVITING → READY → PUBLISHED ⇄ PAUSED → ENDED; versions sealed at first invitation and immutable once published (DB triggers); merchant acceptance per exact version with a terms hash; admins cannot accept for a merchant; allocation never below reserved + sold; withdrawal keeps obligations. Publish needs a fresh BE-030 validation (`ECONOMICS_NOT_VALIDATED`). Public projection hides payouts and funding. |
+| BE-031 | Box checkout and merchant child orders | IN_REVIEW | `prepareBoxOrder` consumes a BE-030 quote and reserves capacity, campaign allocations, stock and funding in one transaction; release on expiry/cancel/failure exactly once. Payment creates one order group and one child order per merchant (channel BOX); one stamp per completed child. Hub operators advance fulfillment; merchants see only their child. Delivery simulated (D-005). |
+| BE-033 | AirPay demo wallet | IN_REVIEW | Double-entry ledger (immutable transfers, locked accounts, no negative balance); demo credits; `DEMO_WALLET` in-store payment through the normal finalization; refunds as reversals. 404 outside local/test/demo. |
+| BE-040 | Optional AI listing/translation drafts | IN_REVIEW | `createAiDraft` behind a provider port, **disabled by default** (503). Opt-in Claude adapter. Drafts are returned only, never applied; prompt uses approved product fields only. |
 | BE-030, BE-032, BE-034 | P2 (**Simeion**) | TODO | Box economics, settlement statements, reports. Reassigned on 6 Dec 2026; see `17-TEAM-RESPONSIBILITIES.md`. |
 
 "IN_REVIEW" means implemented with automated acceptance evidence but not yet exercised through Nati's frontend. Per `20-BACKEND-TASKS.md`, DONE requires the integrated journey (INT-00x).
@@ -126,6 +129,7 @@ Fix the anchors before generating clients.
 - `GET /v1/dev/otp-inbox/latest`
 - `POST /v1/demo/payment-simulator/attempts/{id}/complete`
 - `POST /v1/demo/payment-simulator/refunds/{refundId}/complete`
+- `GET /v1/me/demo-wallet`, `POST /v1/me/demo-wallet/credits` (BE-033)
 
 **Privacy (BE-036).**
 - `POST /v1/me/privacy-requests` with `{kind: EXPORT | DELETE}` returns 202 `{accepted, reference}`. It needs recent auth (401 `RECENT_AUTH_REQUIRED`) and an `Idempotency-Key`. A second request of the same kind while one is open returns the open one.
@@ -135,6 +139,26 @@ Fix the anchors before generating clients.
   - `GET /v1/me/privacy-requests` and `GET /v1/me/privacy-requests/{id}`: status, `exportAvailableUntil`, `exportExpired`.
   - `GET /v1/me/privacy-requests/{id}/export`: JSON attachment; needs recent auth. Returns 409 `EXPORT_NOT_READY` or 410 `EXPORT_EXPIRED`.
 - An in-app notice `privacy.export.ready` links to `/settings/privacy/<id>`.
+
+**P2 campaigns and box (BE-029, BE-031).**
+- A campaign version is sealed at its first invitation. Editing a sealed version creates the next version; every continuing merchant must accept again (their products come back as PROPOSED). A successor of a published version copies operator grants but not funding.
+- Publication needs every participating merchant ACCEPTED, the minimum distinct businesses, an operator for consolidated modes and a BE-030 validation whose input hash matches the current version.
+- Public `GET /v1/campaigns` lists PUBLISHED campaigns whose window has not ended; `GET /v1/campaigns/{id}` also shows PAUSED/ENDED with 0 availability.
+- A BOX checkout has `campaignId` and no `businessId`/`branchId`. It offers provider methods only (no cash, no demo wallet yet).
+- Merchants see only their own child order. In hub modes they cannot ship or complete it; the hub operator's DELIVERED/collected completes each child once.
+- Extra codes: campaigns `CAMPAIGN_STATE_CONFLICT`, `CAMPAIGN_VERSION_STALE`, `TERMS_HASH_MISMATCH`, `CAMPAIGN_VERSION_IMMUTABLE`, `ALLOCATION_BELOW_OBLIGATIONS`, `CAMPAIGN_NOT_READY`, `ECONOMICS_NOT_VALIDATED`, `UNFUNDED_CAMPAIGN`, `SIMULATION_ONLY`; box `QUOTE_INVALID` (422), `QUOTE_ALREADY_USED` (409), `QUOTE_EXPIRED` (410), `QUOTE_STALE`/`QUOTE_MISMATCH` (409), `CAMPAIGN_UNAVAILABLE` (422), `CAMPAIGN_SOLD_OUT`/`STOCK_CHANGED`/`FUNDING_EXHAUSTED` (409), `BOX_SELECTION_INVALID` (422), `NOTHING_TO_COMPLETE` (409).
+- Contract deviations: INVITED participations return an empty `products` array; funding amounts must be at least 1; the campaign invitations list is not paginated.
+
+**Seams for Simeion (BE-030, BE-032).**
+- BE-030 reads `CampaignEconomicsService.economicsInputs(versionId)` (canonical inputs + sha256 `inputHash`) and records a passing check with `recordEconomicsValidation(versionId, {inputHash, costUpperBoundMinor, valid})` (`features/campaigns/campaign-economics.service.ts`).
+- BE-030 writes box quotes as `quotes` rows whose `snapshot` parses with `BoxQuoteSnapshotSchema` (`schema: 'liwa.box.quote/1'`). Use `boxSelectionHash` and `allocateBoxMerchandise` from `features/liwa-box/box-quote.contract.ts` so both sides agree.
+- BE-032 builds settlement statements from the `box.order_group.paid` event (child orders with payout snapshots). BE-031 does not write `settlement_allocations`.
+
+**Demo wallet (BE-033).** `GET /v1/me/demo-wallet`, `POST /v1/me/demo-wallet/credits` (`amountMinor` 1–100000, balance cap 5,000 AED). Pay with `method: DEMO_WALLET` on `createPaymentAttempt` (signed-in bound payer, in-store checkouts). Wallet orders start CONFIRMED like other in-store payments. Extra codes: 422 `INSUFFICIENT_DEMO_BALANCE` (with balance and required amount), 422 `DEMO_CREDIT_LIMIT`.
+
+**Platform grants.** Users without platform authority get 404; a platform operator missing the permission gets 403. Extra codes: 403 `SELF_GRANT_FORBIDDEN`, 422 `OPERATOR_NOT_VERIFIED`, 409 `SLUG_UNAVAILABLE`.
+
+**AI drafts (BE-040).** `POST /v1/businesses/{id}/content-drafts` returns 503 `AI_DRAFTS_UNAVAILABLE` unless `AI_DRAFT_PROVIDER=anthropic` is configured. Show manual editing in that case. 422 `AI_DRAFT_DECLINED`, 503 `AI_DRAFT_UNAVAILABLE` (retryable with the same key). The draft is never saved: the merchant edits and saves through `updateProduct`.
 
 **Health.** `GET /health/live` and `GET /health/ready` sit outside `/v1`. `/internal/metrics` is never public.
 
@@ -164,6 +188,13 @@ Fix the anchors before generating clients.
 - There is no merchant or business operational export: the contract has no such operation.
 - Append-only audit is an application-role control. A database superuser can still bypass it.
 
+**P2**
+- No API cancels a campaign, and there is no per-customer box limit (neither is in the contract).
+- Box payment by demo wallet is not offered: there is no campaign collection account (D-006). Group-level delivery and fees cannot be refunded (no contract endpoint). A merchant's box lines from several branches use the first line's branch for the child order. A FAILED box leaves its children CONFIRMED as exceptions for the merchant or support to resolve.
+- Until BE-030 lands, campaigns cannot be published and box quotes cannot be created through the API; the tests simulate both.
+- The demo wallet is in-store only; guests see `DEMO_WALLET` listed but get 422 `METHOD_UNAVAILABLE`. The demo seed has no wallet funds.
+- AI drafts: provider cost and terms need approval before `AI_DRAFT_PROVIDER=anthropic` is used outside development. The idempotency transaction holds one DB connection during the provider call (timeout ≤ 30 s, rate limits 20/user/h and 60/business/h).
+
 **Infrastructure (BE-037)**
 - The rate limiter is in-memory (per instance). Use a shared store before running more than one API replica.
 - HTTP and job metric counters are per process. The DB gauges are global.
@@ -187,5 +218,9 @@ Fix the anchors before generating clients.
 | 0320–0339 | challenges/rewards/visits | `0320_challenge_versions_reward_corrections` |
 | 0340–0359 | offers/online orders | `0340_offers_online_orders` |
 | 0400–0419 | privacy/operations | `0400_privacy_retention` (append-only audit trigger and `liwa_app` revoke, privacy request processing, export storage, retention indexes) |
+| 0420–0439 | campaigns (Agegnew) | `0420_campaigns` (acceptance evidence, sealed/published version immutability triggers, published-terms guard on campaign products) |
+| 0440–0459 | demo wallet, region grants (Agegnew) | `0440_demo_wallet` (immutable transfers, refund-is-reversal check, grant provenance columns) |
+| 0460–0479 | Liwa Box (Agegnew) | `0460_liwa_box` (fulfillment modes, order group money columns, `box_reservations`, `box_reservation_funding`) |
+| 0500–0599 | Simeion (BE-030/032/034) | none yet |
 
-The next free range starts at 0420.
+Agegnew's next free numbers are 0480–0499, then 0600–0699.

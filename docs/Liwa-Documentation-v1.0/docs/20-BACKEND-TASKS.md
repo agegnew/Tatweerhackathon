@@ -40,18 +40,18 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | BE-026 | Implement follows and separate communication consent | Agegnew | P1 | IN_REVIEW |
 | BE-027 | Implement transactional and consented notifications | Agegnew | P1 | IN_REVIEW |
 | BE-028 | Implement Return to Liwa events and future offers | Agegnew | P1 | IN_REVIEW |
-| BE-029 | Implement community campaign proposals and consent | Agegnew | P2 | TODO |
+| BE-029 | Implement community campaign proposals and consent | Agegnew | P2 | IN_REVIEW |
 | BE-030 | Validate box economics and selection constraints | Simeion | P2 | TODO |
-| BE-031 | Implement box checkout and merchant child orders | Agegnew | P2 | TODO |
+| BE-031 | Implement box checkout and merchant child orders | Agegnew | P2 | IN_REVIEW |
 | BE-032 | Implement settlement statements and payout simulation | Simeion | P2 | TODO |
-| BE-033 | Implement the AirPay wallet demonstration adapter | Agegnew | P2 | TODO |
+| BE-033 | Implement the AirPay wallet demonstration adapter | Agegnew | P2 | IN_REVIEW |
 | BE-034 | Implement internal business and community reporting | Simeion | P2; basic evidence queries earlier | TODO |
 | BE-035 | Implement administrative verification and moderation | Agegnew | P0 basic; P1 expanded | IN_REVIEW |
-| BE-036 | Implement privacy, audit and retention jobs | Agegnew | P0 minimum controls; P1 full requests | IN_PROGRESS |
-| BE-037 | Implement deployment, backups and observability | Agegnew | P0 | IN_PROGRESS |
+| BE-036 | Implement privacy, audit and retention jobs | Agegnew | P0 minimum controls; P1 full requests | IN_REVIEW |
+| BE-037 | Implement deployment, backups and observability | Agegnew | P0 | IN_REVIEW |
 | BE-038 | Verify transaction security and reliability gates | Agegnew | P0, repeated for P1/P2 changes | IN_REVIEW |
 | BE-039 | Create reproducible fixtures and demo reset tooling | Agegnew | P0 | IN_REVIEW |
-| BE-040 | Add optional merchant listing and translation drafts | Agegnew | P2 optional | TODO |
+| BE-040 | Add optional merchant listing and translation drafts | Agegnew | P2 optional | IN_REVIEW |
 
 ## Detailed tasks
 
@@ -652,7 +652,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/campaigns/` |
 | Depends on | BE-004, BE-005, BE-006, BE-007, BE-022 |
 | Contracts / UI handoff | Admin region campaign APIs; merchant campaign invitations; FE-034, FE-035 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Build versioned campaign setup, invitations, merchant product/quantity selection and explicit per-unit payout acceptance. Track proposal, readiness, publish/pause/end states.
 
@@ -695,7 +695,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/liwa-box/; orders/; inventory/` |
 | Depends on | BE-025, BE-029, BE-030 (Simeion), BE-014 |
 | Contracts / UI handoff | POST /campaigns/{campaignId}/orders returns OrderIntent; FE-036, FE-037 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Prepare a campaign checkout, reserve multi-merchant stock/funding atomically and create grouped merchant child orders only after payment. Track declared hub/pickup or split fulfillment.
 
@@ -738,7 +738,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/payments/; airpay/` |
 | Depends on | BE-010, BE-013, BE-020 |
 | Contracts / UI handoff | Demo wallet capability; FE-038 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** Provide a clearly separated demo-unit wallet with an auditable balanced ledger, atomic spend/refund and seeded funds. It demonstrates the intended experience without accepting deposits or transferring real money.
 
@@ -801,7 +801,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/core/audit/; features/users/; notifications/` |
 | Depends on | BE-003, BE-004, BE-014 |
 | Contracts / UI handoff | Security/privacy contracts; FE-030 |
-| Status | IN_PROGRESS |
+| Status | IN_REVIEW |
 
 **Deliverable:** Record sensitive state changes and support access; implement account data requests, consent deletion and configurable retention/anonymization jobs based on D-011.
 
@@ -822,7 +822,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `infrastructure/; backend/src/core/health/; config/` |
 | Depends on | BE-001, BE-002 |
 | Contracts / UI handoff | 16-DEPLOYMENT.md; /health/live, /health/ready; INT-007 |
-| Status | IN_PROGRESS |
+| Status | IN_REVIEW |
 
 **Deliverable:** Create Docker/CI configuration, release scripts, safe environment validation, health checks, structured metrics/logs, backups and a documented rollback/restore path.
 
@@ -885,7 +885,7 @@ All API paths below are relative to `/v1` unless explicitly noted for infrastruc
 | Target | `backend/src/features/media/ or dedicated merchant-assistance feature` |
 | Depends on | BE-006, BE-008, BE-004 |
 | Contracts / UI handoff | Draft assistance capability, contract added before implementation; FE-044 |
-| Status | TODO |
+| Status | IN_REVIEW |
 
 **Deliverable:** If capacity remains, offer suggestions for product descriptions and EN/AR translation using an approved text provider. This preserves the earlier optional AI assistant idea without making it critical to commerce.
 

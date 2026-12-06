@@ -21,9 +21,9 @@ Update this file and the detailed task card together. Never mark a UI-backed fin
 |---|---|---:|---:|---:|---:|
 | Frontend / UI / UX | Nati | 26 | 0 | 0 | 26 |
 | Frontend logic + 3 backend calculation tasks | Simeion | 22 (19 FE + 3 BE) | 0 | 0 | 22 |
-| Backend / database / infrastructure | Agegnew | 37 | 31 | 2 | 4 |
+| Backend / database / infrastructure | Agegnew | 37 | 37 | 0 | 0 |
 | Shared integration gates | All three | 7 | 0 | 0 | 7 |
-| Total | Team | 92 | 31 | 2 | 59 |
+| Total | Team | 92 | 37 | 0 | 55 |
 
 “In review” means implemented with automated acceptance evidence; DONE still requires the integrated journey through the frontend (INT gates). These counts describe the implementation backlog, not real customers, revenue or measured product progress. No live provider, merchant partnership, delivery agreement or pilot result is implied. The documentation package and reference schemas/contracts are starting specifications, not deployed software.
 
@@ -113,18 +113,18 @@ Detailed acceptance criteria are in the [backend task list](20-BACKEND-TASKS.md)
 | BE-026 | Implement follows and separate communication consent | Agegnew | IN_REVIEW | Implemented on main (fe723a8); evidence in docs/BACKEND-PROGRESS.md |
 | BE-027 | Implement transactional and consented notifications | Agegnew | IN_REVIEW | Implemented on main (fe723a8); evidence in docs/BACKEND-PROGRESS.md |
 | BE-028 | Implement Return to Liwa events and future offers | Agegnew | IN_REVIEW | Implemented on main (fe723a8); evidence in docs/BACKEND-PROGRESS.md |
-| BE-029 | Implement community campaign proposals and consent | Agegnew | TODO | Not started |
+| BE-029 | Implement community campaign proposals and consent | Agegnew | IN_REVIEW | Merged to main; campaigns.spec 24 tests; BE-030 seam CampaignEconomicsService; evidence in docs/BACKEND-PROGRESS.md |
 | BE-030 | Validate box economics and selection constraints | Simeion | TODO | Not started |
-| BE-031 | Implement box checkout and merchant child orders | Agegnew | TODO | Not started |
+| BE-031 | Implement box checkout and merchant child orders | Agegnew | IN_REVIEW | Merged to main; liwa-box.spec 22 tests; BE-030 quote seam box-quote.contract.ts; delivery simulated (D-005) |
 | BE-032 | Implement settlement statements and payout simulation | Simeion | TODO | Not started |
-| BE-033 | Implement the AirPay wallet demonstration adapter | Agegnew | TODO | Not started |
+| BE-033 | Implement the AirPay wallet demonstration adapter | Agegnew | IN_REVIEW | Merged to main; demo-wallet.spec 14 tests; local/test/demo only |
 | BE-034 | Implement internal business and community reporting | Simeion | TODO | Not started |
 | BE-035 | Implement administrative verification and moderation | Agegnew | IN_REVIEW | Implemented on main (fe723a8); evidence in docs/BACKEND-PROGRESS.md |
-| BE-036 | Implement privacy, audit and retention jobs | Agegnew | IN_PROGRESS | Implemented and tested on branch be/036-037-privacy-ops; final full-suite run and merge pending |
-| BE-037 | Implement deployment, backups and observability | Agegnew | IN_PROGRESS | Implemented and tested on branch be/036-037-privacy-ops; final full-suite run and merge pending |
-| BE-038 | Verify transaction security and reliability gates | Agegnew | IN_REVIEW | Full suite 408/408 in band at fe723a8; race/replay/forgery tests per slice; independent review |
+| BE-036 | Implement privacy, audit and retention jobs | Agegnew | IN_REVIEW | Merged to main (edc1125); full suite 427/427; evidence in docs/BACKEND-PROGRESS.md |
+| BE-037 | Implement deployment, backups and observability | Agegnew | IN_REVIEW | Merged to main (edc1125); local deployment/backup/restore rehearsal; evidence in docs/BACKEND-PROGRESS.md |
+| BE-038 | Verify transaction security and reliability gates | Agegnew | IN_REVIEW | Full suite in band 506/506 (47 suites) on the integrated P2 tip; race/replay/forgery tests per slice; independent review |
 | BE-039 | Create reproducible fixtures and demo reset tooling | Agegnew | IN_REVIEW | Implemented on main (fe723a8); evidence in docs/BACKEND-PROGRESS.md |
-| BE-040 | Add optional merchant listing and translation drafts | Agegnew | TODO | Not started |
+| BE-040 | Add optional merchant listing and translation drafts | Agegnew | IN_REVIEW | Merged to main; disabled by default; content-assist specs 11 tests; provider approval needed before live use |
 
 ## 5. Integration tracker
 
@@ -179,6 +179,7 @@ Status:
 |---|---|---|---|
 | 2026-12-05 | Initial documentation handover and task baseline | Team planning package | Markdown specifications and reference contracts; implementation unstarted |
 | 2026-12-06 | Backend statuses synced: BE-001–028, BE-035, BE-038, BE-039 IN_REVIEW; BE-036/037 IN_PROGRESS | Agegnew | `main` at fe723a8, `docs/BACKEND-PROGRESS.md`; full backend suite 408/408 |
+| 2026-12-07 | Backend P2 synced: BE-029, BE-031, BE-033, BE-040 and BE-036/037 IN_REVIEW (all 37 Agegnew tasks). Platform region grants added under BE-004/BE-035. OpenAPI 182/189 implemented; the 7 left are BE-030/032/034 | Agegnew | `main` at eb63b99, `docs/BACKEND-PROGRESS.md`; full backend suite 506/506 (47 suites) |
 | 2026-12-06 | Simeion joined. Reassigned to Simeion: BE-030, BE-032, BE-034 and FE-004, FE-006–007, FE-016–017, FE-021, FE-023, FE-025, FE-028–031, FE-036–040, FE-042, FE-045. GitHub path ownership and shared-file rules added | Team | [17-TEAM-RESPONSIBILITIES.md](17-TEAM-RESPONSIBILITIES.md) §2 and §11 |
 
 For future changes, record a concise reason and affected task/rule IDs. If the team intentionally changes a DESIGN-BASELINE default, update the owning specification and decision log together. User-confirmed product choices must not disappear because an implementation shortcut is convenient.
@@ -186,7 +187,7 @@ For future changes, record a concise reason and affected task/rule IDs. If the t
 ## 9. First working session
 
 1. Everyone reads the README, product scope, business rules, core user flows and API/state contracts.
-2. Nati starts FE-001/002 and establishes the workspace and shared visual foundation. Simeion starts BE-034, then FE-004 as soon as FE-001 lands. Agegnew continues with BE-029 and supports both frontend owners.
+2. Nati starts FE-001/002 and establishes the workspace and shared visual foundation. Simeion starts BE-034, then FE-004 as soon as FE-001 lands. Agegnew supports both frontend owners, the BE-030/032 seams and the INT gates.
 3. Agree INT-001 contract examples and implement auth/permissions before opening private merchant actions.
 4. Continue in dependency order toward the first counter-sale → receipt → passport slice.
 5. Update actual availability and the cutline in the implementation plan. Keep all unfinished tasks visible.

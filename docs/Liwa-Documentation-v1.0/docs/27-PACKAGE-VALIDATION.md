@@ -45,3 +45,7 @@ This is a checked implementation blueprint. Completion of product behavior is es
 ## Revision 1.1 (6 December 2026)
 
 Simeion joined the team. Task owners changed for 19 frontend and 3 backend tasks. Backend statuses were synced to the implemented code, and GitHub collaboration rules were added to [team responsibilities](17-TEAM-RESPONSIBILITIES.md). Product rules, the API contract, the reference SQL and the fixtures are unchanged. The task inventory is still 45 FE + 40 BE + 7 INT = 92. Relative links in the edited documents were re-checked, and `SHA256SUMS.txt` was regenerated over the LF-normalized files.
+
+## Revision 1.2 (7 December 2026)
+
+Backend statuses were synced after the P2 backend work: BE-029, BE-031, BE-033, BE-040 and BE-036/037 moved to IN_REVIEW in [backend tasks](20-BACKEND-TASKS.md), [progress](22-PROGRESS.md) and `TASK-INDEX.csv`. Product rules, the API contract, the reference SQL and the fixtures are unchanged. `SHA256SUMS.txt` was regenerated over the LF-normalized files.
