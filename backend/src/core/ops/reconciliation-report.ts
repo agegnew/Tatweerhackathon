@@ -130,6 +130,42 @@ const CHECKS: Array<Omit<ReconciliationCheck, 'count'> & { sql: string }> = [
     description: 'refunds REQUESTED/PENDING with the provider',
     sql: `SELECT count(*) FROM refunds WHERE status IN ('REQUESTED','PENDING')`,
   },
+  // Liwa Box (BE-031): campaign counters must equal the box reservation ledger, and parents their children.
+  {
+    name: 'box_capacity_matches_reservations',
+    severity: 'invariant',
+    description: 'campaign capacities whose reserved/sold boxes differ from HELD/SOLD box reservations',
+    sql: `SELECT count(*) FROM campaign_capacity cc
+           WHERE cc.reserved_boxes <> (SELECT count(*) FROM box_reservations r WHERE r.campaign_version_id = cc.campaign_version_id AND r.status = 'HELD')
+              OR cc.sold_boxes <> (SELECT count(*) FROM box_reservations r WHERE r.campaign_version_id = cc.campaign_version_id AND r.status = 'SOLD')`,
+  },
+  {
+    name: 'box_products_match_reservations',
+    severity: 'invariant',
+    description: 'campaign products whose reserved/sold quantities differ from HELD/SOLD box lines',
+    sql: `SELECT count(*) FROM campaign_products cp
+           WHERE cp.reserved_quantity <> COALESCE((SELECT sum(l.quantity) FROM checkout_lines l JOIN box_reservations r ON r.checkout_id = l.checkout_id
+                                                    WHERE l.campaign_product_id = cp.id AND r.status = 'HELD'), 0)
+              OR cp.sold_quantity <> COALESCE((SELECT sum(l.quantity) FROM checkout_lines l JOIN box_reservations r ON r.checkout_id = l.checkout_id
+                                                WHERE l.campaign_product_id = cp.id AND r.status = 'SOLD'), 0)`,
+  },
+  {
+    name: 'box_funding_matches_reservations',
+    severity: 'invariant',
+    description: 'sponsor commitments whose reserved/consumed amounts differ from HELD/SOLD box funding',
+    sql: `SELECT count(*) FROM campaign_funding cf
+           WHERE cf.reserved_minor <> COALESCE((SELECT sum(bf.amount_minor) FROM box_reservation_funding bf JOIN box_reservations r ON r.checkout_id = bf.checkout_id
+                                                 WHERE bf.campaign_funding_id = cf.id AND r.status = 'HELD'), 0)
+              OR cf.consumed_minor <> COALESCE((SELECT sum(bf.amount_minor) FROM box_reservation_funding bf JOIN box_reservations r ON r.checkout_id = bf.checkout_id
+                                                 WHERE bf.campaign_funding_id = cf.id AND r.status = 'SOLD'), 0)`,
+  },
+  {
+    name: 'order_group_children_sum',
+    severity: 'invariant',
+    description: 'order groups whose merchant child orders do not sum to the box merchandise amount',
+    sql: `SELECT count(*) FROM order_groups g
+           WHERE g.merchandise_minor <> COALESCE((SELECT sum(o.merchandise_minor) FROM orders o WHERE o.order_group_id = g.id), 0)`,
+  },
 ];
 
 /**

@@ -10,6 +10,7 @@ import {
 } from '../../core/integrations/payments/payment-provider';
 import { JobRegistry } from '../../core/jobs/job-registry';
 import { OutboxService } from '../../core/messaging/outbox.service';
+import { checkoutPayeeKey } from '../airpay/checkout.types';
 import { DemoWalletService } from '../demo-wallet/demo-wallet.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { isUuid } from '../memberships/access.service';
@@ -384,7 +385,7 @@ export class RefundSettlementService implements OnModuleInit, BeforeApplicationS
   }
 
   private async checkoutOf(checkoutId: string): Promise<Row> {
-    return this.db.one(`SELECT id, business_id, branch_id, region_id, payer_user_id, payer_guest_session_id FROM checkouts WHERE id = $1`, [checkoutId]);
+    return this.db.one(`SELECT id, business_id, branch_id, region_id, campaign_version_id, payer_user_id, payer_guest_session_id FROM checkouts WHERE id = $1`, [checkoutId]);
   }
 
   // ============================================================================================ provider side
@@ -406,7 +407,7 @@ export class RefundSettlementService implements OnModuleInit, BeforeApplicationS
   async submitToProvider(refundId: string): Promise<void> {
     if (this.db.inTransaction()) throw new Error('Provider refund calls must run outside database transactions');
     const r = await this.db.maybeOne(
-      `SELECT r.id, r.status, r.amount_minor, r.provider_reference, pa.provider, pa.provider_reference AS payment_reference, c.business_id
+      `SELECT r.id, r.status, r.amount_minor, r.provider_reference, pa.provider, pa.provider_reference AS payment_reference, c.business_id, c.campaign_version_id
          FROM refunds r JOIN payment_attempts pa ON pa.id = r.payment_attempt_id JOIN checkouts c ON c.id = pa.checkout_id
         WHERE r.id = $1`,
       [refundId],
@@ -420,7 +421,7 @@ export class RefundSettlementService implements OnModuleInit, BeforeApplicationS
         paymentReference: r.payment_reference,
         amountMinor: r.amount_minor,
         currency: 'AED',
-        merchantAccount: this.provider.merchantAccountFor(r.business_id),
+        merchantAccount: this.provider.merchantAccountFor(checkoutPayeeKey(r)),
       });
     } catch (err) {
       this.logger.warn(`refund ${refundId}: provider unavailable, will retry (${(err as Error).message})`);
@@ -540,12 +541,15 @@ export class RefundSettlementService implements OnModuleInit, BeforeApplicationS
     const ctx = await this.lockRefund(found.id);
     if (!ctx || isManualAttempt(ctx.attempt)) return 'QUARANTINED';
     const { refund, attempt } = ctx;
-    const businessId = ctx.order?.business_id ?? (await this.checkoutOf(attempt.checkout_id)).business_id;
+    const checkout = await this.checkoutOf(attempt.checkout_id);
+    const businessId = ctx.order?.business_id ?? checkout.business_id;
+    // The destination is the payment's (checkout's) payee, also for a Liwa Box child order refund (BE-031).
+    const payeeAccount = this.provider.merchantAccountFor(checkoutPayeeKey(checkout));
     const mismatch =
       event.amountMinor !== refund.amount_minor ||
       event.currency !== attempt.currency ||
       meta.paymentReference !== attempt.provider_reference ||
-      event.merchantAccount !== this.provider.merchantAccountFor(businessId) ||
+      event.merchantAccount !== payeeAccount ||
       (!!refund.provider_reference && refund.provider_reference !== event.providerReference);
     if (mismatch) {
       await this.audit.record({
@@ -558,7 +562,7 @@ export class RefundSettlementService implements OnModuleInit, BeforeApplicationS
           outcome: event.outcome,
           reportedAmountMinor: event.amountMinor,
           expectedAmountMinor: refund.amount_minor,
-          destinationMatches: event.merchantAccount === this.provider.merchantAccountFor(businessId),
+          destinationMatches: event.merchantAccount === payeeAccount,
         },
       });
       return 'QUARANTINED';

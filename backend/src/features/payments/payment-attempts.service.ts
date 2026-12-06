@@ -6,7 +6,7 @@ import { PaymentProvider, ProviderMethod } from '../../core/integrations/payment
 import { Actor, actorScope, requireUserId } from '../../core/security/actor';
 import { CryptoService } from '../../core/security/crypto.service';
 import { RateLimiter } from '../../core/security/rate-limiter.service';
-import { CheckoutDto, snapshotOf } from '../airpay/checkout.types';
+import { CheckoutDto, checkoutPayeeKey, snapshotOf } from '../airpay/checkout.types';
 import { CheckoutsService } from '../airpay/checkouts.service';
 import { DemoWalletService } from '../demo-wallet/demo-wallet.service';
 import { DEMO_WALLET_PROVIDER } from '../demo-wallet/demo-wallet.types';
@@ -156,7 +156,7 @@ export class PaymentAttemptsService {
         amountMinor: attempt.amount_minor,
         currency: 'AED',
         method: attempt.method as ProviderMethod,
-        merchantAccount: this.provider.merchantAccountFor(checkout.business_id),
+        merchantAccount: this.provider.merchantAccountFor(checkoutPayeeKey(checkout)),
         returnPath: input.returnPath,
       });
     } catch {

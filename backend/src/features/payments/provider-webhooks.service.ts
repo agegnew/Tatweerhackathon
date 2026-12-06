@@ -6,6 +6,7 @@ import { DomainError, Errors } from '../../core/http/errors';
 import { PaymentProvider, VerifiedProviderEvent, WebhookVerificationError } from '../../core/integrations/payments/payment-provider';
 import { CryptoService } from '../../core/security/crypto.service';
 import { RateLimiter } from '../../core/security/rate-limiter.service';
+import { checkoutPayeeKey } from '../airpay/checkout.types';
 import { isUuid } from '../memberships/access.service';
 import { ProviderRefundEvents } from './provider-refund-events';
 import { ReconciliationService } from './reconciliation.service';
@@ -143,11 +144,11 @@ export class ProviderWebhooksService {
       return this.finish(eventRowId, 'QUARANTINED', ack);
     }
 
-    const c = await this.db.one(`SELECT id, business_id FROM checkouts WHERE id = $1`, [a.checkout_id]);
+    const c = await this.db.one(`SELECT id, business_id, campaign_version_id FROM checkouts WHERE id = $1`, [a.checkout_id]);
     const mismatch =
       event.amountMinor !== a.amount_minor ||
       event.currency !== a.currency ||
-      event.merchantAccount !== this.provider.merchantAccountFor(c.business_id) ||
+      event.merchantAccount !== this.provider.merchantAccountFor(checkoutPayeeKey(c)) ||
       (a.provider_reference && a.provider_reference !== event.providerReference);
     if (mismatch) {
       if (event.outcome === 'SUCCEEDED') {
@@ -160,7 +161,7 @@ export class ProviderWebhooksService {
             reportedAmountMinor: event.amountMinor,
             expectedAmountMinor: a.amount_minor,
             reportedCurrency: event.currency,
-            destinationMatches: event.merchantAccount === this.provider.merchantAccountFor(c.business_id),
+            destinationMatches: event.merchantAccount === this.provider.merchantAccountFor(checkoutPayeeKey(c)),
           },
         });
       }
