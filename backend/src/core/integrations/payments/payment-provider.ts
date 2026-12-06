@@ -3,7 +3,9 @@
  * persists a local attempt with a stable idempotency key BEFORE calling `createPayment`, never holds a database
  * transaction across a provider call, and only accepts success from a verified webhook (`verifyWebhook`) or an
  * authenticated status inspection (`inspectPayment`). Unknown outcomes are reported as PENDING, never as a
- * fabricated failure or success. Live providers remain OPEN-LIVE (D-003); configuration refuses live mode.
+ * fabricated failure or success. Refunds (BE-020) follow the same rules: `createRefund` with a stable key outside
+ * transactions, completion only from a verified refund event or `inspectRefund`.
+ * Live providers remain OPEN-LIVE (D-003); configuration refuses live mode.
  */
 
 /** Electronic methods a provider may support. Cash/external terminal are merchant-confirmed, not provider methods. */
@@ -39,11 +41,45 @@ export interface ProviderPaymentStatus {
   merchantAccount?: string;
 }
 
+/**
+ * Return of captured money to the original payment method (06-AIRPAY §8, BE-020). The refunds feature persists the
+ * local refund (capacity reserved) BEFORE calling `createRefund`, never inside a database transaction, and with a
+ * stable idempotency key: a retry returns the same provider refund, never a second return of money.
+ */
+export interface CreateRefundRequest {
+  /** Local refund id (echoed back by the provider as metadata). */
+  refundId: string;
+  idempotencyKey: string;
+  /** Provider reference of the captured payment being returned (original method only). */
+  paymentReference: string;
+  amountMinor: number;
+  currency: 'AED';
+  merchantAccount: string;
+}
+
+/**
+ * The provider accepted (PENDING/SUCCEEDED) or refused (FAILED) the refund request. A non-failed answer is NOT
+ * final: completion is accepted only from a verified refund event or an authenticated `inspectRefund`.
+ */
+export interface CreateRefundResult {
+  refundReference: string;
+  outcome: ProviderOutcome;
+}
+
+export interface ProviderRefundStatus {
+  refundReference: string;
+  outcome: ProviderOutcome;
+  amountMinor?: number;
+  currency?: string;
+  paymentReference?: string;
+}
+
 /** A provider callback whose signature, timestamp and structure have been verified. */
 export interface VerifiedProviderEvent {
   eventId: string;
   eventType: string;
   outcome: ProviderOutcome;
+  /** Payment reference; for refund events (`refund` present) the provider REFUND reference. */
   providerReference: string;
   /** Local attempt id echoed by the provider, when the provider supports metadata. */
   attemptId: string | null;
@@ -51,6 +87,13 @@ export interface VerifiedProviderEvent {
   currency: string;
   merchantAccount: string;
   occurredAt: Date;
+  /** Present only for refund lifecycle events. */
+  refund?: {
+    /** Provider reference of the original captured payment. */
+    paymentReference: string;
+    /** Local refund id echoed by the provider, when the provider supports metadata. */
+    refundId: string | null;
+  };
 }
 
 /** Signature/timestamp/structure failure. The event never enters the trusted provider_events table. */
@@ -82,6 +125,10 @@ export abstract class PaymentProvider {
   abstract createPayment(request: CreatePaymentRequest): Promise<CreatePaymentResult>;
   /** Authenticated status lookup used by reconciliation; unknown references report PENDING. */
   abstract inspectPayment(providerReference: string): Promise<ProviderPaymentStatus>;
+  /** Starts a refund of a captured payment. Throws PaymentProviderUnavailableError when the provider cannot be reached. */
+  abstract createRefund(request: CreateRefundRequest): Promise<CreateRefundResult>;
+  /** Authenticated refund status lookup (recheck); unknown references report PENDING. */
+  abstract inspectRefund(refundReference: string): Promise<ProviderRefundStatus>;
   /** Verifies the raw body bytes and headers exactly as received. Throws WebhookVerificationError. */
   abstract verifyWebhook(rawBody: Buffer, headers: Record<string, string | string[] | undefined>, now?: Date): VerifiedProviderEvent;
   /** Hosted payment page for an existing provider payment when it can be re-derived without a network call. */
@@ -104,6 +151,12 @@ export class DisabledPaymentProvider extends PaymentProvider {
   }
   async inspectPayment(providerReference: string): Promise<ProviderPaymentStatus> {
     return { providerReference, outcome: 'PENDING' };
+  }
+  async createRefund(): Promise<CreateRefundResult> {
+    throw new PaymentProviderUnavailableError('No payment provider is configured');
+  }
+  async inspectRefund(refundReference: string): Promise<ProviderRefundStatus> {
+    return { refundReference, outcome: 'PENDING' };
   }
   verifyWebhook(): VerifiedProviderEvent {
     throw new WebhookVerificationError('MISSING_SIGNATURE');

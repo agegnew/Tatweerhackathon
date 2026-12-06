@@ -9,6 +9,7 @@ import { PaymentAttemptsService } from './payment-attempts.service';
 import { PaymentRecoveryService } from './payment-recovery.service';
 import { PaymentsController } from './payments.controller';
 import { ProviderCallIdempotency } from './provider-call-idempotency';
+import { ProviderRefundEvents } from './provider-refund-events';
 import { ProviderWebhooksService } from './provider-webhooks.service';
 import { ReconciliationService } from './reconciliation.service';
 import { SaleFinalizationService } from './sale-finalization.service';
@@ -18,7 +19,8 @@ import { SaleFinalizationService } from './sale-finalization.service';
  * the bounded-pending job (`payments.pending-timeout`) and reconciliation. Publishes payment.succeeded and
  * payment.reconciliation_required (orders publishes order.* from the same transaction).
  * Exports SaleFinalizationService (applySuccessfulAttempt/applyFailedAttempt), PaymentAttemptsService
- * (appliedAttemptFor/lockAttempt/setRefundStatus) and ReconciliationService (openCase) for refunds/online orders.
+ * (appliedAttemptFor/lockAttempt/setRefundStatus) and ReconciliationService (openCase) for refunds/online orders,
+ * and ProviderRefundEvents through which the refunds feature (BE-020) receives verified provider refund events.
  */
 @Module({
   imports: [MembershipsModule, InventoryModule, OrdersModule, AirpayModule, PaymentProviderModule],
@@ -30,7 +32,8 @@ import { SaleFinalizationService } from './sale-finalization.service';
     ReconciliationService,
     PaymentRecoveryService,
     ProviderCallIdempotency,
+    ProviderRefundEvents,
   ],
-  exports: [PaymentAttemptsService, SaleFinalizationService, ReconciliationService],
+  exports: [PaymentAttemptsService, SaleFinalizationService, ReconciliationService, ProviderRefundEvents],
 })
 export class PaymentsModule {}
