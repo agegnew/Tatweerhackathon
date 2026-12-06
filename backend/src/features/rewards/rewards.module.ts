@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { RewardsPrivacyContributor } from './rewards.privacy';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { RewardsController } from './rewards.controller';
 import { RewardsService } from './rewards.service';
@@ -11,7 +12,7 @@ import { RewardsService } from './rewards.service';
 @Module({
   imports: [MembershipsModule],
   controllers: [RewardsController],
-  providers: [RewardsService],
+  providers: [RewardsService, RewardsPrivacyContributor],
   exports: [RewardsService],
 })
 export class RewardsModule {}

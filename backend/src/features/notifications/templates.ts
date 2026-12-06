@@ -88,6 +88,16 @@ export const TRANSACTIONAL_TEMPLATES: Record<string, TransactionalTemplate> = {
       actionPath: '/rewards',
     }),
   },
+  'privacy.export.ready': {
+    subjectField: 'privacyRequestId',
+    render: (c) => ({
+      title: c.ar ? 'نسخة بياناتك جاهزة' : 'Your data export is ready',
+      body: c.ar
+        ? 'يمكنك تنزيل نسخة بياناتك الشخصية لفترة محدودة. سيُطلب منك تأكيد هويتك.'
+        : 'You can download a copy of your personal data for a limited time. You will be asked to confirm it is you.',
+      actionPath: idPath('/settings/privacy', c.payload.privacyRequestId),
+    }),
+  },
   'reward.revoked': {
     subjectField: 'rewardGrantId',
     render: (c) => ({

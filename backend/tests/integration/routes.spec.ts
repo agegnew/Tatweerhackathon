@@ -367,7 +367,7 @@ describe('BE-023 Smart Explorer Route', () => {
       const c = await t.client().actAs((await createUser(t.db)).id);
 
       const expired = await preview(c, request(w.region.id));
-      await t.db.exec(`UPDATE route_previews SET expires_at = now() - interval '1 second' WHERE id = $1`, [expired.id]);
+      await t.db.exec(`UPDATE route_previews SET expires_at = now() - interval '1 minute' WHERE id = $1`, [expired.id]);
       const gone = await c.post('/v1/me/routes', { previewId: expired.id }, { idempotencyKey: true });
       expect(gone.status).toBe(410);
       expect(gone.body.error.code).toBe('ROUTE_PREVIEW_EXPIRED');

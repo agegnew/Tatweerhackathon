@@ -370,7 +370,7 @@ describe('BE-010/BE-011 AirPay checkout', () => {
       const row = await t.db.one(`SELECT payer_user_id, payer_guest_session_id FROM checkouts WHERE id = $1`, [o.checkout.id]);
       expect(row.payer_user_id).toBeNull();
       expect(row.payer_guest_session_id).toBeTruthy();
-      await t.db.exec(`UPDATE checkout_links SET expires_at = now() - interval '1 second' WHERE checkout_id = $1`, [o.checkout.id]);
+      await t.db.exec(`UPDATE checkout_links SET expires_at = now() - interval '1 minute' WHERE checkout_id = $1`, [o.checkout.id]);
       expect((await guest.get(`/v1/checkout-links/${o.token}`)).body.data.claimState).toBe('CLAIMED_BY_YOU');
       const other = await t.client().get(`/v1/checkout-links/${o.token}`);
       expect(other.status).toBe(410);
@@ -392,7 +392,7 @@ describe('BE-010/BE-011 AirPay checkout', () => {
 
     it('refuses to claim an expired QR link', async () => {
       const o = await openCheckoutFor(t, s);
-      await t.db.exec(`UPDATE checkout_links SET expires_at = now() - interval '1 second' WHERE checkout_id = $1`, [o.checkout.id]);
+      await t.db.exec(`UPDATE checkout_links SET expires_at = now() - interval '1 minute' WHERE checkout_id = $1`, [o.checkout.id]);
       const res = await claimAs(await newCustomer(t), o.token, o.checkout.version);
       expect(res.status).toBe(410);
       expect(res.body.error.code).toBe('QR_EXPIRED');

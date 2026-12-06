@@ -1,0 +1,44 @@
+# Public edge for staging/demo (16-DEPLOYMENT §2). TLS certificates are obtained automatically for LIWA_SITE_ADDRESS.
+{
+	email {$LIWA_ACME_EMAIL}
+}
+
+{$LIWA_SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# Operational endpoints are never public; metrics are scraped on the private network only.
+	@internal path /internal/*
+	respond @internal 404
+
+	handle /v1/* {
+		reverse_proxy api:4000
+	}
+	handle /health/* {
+		reverse_proxy api:4000
+	}
+
+	# Customer, business and admin Next.js apps are added here when FE-001 ships (same-origin /v1 API).
+	handle {
+		respond "Liwa API" 404
+	}
+
+	log {
+		output stdout
+		format json
+		# Never log cookies or authorization headers at the edge.
+		format filter {
+			wrap json
+			fields {
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				request>headers>X-Csrf-Token delete
+				resp_headers>Set-Cookie delete
+			}
+		}
+	}
+}

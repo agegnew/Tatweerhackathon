@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ModerationPrivacyContributor } from './moderation.privacy';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { ContentResolver } from './content-resolver';
 import { ModerationAdminController, ReportsController } from './moderation.controller';
@@ -11,7 +12,7 @@ import { ModerationService } from './moderation.service';
 @Module({
   imports: [MembershipsModule],
   controllers: [ReportsController, ModerationAdminController],
-  providers: [ModerationService, ContentResolver],
+  providers: [ModerationService, ContentResolver, ModerationPrivacyContributor],
   exports: [ModerationService],
 })
 export class ModerationModule {}

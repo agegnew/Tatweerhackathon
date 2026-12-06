@@ -8,3 +8,8 @@ coverage/
 backend/var/
 .DS_Store
 .claude/
+# Deployment env files hold real secrets; only *.env.example templates are committed.
+infrastructure/**/*.env
+!infrastructure/**/*.env.example
+infrastructure/backups/
+*.tsbuildinfo

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { VisitsPrivacyContributor } from './visits.privacy';
 import { DiscoveryModule } from '../discovery/discovery.module';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { PassportModule } from '../passport/passport.module';
@@ -13,7 +14,7 @@ import { VisitsService } from './visits.service';
 @Module({
   imports: [MembershipsModule, PassportModule, DiscoveryModule],
   controllers: [VisitsController],
-  providers: [VisitsService],
+  providers: [VisitsService, VisitsPrivacyContributor],
   exports: [VisitsService],
 })
 export class VisitsModule {}

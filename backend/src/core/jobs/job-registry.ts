@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import { AppConfig } from '../config/app-config';
 import { Db } from '../database/db';
+import { MetricsService } from '../observability/metrics.service';
 
 export interface JobDefinition {
   /** Unique job name; also the advisory-lock key so only one process runs it at a time. */
@@ -31,6 +32,7 @@ export class JobRegistry implements OnApplicationBootstrap, OnApplicationShutdow
   constructor(
     private readonly db: Db,
     private readonly config: AppConfig,
+    private readonly metrics: MetricsService,
   ) {}
 
   register(job: JobDefinition): void {
@@ -47,6 +49,12 @@ export class JobRegistry implements OnApplicationBootstrap, OnApplicationShutdow
   }
 
   startAll(): void {
+    if (!this.config.env.EXTERNAL_EFFECTS_ENABLED) {
+      // Restored/quarantined environment: jobs (expiry, refunds sync, deliveries, retention) wait for reconciliation.
+      this.logger.warn('EXTERNAL_EFFECTS_ENABLED=false: background jobs are not started');
+      return;
+    }
+    if (this.timers.length) return;
     for (const job of this.jobs.values()) {
       const t = setInterval(() => void this.runNow(job.name).catch(() => undefined), job.intervalMs);
       t.unref?.();
@@ -66,11 +74,13 @@ export class JobRegistry implements OnApplicationBootstrap, OnApplicationShutdow
           const [{ locked }] = await this.db.query<{ locked: boolean }>('SELECT pg_try_advisory_xact_lock($1) AS locked', [lockKey(name)]);
           if (!locked) return false;
           await this.db.detached(() => job.run());
+          this.metrics.observeJob(name, true);
           return true;
         },
         { requiresNew: true },
       );
     } catch (err) {
+      this.metrics.observeJob(name, false);
       this.logger.error(`job ${name} failed: ${(err as Error).message}`);
       throw err;
     } finally {

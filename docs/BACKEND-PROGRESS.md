@@ -1,6 +1,6 @@
-# Backend progress — M0 to M3 (Agegnew)
+# Backend progress — M0 to M3, BE-036 and BE-037 (Agegnew)
 
-**Snapshot:** 6 December 2026, Asia/Dubai. Branch `be/m0-m3-backend` (local only, not pushed). Implementation mode: **simulator** for payments, the dev inbox for OTP, and local storage for media. No live provider is connected (D-003).
+**Snapshot:** 6 December 2026, Asia/Dubai. M0–M3 is on `main` (`fe723a8`). BE-036 (privacy and retention) and BE-037 (deployment, backups, observability) are on branch `be/036-037-privacy-ops`. Implementation mode: **simulator** for payments, the dev inbox for OTP, and local storage for media. No live provider is connected (D-003).
 
 This file tracks the backend as built. The v1.0 documentation package (`docs/Liwa-Documentation-v1.0/`) is left unchanged so its `SHA256SUMS.txt` still verifies. Copy the statuses below into `22-PROGRESS.md` when the team updates the package.
 
@@ -15,17 +15,27 @@ pnpm demo:reset                          # wipes app data and seeds the syntheti
 pnpm dev                                 # API on :4000, outbox worker + jobs in-process
 pnpm smoke:demo                          # live HTTP smoke: discovery → OTP login → QR checkout → claim → cash → order → stamp → receipt
 pnpm typecheck && pnpm lint && pnpm test # unit + integration suites on real PostgreSQL (one disposable DB per spec file)
+pnpm exec jest --runInBand               # same suite, one file at a time (use this on machines with little RAM)
+pnpm ops:reconcile                       # read-only money/stock/stamp invariants for the database in DATABASE_URL
 ```
+
+Deployment, release, backup, restore and monitoring are covered in `infrastructure/README.md`. Build with `docker build -f backend/Dockerfile -t liwa-backend:<sha> .`, then deploy with `LIWA_IMAGE=liwa-backend:<sha> infrastructure/scripts/release.sh`.
 
 Demo users sign in by email OTP (for example `cashier@example.invalid` or `visitor@example.invalid`). In local/demo mode the code can be read from `GET /v1/dev/otp-inbox/latest?destination=<email or phone>`. That endpoint returns 404 unless `OTP_PROVIDER=dev-inbox`, `DEMO_FEATURES_ENABLED=true` and the environment is not staging or production.
 
 ## 2. Evidence
 
 **Test suites**
-- There are 28 integration spec files plus unit specs, about 408 test cases in total.
-- The last complete full-suite run on the integrated branch passed **319/319 (30 suites)** at `d650e61`, after the sale-loop merge.
-- Each later slice was verified by a full-suite run on its own branch: support cases 346/346, refunds 339/339, offers and online orders 355/355. After merging, the overlapping specs were re-run on the integrated branch: payments, checkout, offers and online orders, 72/72.
-- **Pending:** a final full-suite run on the fully integrated tip. The machine ran critically low on memory, so the run was stopped. Re-run `pnpm test` (or `pnpm exec jest --runInBand` on a constrained machine).
+- **M0–M3 tip (`fe723a8`):** full suite in band, **408/408 tests, 39 suites**, 544 s (Windows 11, PostGIS 17-3.5). This closes the BE-038 full-run gate.
+- **With BE-036/BE-037:** the first full run in band passed **426/427 tests (41 suites)** in 341 s. The one failure was a test-only clock issue: the Docker VM clock runs about 1–1.5 s ahead of the host, and five specs backdated an expiry by only 1 s against checks that use the host clock. Those specs now backdate by 1 minute and pass 70/70. **A final complete re-run is still pending** (stopped on request on 6 Dec).
+- New specs: `privacy.spec.ts` (10 tests: export, staged deletion, blockers, audit append-only, retention sweep) and `observability.spec.ts` (9 tests: readiness, metrics auth, log leakage, effects pause, reconciliation).
+
+**Deployment rehearsal (BE-037, 6 Dec 2026, local Docker)**
+- `release.sh` on an empty host: PostGIS started, the one-shot `migrate` job applied 13 migrations, then the API (healthy on `/health/ready`), worker and Caddy started. Through the proxy, `/internal/metrics` and the dev OTP inbox both returned 404.
+- Demo seed plus `smoke-demo.mjs` **through Caddy** passed end to end: OTP → QR checkout → claim → cash → order → stamp from the worker → receipt. The API and worker ran as the limited `liwa_app` role. `liwa_app` has INSERT on `audit_events` but no UPDATE, no TRUNCATE, and no CREATE on the schema.
+- API logs were JSON lines with route templates. A scan for cookies, CSRF values, emails and OTP codes found nothing.
+- `backup.sh` produced a verified custom-format dump, a media archive and a sha256 file. `restore-rehearsal.sh` restored it into a fresh PostGIS on an `--internal` (no egress) network. Migrations were a no-op, and **reconciliation was OK with all 8 invariants at 0**: 8 users, 4 businesses, 1 order of 4000 fils, 1 payment, 1 stamp.
+- The `.github/workflows/backend-ci.yml` workflow is committed but has **not run on GitHub yet**. Its secret-scan step was dry-run locally and is clean.
 
 **Other checks**
 - `pnpm typecheck` and `pnpm lint` are clean on the integrated tip.
@@ -37,14 +47,13 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
   - A success webhook that matches no known attempt is retried while it is recent, then quarantined.
   - A provider status check must report amount, currency and destination before a success is applied.
 
-**OpenAPI coverage:** 153 of 189 operations are implemented. The 36 remaining are all outside M0–M3:
+**OpenAPI coverage:** 154 of 189 operations are implemented. The 35 remaining are all P2:
 - P2 campaigns and box (BE-029–031)
 - settlements (BE-032)
 - the demo wallet (BE-033)
 - reports (BE-034)
 - AI drafts (BE-040)
 - platform region grants
-- `requestPrivacyAction` (BE-036)
 
 ## 3. Task status
 
@@ -79,9 +88,12 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
 | BE-027 | Notifications | IN_REVIEW | Transactional in-app inbox from events; newsletters re-check consent and suppressions at send time; signed unsubscribe. Dev provider never sends. |
 | BE-028 | Return to Liwa events | IN_REVIEW | Merchant and regional events; public projection; moderation. |
 | BE-035 | Admin verification, moderation, support | IN_REVIEW | Region-scoped decisions with reasons and audit; affiliated admins blocked; support cases with purpose-bound access. |
-| BE-038 | Security and reliability gates | IN_PROGRESS | Race, replay and forgery tests per slice plus an independent review. Final full-suite run pending (see §2). |
+| BE-036 | Privacy, audit and retention | IN_REVIEW | `PersonalDataRegistry`: each module exports, restricts, erases and sweeps only its own tables. Staged deletion: restrict at once, anonymize after a configurable grace period. Blockers: open orders, refunds or disputes, payment in progress, business owner. Encrypted exports that expire. Audit rows are append-only (trigger + role). Retention sweeps. Periods are placeholders (D-011). |
+| BE-037 | Deployment, backups, observability | IN_REVIEW | Single image; staging compose with a private DB, one-shot migrations and a Caddy edge; limited DB role; release, backup and isolated restore scripts with read-only reconciliation; JSON redacted logs; private Prometheus metrics; readiness checks migrations; `EXTERNAL_EFFECTS_ENABLED=false` quarantine; CI workflow. Rehearsed locally (§2), not yet on a real host. |
+| BE-038 | Security and reliability gates | IN_REVIEW | Race, replay and forgery tests per slice, an independent review, and a passing full suite in band on the integrated tip (§2). Log-leakage and audit-immutability tests were added with BE-036/037. |
 | BE-039 | Fixtures and demo reset | IN_REVIEW | `pnpm demo:seed` / `demo:reset` (guarded, idempotent); `pnpm smoke:demo`; dev OTP inbox. |
-| BE-029–034, BE-036, BE-037, BE-040 | M4 / operations | TODO | Outside the M0–M3 scope. |
+| BE-029, BE-031, BE-033, BE-040 | P2 (Agegnew) | TODO | Campaigns, box checkout and child orders, demo wallet, optional AI drafts. |
+| BE-030, BE-032, BE-034 | P2 (**Simeion**) | TODO | Box economics, settlement statements, reports. Reassigned on 6 Dec 2026; see `17-TEAM-RESPONSIBILITIES.md`. |
 
 "IN_REVIEW" means implemented with automated acceptance evidence but not yet exercised through Nati's frontend. Per `20-BACKEND-TASKS.md`, DONE requires the integrated journey (INT-00x).
 
@@ -115,6 +127,17 @@ Fix the anchors before generating clients.
 - `POST /v1/demo/payment-simulator/attempts/{id}/complete`
 - `POST /v1/demo/payment-simulator/refunds/{refundId}/complete`
 
+**Privacy (BE-036).**
+- `POST /v1/me/privacy-requests` with `{kind: EXPORT | DELETE}` returns 202 `{accepted, reference}`. It needs recent auth (401 `RECENT_AUTH_REQUIRED`) and an `Idempotency-Key`. A second request of the same kind while one is open returns the open one.
+- A DELETE request signs the user out everywhere at once and clears the cookie. A later sign-in with the same phone or email gets 403 `ACCOUNT_UNAVAILABLE` until the account is anonymized. After that, it creates a new account.
+- 422 `DELETION_BLOCKED`, with `details: [{code}]`: `OPEN_ORDERS`, `REFUND_OR_DISPUTE_OPEN`, `PAYMENT_IN_PROGRESS`, `BUSINESS_OWNER`. Show the user what to finish first.
+- **Not in the contract (added):**
+  - `GET /v1/me/privacy-requests` and `GET /v1/me/privacy-requests/{id}`: status, `exportAvailableUntil`, `exportExpired`.
+  - `GET /v1/me/privacy-requests/{id}/export`: JSON attachment; needs recent auth. Returns 409 `EXPORT_NOT_READY` or 410 `EXPORT_EXPIRED`.
+- An in-app notice `privacy.export.ready` links to `/settings/privacy/<id>`.
+
+**Health.** `GET /health/live` and `GET /health/ready` sit outside `/v1`. `/internal/metrics` is never public.
+
 **Payments.** Simulator payments carry assurance `SIMULATED`; cash and terminal payments carry `MERCHANT_CONFIRMED`. Receipts and records show which.
 
 **Realtime.** `createRealtimeTicket` issues single-use scoped tickets, but there is no WebSocket gateway yet. Poll the REST status endpoints, which are authoritative.
@@ -133,8 +156,20 @@ Fix the anchors before generating clients.
 - There is no HTTP route for provider bounce/unsubscribe feedback.
 - There is no notification when a support case is resolved.
 
-**Infrastructure**
+**Privacy and retention (BE-036)**
+- Every retention period is an engineering placeholder in configuration. D-011 (legal retention) is OPEN-LIVE.
+- Some transaction evidence is kept after deletion and only de-identified through the anonymized user: orders, receipts, stamps, redeemed grants, consent events, support cases, and moderation report snapshots.
+- The deletion grace period defaults to 0 hours. There is no cancel API.
+- Backups keep erased data until they rotate out. After a restore, deletions have to be replayed (`infrastructure/README.md`).
+- There is no merchant or business operational export: the contract has no such operation.
+- Append-only audit is an application-role control. A database superuser can still bypass it.
+
+**Infrastructure (BE-037)**
 - The rate limiter is in-memory (per instance). Use a shared store before running more than one API replica.
+- HTTP and job metric counters are per process. The DB gauges are global.
+- No log shipping, alert manager or uptime probe is configured. Suggested alert rules are in `infrastructure/README.md`.
+- The hosting provider, domain and off-host backup target are not chosen. The scripts only assume Docker Compose on one host.
+- The CI workflow has not run on GitHub yet.
 
 ## 6. Migrations
 
@@ -151,5 +186,6 @@ Fix the anchors before generating clients.
 | 0300–0319 | refunds | none needed |
 | 0320–0339 | challenges/rewards/visits | `0320_challenge_versions_reward_corrections` |
 | 0340–0359 | offers/online orders | `0340_offers_online_orders` |
+| 0400–0419 | privacy/operations | `0400_privacy_retention` (append-only audit trigger and `liwa_app` revoke, privacy request processing, export storage, retention indexes) |
 
-The next free ranges are 0400 and up, for M4.
+The next free range starts at 0420.

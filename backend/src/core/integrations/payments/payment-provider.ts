@@ -137,6 +137,46 @@ export abstract class PaymentProvider {
   }
 }
 
+/**
+ * EXTERNAL_EFFECTS_ENABLED=false (restore rehearsal, quarantine): status lookups and webhook verification are
+ * delegated so reconciliation can read provider truth, but no new payment or refund is started. Callers already
+ * treat PaymentProviderUnavailableError as an outage: the attempt keeps its durable key and resumes later.
+ */
+export class PausedPaymentProvider extends PaymentProvider {
+  readonly name: string;
+  readonly isSimulated: boolean;
+  readonly supportedMethods: readonly ProviderMethod[];
+
+  constructor(private readonly inner: PaymentProvider) {
+    super();
+    this.name = inner.name;
+    this.isSimulated = inner.isSimulated;
+    this.supportedMethods = inner.supportedMethods;
+  }
+
+  merchantAccountFor(businessId: string): string {
+    return this.inner.merchantAccountFor(businessId);
+  }
+  async createPayment(): Promise<CreatePaymentResult> {
+    throw new PaymentProviderUnavailableError('External effects are paused in this environment');
+  }
+  inspectPayment(providerReference: string): Promise<ProviderPaymentStatus> {
+    return this.inner.inspectPayment(providerReference);
+  }
+  async createRefund(): Promise<CreateRefundResult> {
+    throw new PaymentProviderUnavailableError('External effects are paused in this environment');
+  }
+  inspectRefund(refundReference: string): Promise<ProviderRefundStatus> {
+    return this.inner.inspectRefund(refundReference);
+  }
+  verifyWebhook(rawBody: Buffer, headers: Record<string, string | string[] | undefined>, now?: Date): VerifiedProviderEvent {
+    return this.inner.verifyWebhook(rawBody, headers, now);
+  }
+  override hostedPaymentUrlFor(providerReference: string): string | null {
+    return this.inner.hostedPaymentUrlFor(providerReference);
+  }
+}
+
 /** PAYMENT_PROVIDER=disabled: electronic payments are unavailable; cash/terminal recording still works. */
 export class DisabledPaymentProvider extends PaymentProvider {
   readonly name = 'disabled';
