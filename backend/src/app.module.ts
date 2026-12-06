@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CoreModule } from './core/core.module';
 import { AdminModule } from './features/admin/admin.module';
+import { AirpayModule } from './features/airpay/airpay.module';
 import { AuthModule } from './features/auth/auth.module';
 import { BusinessesModule } from './features/businesses/businesses.module';
 import { ChallengesModule } from './features/challenges/challenges.module';
@@ -14,8 +15,11 @@ import { InvitationsModule } from './features/memberships/invitations.module';
 import { MembershipsModule } from './features/memberships/memberships.module';
 import { ModerationModule } from './features/moderation/moderation.module';
 import { NotificationsModule } from './features/notifications/notifications.module';
+import { OrdersModule } from './features/orders/orders.module';
 import { PassportModule } from './features/passport/passport.module';
+import { PaymentsModule } from './features/payments/payments.module';
 import { ProductsModule } from './features/products/products.module';
+import { RealtimeModule } from './features/realtime/realtime.module';
 import { RegionsModule } from './features/regions/regions.module';
 import { ReviewsModule } from './features/reviews/reviews.module';
 import { RewardsModule } from './features/rewards/rewards.module';
@@ -48,6 +52,11 @@ import { VisitsModule } from './features/visits/visits.module';
     InventoryModule,
     MediaModule,
     ProductsModule,
+    // M2 — sale loop: AirPay checkout, payments/reconciliation, orders/receipts, realtime tickets (BE-010..BE-013, BE-015)
+    AirpayModule,
+    OrdersModule,
+    PaymentsModule,
+    RealtimeModule,
     // M3 — loyalty passport and reviews
     PassportModule,
     ReviewsModule,
