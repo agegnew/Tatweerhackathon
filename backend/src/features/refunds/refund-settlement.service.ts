@@ -10,6 +10,7 @@ import {
 } from '../../core/integrations/payments/payment-provider';
 import { JobRegistry } from '../../core/jobs/job-registry';
 import { OutboxService } from '../../core/messaging/outbox.service';
+import { DemoWalletService } from '../demo-wallet/demo-wallet.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { isUuid } from '../memberships/access.service';
 import { OrdersService } from '../orders/orders.service';
@@ -43,7 +44,7 @@ export interface RefundSucceededPayload {
 }
 
 export interface SuccessEvidence {
-  source: 'MANUAL' | 'PROVIDER_EVENT' | 'PROVIDER_INSPECTION';
+  source: 'MANUAL' | 'PROVIDER_EVENT' | 'PROVIDER_INSPECTION' | 'DEMO_WALLET';
   actorUserId?: string | null;
   providerReference?: string | null;
   providerEventId?: string | null;
@@ -115,6 +116,7 @@ export class RefundSettlementService implements OnModuleInit, BeforeApplicationS
     private readonly audit: AuditService,
     private readonly jobs: JobRegistry,
     private readonly refundEvents: ProviderRefundEvents,
+    private readonly wallet: DemoWalletService,
   ) {}
 
   onModuleInit(): void {
@@ -216,6 +218,29 @@ export class RefundSettlementService implements OnModuleInit, BeforeApplicationS
     });
     if (updated.refund_scope === 'UNAPPLIED_CAPTURE') await this.updateUnappliedCases(ctx.attempt, updated, 'SUCCEEDED');
     return updated;
+  }
+
+  /**
+   * Demo wallet refunds (BE-033) complete in the request transaction: the wallet ledger itself is the authoritative
+   * money record, so there is no provider round trip. Reverses the attempt's forward transfer (MERCHANT → USER,
+   * one reversal per refund, never more than the payment in total) and then marks the refund SUCCEEDED exactly once
+   * through `markSucceeded` (money state, restock policy, `refund.succeeded`, audit). Re-locks order → attempt →
+   * refund so the recomputation sees fresh rows. Returns null when the refund does not exist.
+   */
+  async settleDemoWalletRefund(refundId: string, actorUserId: string | null): Promise<Row | null> {
+    const ctx = await this.lockRefund(refundId);
+    if (!ctx) return null;
+    if (!this.wallet.isWalletAttempt(ctx.attempt)) throw new Error('settleDemoWalletRefund: not a demo wallet payment');
+    if (!OPEN_STATUSES.includes(ctx.refund.status)) return ctx.refund;
+    const transfer = await this.wallet.refundToPayer({
+      refundId: ctx.refund.id,
+      paymentAttemptId: ctx.attempt.id,
+      amountMinor: ctx.refund.amount_minor,
+      reason: `Refund${ctx.order?.reference ? ` of order ${ctx.order.reference}` : ''} (simulated demo funds)`,
+    });
+    return (
+      (await this.markSucceeded(ctx, { source: 'DEMO_WALLET', actorUserId, providerReference: transfer.id, method: 'DEMO_WALLET' })) ?? ctx.refund
+    );
   }
 
   /** Open refund → FAILED/CANCELLED (capacity released), exactly once. Caller holds `lockRefund`. */

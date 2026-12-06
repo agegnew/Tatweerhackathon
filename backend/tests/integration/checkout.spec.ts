@@ -54,7 +54,8 @@ describe('BE-010/BE-011 AirPay checkout', () => {
         [1250, 3, 3750],
       ]);
       expect(c.lines[0].name).toContain('Khalas dates');
-      expect(c.allowedMethods).toEqual(['CASH', 'EXTERNAL_CARD', 'PROVIDER_CARD']);
+      // DEMO_WALLET is offered because tests run with demo features in a non-production APP_ENV (BE-033).
+      expect(c.allowedMethods).toEqual(['CASH', 'EXTERNAL_CARD', 'PROVIDER_CARD', 'DEMO_WALLET']);
       expect(c.reservationExpiresAt).toBeUndefined();
       // Nothing is reserved for a draft.
       expect((await stockOf(t, s.variantId)).reserved).toBe(0);

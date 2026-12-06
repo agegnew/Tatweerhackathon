@@ -11,6 +11,7 @@ import { OutboxService } from '../../core/messaging/outbox.service';
 import { Actor, actorScope, requireUserId } from '../../core/security/actor';
 import { CryptoService } from '../../core/security/crypto.service';
 import { RateLimiter } from '../../core/security/rate-limiter.service';
+import { DemoWalletService } from '../demo-wallet/demo-wallet.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { AccessService, BusinessAccess, isUuid } from '../memberships/access.service';
 import { BusinessPermission } from '../memberships/permissions';
@@ -86,15 +87,19 @@ export class CheckoutsService implements OnModuleInit {
     private readonly limiter: RateLimiter,
     private readonly provider: PaymentProvider,
     private readonly rules: CheckoutPricingRules,
+    private readonly wallet: DemoWalletService,
   ) {}
 
   onModuleInit(): void {
     this.jobs.register({ name: CHECKOUT_EXPIRY_JOB, intervalMs: 30_000, run: async () => void (await this.expireDueCheckouts()) });
   }
 
-  /** Methods a payer can actually use: merchant-confirmed cash/terminal plus the configured provider's methods. */
+  /**
+   * Methods a payer can actually use: merchant-confirmed cash/terminal, the configured provider's methods and, in
+   * local/test/demo environments only, the simulated demo wallet (BE-033; signed-in payers only).
+   */
   allowedMethods(): PaymentMethod[] {
-    return ['CASH', 'EXTERNAL_CARD', ...this.provider.supportedMethods];
+    return ['CASH', 'EXTERNAL_CARD', ...this.provider.supportedMethods, ...(this.wallet.available ? (['DEMO_WALLET'] as const) : [])];
   }
 
   /**

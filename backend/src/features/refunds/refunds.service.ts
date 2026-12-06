@@ -5,6 +5,7 @@ import { Errors } from '../../core/http/errors';
 import { PaymentProvider } from '../../core/integrations/payments/payment-provider';
 import { Actor, actorScope, requireUserId } from '../../core/security/actor';
 import { CryptoService } from '../../core/security/crypto.service';
+import { DEMO_WALLET_PROVIDER } from '../demo-wallet/demo-wallet.types';
 import { AccessService, BusinessAccess, isUuid } from '../memberships/access.service';
 import { OrdersService } from '../orders/orders.service';
 import { PaymentAttemptsService } from '../payments/payment-attempts.service';
@@ -55,7 +56,8 @@ function aed(minor: number): string {
  *    and by the received/captured money (all open and completed refunds reserve capacity). Locks the order row, then
  *    the applied payment attempt row (stable order) so concurrent requests serialize; the refund is REQUESTED and
  *    never shown as money returned. A durable source key (order + actor + Idempotency-Key) keeps one refund per intent
- *    even after the idempotency record expires. Provider refunds are submitted after commit (RefundSettlementService).
+ *    even after the idempotency record expires. Provider refunds are submitted after commit (RefundSettlementService);
+ *    demo wallet payments (BE-033) are returned to the payer's wallet in the same transaction (SUCCEEDED at once).
  *  - confirmManualRefund (refunds.confirm_manual + recent auth): the only way a cash/terminal refund completes, with
  *    MERCHANT_CONFIRMED evidence (actor, returned amount, terminal reference); never for provider refunds.
  *  - refundUnappliedCapture (region.payments.refund + recent auth, case in region): returns a proven late/unapplied
@@ -126,6 +128,7 @@ export class RefundsService {
       }
       await this.settlement.recomputeMoneyState(attempt, order);
       const manual = isManualAttempt(attempt);
+      const demoWallet = attempt.provider === DEMO_WALLET_PROVIDER;
       await this.audit.record({
         action: 'refund.requested',
         resourceType: 'refund',
@@ -138,12 +141,14 @@ export class RefundsService {
           orderId: order.id,
           paymentAttemptId: attempt.id,
           method: attempt.method,
-          channel: manual ? 'MERCHANT_RETURN' : 'PROVIDER',
+          channel: manual ? 'MERCHANT_RETURN' : demoWallet ? 'DEMO_WALLET' : 'PROVIDER',
           amountMinor: allocation.amountMinor,
           restockPolicy: input.restockPolicy,
           lines: allocation.lines.map((l) => ({ orderLineId: l.orderLineId, kind: l.kind, quantity: l.quantity, amountMinor: l.amountMinor })),
         },
       });
+      // Demo wallet payments are returned at once through the wallet ledger (BE-033), in this transaction.
+      if (demoWallet) return toRefundDto((await this.settlement.settleDemoWalletRefund(refund.id, userId)) ?? refund);
       if (!manual) this.db.afterCommit(() => this.settlement.scheduleSubmission(refund.id));
       return toRefundDto(refund);
     });
