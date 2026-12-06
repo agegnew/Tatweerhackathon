@@ -27,7 +27,7 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
 
 **Test suites**
 - **M0–M3 tip (`fe723a8`):** full suite in band, **408/408 tests, 39 suites**, 544 s (Windows 11, PostGIS 17-3.5). This closes the BE-038 full-run gate.
-- **With BE-036/BE-037:** the first full run in band passed **426/427 tests (41 suites)** in 341 s. The one failure was a test-only clock issue: the Docker VM clock runs about 1–1.5 s ahead of the host, and five specs backdated an expiry by only 1 s against checks that use the host clock. Those specs now backdate by 1 minute and pass 70/70. **A final complete re-run is still pending** (stopped on request on 6 Dec).
+- **With BE-036/BE-037:** the first full run in band passed **426/427 tests (41 suites)** in 341 s. The one failure was a test-only clock issue: the Docker VM clock runs about 1–1.5 s ahead of the host, and five specs backdated an expiry by only 1 s against checks that use the host clock. Those specs now backdate by 1 minute and pass 70/70. The final complete re-run passed **427/427 tests, 41 suites**, in 163 s.
 - New specs: `privacy.spec.ts` (10 tests: export, staged deletion, blockers, audit append-only, retention sweep) and `observability.spec.ts` (9 tests: readiness, metrics auth, log leakage, effects pause, reconciliation).
 
 **Deployment rehearsal (BE-037, 6 Dec 2026, local Docker)**
