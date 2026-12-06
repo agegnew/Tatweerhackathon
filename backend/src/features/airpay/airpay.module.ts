@@ -2,24 +2,27 @@ import { Module } from '@nestjs/common';
 import { PaymentProviderModule } from '../../core/integrations/payments/payment-provider.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { MembershipsModule } from '../memberships/memberships.module';
+import { OffersModule } from '../offers/offers.module';
+import { OffersPricingRules } from '../offers/offers-pricing-rules';
 import { OrdersModule } from '../orders/orders.module';
 import { ProductsModule } from '../products/products.module';
 import { CheckoutsController } from './checkouts.controller';
 import { CheckoutsService } from './checkouts.service';
-import { CheckoutPricingRules, NoOffersPricingRules, QuoteEngine } from './pricing';
+import { CheckoutPricingRules, QuoteEngine } from './pricing';
 
 /**
  * BE-010/BE-011 AirPay checkout: server-priced drafts, open/QR links, payer claim and checkout expiry
  * (job `airpay.expire-checkouts`). Publishes checkout.opened, checkout.expired, checkout.cancelled.
  *
- * Offers (BE-022) plug in by replacing the CheckoutPricingRules binding below with their evaluator
- * (`{ provide: CheckoutPricingRules, useClass: OffersPricingRules }`); the default applies list prices only.
- * Exports CheckoutsService (state primitives used by the payments finalization) and QuoteEngine.
+ * Pricing rules: merchant offers (BE-022) are bound as the CheckoutPricingRules (`OffersPricingRules`: quote
+ * eligibility, atomic cap reservation at open, per-customer check at claim). `NoOffersPricingRules` remains the
+ * list-price-only fallback implementation.
+ * Exports CheckoutsService (state primitives used by the payments finalization and online orders) and QuoteEngine.
  */
 @Module({
-  imports: [MembershipsModule, ProductsModule, InventoryModule, OrdersModule, PaymentProviderModule],
+  imports: [MembershipsModule, ProductsModule, InventoryModule, OrdersModule, PaymentProviderModule, OffersModule],
   controllers: [CheckoutsController],
-  providers: [CheckoutsService, QuoteEngine, { provide: CheckoutPricingRules, useClass: NoOffersPricingRules }],
+  providers: [CheckoutsService, QuoteEngine, { provide: CheckoutPricingRules, useExisting: OffersPricingRules }],
   exports: [CheckoutsService, QuoteEngine, CheckoutPricingRules],
 })
 export class AirpayModule {}

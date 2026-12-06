@@ -100,7 +100,7 @@ export class PaymentAttemptsService {
         return { callProvider: { attempt: resumed, checkout: c } };
       }
 
-      if (!this.checkouts.allowedMethods().includes(input.method)) {
+      if (!this.checkouts.allowedMethodsFor(c).includes(input.method)) {
         throw Errors.unprocessable('METHOD_UNAVAILABLE', 'This payment method is not available for this checkout');
       }
       this.assertPayable(c);
@@ -208,6 +208,10 @@ export class PaymentAttemptsService {
       if (!this.access.coversBranch(access, c.branch_id)) throw Errors.forbidden('Your membership does not cover this branch');
       this.assertPayable(c);
       this.checkouts.assertAcceptedVersion(c, input.acceptedVersion);
+      if (!this.checkouts.allowedMethodsFor(c).includes(input.method)) {
+        // Remote (ONLINE) orders are paid only through the verified provider path.
+        throw Errors.unprocessable('METHOD_UNAVAILABLE', 'This payment method is not available for this checkout');
+      }
       if (input.method === 'EXTERNAL_CARD' && !input.terminalReference?.trim()) {
         throw Errors.unprocessable('TERMINAL_REFERENCE_REQUIRED', 'Record the terminal reference shown on the card terminal receipt');
       }

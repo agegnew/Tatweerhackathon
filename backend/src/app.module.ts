@@ -15,6 +15,8 @@ import { InvitationsModule } from './features/memberships/invitations.module';
 import { MembershipsModule } from './features/memberships/memberships.module';
 import { ModerationModule } from './features/moderation/moderation.module';
 import { NotificationsModule } from './features/notifications/notifications.module';
+import { OffersModule } from './features/offers/offers.module';
+import { OnlineOrdersModule } from './features/online-orders/online-orders.module';
 import { OrdersModule } from './features/orders/orders.module';
 import { PassportModule } from './features/passport/passport.module';
 import { PaymentsModule } from './features/payments/payments.module';
@@ -75,6 +77,9 @@ import { VisitsModule } from './features/visits/visits.module';
     // P1 — Live Liwa posts/feed and Return to Liwa events (BE-024, BE-028)
     EventsModule,
     LiveLiwaModule,
+    // P1 — merchant offers / pricing eligibility and after-visit single-merchant online ordering (BE-022, BE-025)
+    OffersModule,
+    OnlineOrdersModule,
   ],
 })
 export class AppModule {}

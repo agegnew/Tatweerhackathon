@@ -1,5 +1,14 @@
 import type { Row } from '../../core/database/db';
-import { AppliedOfferSnapshot, lineName, MoneySummary, moneyFrom, PaymentMethod, PricedLineDto, SaleLineSnapshot } from '../orders/sale-snapshot';
+import {
+  AppliedOfferSnapshot,
+  lineName,
+  MoneySummary,
+  moneyFrom,
+  PaymentMethod,
+  PricedLineDto,
+  RemoteFulfillmentSnapshot,
+  SaleLineSnapshot,
+} from '../orders/sale-snapshot';
 
 export type CheckoutStatus = 'DRAFT' | 'OPEN' | 'PAYMENT_PENDING' | 'PAID' | 'CANCELLED' | 'EXPIRED';
 export type LoyaltyStatus = 'UNCLAIMED' | 'PENDING_PAYMENT' | 'PENDING_FULFILLMENT' | 'PENDING_SYNC' | 'AWARDED' | 'INELIGIBLE';
@@ -20,6 +29,8 @@ export interface CheckoutSnapshot {
   /** The original stock-hold expiry granted at open (a pending payment may extend holds up to the bound). */
   holdExpiresAt?: string;
   quoteId?: string;
+  /** ONLINE orders (BE-025): the chosen remote fulfillment; address/contact are ciphertext only. */
+  fulfillment?: RemoteFulfillmentSnapshot;
 }
 
 /** OpenAPI Checkout. */
