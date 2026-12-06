@@ -4,6 +4,7 @@ import { AdminModule } from './features/admin/admin.module';
 import { AirpayModule } from './features/airpay/airpay.module';
 import { AuthModule } from './features/auth/auth.module';
 import { BusinessesModule } from './features/businesses/businesses.module';
+import { CampaignsModule } from './features/campaigns/campaigns.module';
 import { ChallengesModule } from './features/challenges/challenges.module';
 import { DiscoveryModule } from './features/discovery/discovery.module';
 import { EventsModule } from './features/events/events.module';
@@ -80,6 +81,8 @@ import { VisitsModule } from './features/visits/visits.module';
     // P1 — merchant offers / pricing eligibility and after-visit single-merchant online ordering (BE-022, BE-025)
     OffersModule,
     OnlineOrdersModule,
+    // P2 — community campaign proposals and merchant consent (BE-029)
+    CampaignsModule,
   ],
 })
 export class AppModule {}
