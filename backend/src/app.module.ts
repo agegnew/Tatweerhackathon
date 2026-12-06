@@ -5,6 +5,7 @@ import { AirpayModule } from './features/airpay/airpay.module';
 import { AuthModule } from './features/auth/auth.module';
 import { BusinessesModule } from './features/businesses/businesses.module';
 import { ChallengesModule } from './features/challenges/challenges.module';
+import { ContentAssistModule } from './features/content-assist/content-assist.module';
 import { DemoWalletModule } from './features/demo-wallet/demo-wallet.module';
 import { DiscoveryModule } from './features/discovery/discovery.module';
 import { EventsModule } from './features/events/events.module';
@@ -83,6 +84,8 @@ import { VisitsModule } from './features/visits/visits.module';
     OnlineOrdersModule,
     // P2 — AirPay demo wallet adapter (BE-033)
     DemoWalletModule,
+    // P2 optional — merchant listing and translation drafts (BE-040)
+    ContentAssistModule,
   ],
 })
 export class AppModule {}
