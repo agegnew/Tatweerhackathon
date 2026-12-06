@@ -1,0 +1,617 @@
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { AuditService } from '../../core/audit/audit.service';
+import { AppConfig } from '../../core/config/app-config';
+import { Db, Row } from '../../core/database/db';
+import { Errors } from '../../core/http/errors';
+import { assertVersion } from '../../core/http/etag';
+import { PaymentProvider } from '../../core/integrations/payments/payment-provider';
+import { JobRegistry } from '../../core/jobs/job-registry';
+import { OutboxService } from '../../core/messaging/outbox.service';
+import { Actor, actorScope, requireUserId } from '../../core/security/actor';
+import { CryptoService } from '../../core/security/crypto.service';
+import { RateLimiter } from '../../core/security/rate-limiter.service';
+import { InventoryService } from '../inventory/inventory.service';
+import { AccessService, BusinessAccess, isUuid } from '../memberships/access.service';
+import { BusinessPermission } from '../memberships/permissions';
+import { OrdersService } from '../orders/orders.service';
+import { PaymentMethod, SaleLineSnapshot } from '../orders/sale-snapshot';
+import {
+  baseCheckoutDto,
+  CheckoutDto,
+  CheckoutLinkDto,
+  CheckoutSnapshot,
+  CheckoutStatus,
+  LoyaltyStatus,
+  OpenedCheckoutDto,
+  snapshotOf,
+} from './checkout.types';
+import { Quote, QuoteEngine, QuoteLineInput } from './pricing';
+
+export const CHECKOUT_EXPIRY_JOB = 'airpay.expire-checkouts';
+export const CHECKOUT_LINK_PURPOSE = 'checkout-link';
+
+export interface CheckoutInput {
+  branchId: string;
+  lines: QuoteLineInput[];
+  offerId?: string;
+  rewardGrantId?: string;
+}
+
+type View = 'FULL' | 'PREVIEW';
+
+/**
+ * AirPay checkout composition, QR links and payer binding (BE-010, BE-011; 06-AIRPAY §2-3). Owns `checkouts`,
+ * `checkout_lines`, `checkout_links` and `quotes`.
+ *
+ * - DRAFT sales are composed by branch-scoped staff; every price comes from the server quote engine and the draft is
+ *   versioned (If-Match). Opening re-quotes (a changed catalog price is reported, never silently accepted), rejects a
+ *   zero total, reserves stock (10-minute hold), freezes the snapshot and issues an opaque QR secret of which only
+ *   the keyed hash is stored (5-minute link, never beyond the hold).
+ * - A claim binds exactly one payer (user or guest session) under a row lock; reloads by the bound payer are
+ *   harmless and other claimants get CHECKOUT_ALREADY_CLAIMED.
+ * - State transitions follow 06-AIRPAY §3. Payment-driven transitions are exported primitives used by the payments
+ *   finalization transaction, which locks the checkout row first (stable lock order: checkout → attempt → stock).
+ *
+ * Documented read-only cross-feature read (guide §3 rule 2): the checkout projection reads the id of the latest
+ * `payment_attempts` row of the checkout (owned by payments) to expose `paymentAttemptId`; it never writes it.
+ */
+@Injectable()
+export class CheckoutsService implements OnModuleInit {
+  constructor(
+    private readonly db: Db,
+    private readonly config: AppConfig,
+    private readonly crypto: CryptoService,
+    private readonly access: AccessService,
+    private readonly quotes: QuoteEngine,
+    private readonly inventory: InventoryService,
+    private readonly orders: OrdersService,
+    private readonly outbox: OutboxService,
+    private readonly audit: AuditService,
+    private readonly jobs: JobRegistry,
+    private readonly limiter: RateLimiter,
+    private readonly provider: PaymentProvider,
+  ) {}
+
+  onModuleInit(): void {
+    this.jobs.register({ name: CHECKOUT_EXPIRY_JOB, intervalMs: 30_000, run: async () => void (await this.expireDueCheckouts()) });
+  }
+
+  /** Methods a payer can actually use: merchant-confirmed cash/terminal plus the configured provider's methods. */
+  allowedMethods(): PaymentMethod[] {
+    return ['CASH', 'EXTERNAL_CARD', ...this.provider.supportedMethods];
+  }
+
+  // =========================================================================================== merchant commands
+
+  /** createCheckout (checkout.create, branch scope): server-priced DRAFT sale. */
+  async create(actor: Actor, businessId: string, input: CheckoutInput): Promise<CheckoutDto> {
+    const userId = requireUserId(actor);
+    const access = await this.access.requireBusiness(actor, businessId, 'checkout.create', { branchId: input.branchId });
+    this.access.requireOperational(access);
+    const branch = await this.requireSellableBranch(access.businessId, input.branchId);
+    const quote = await this.quote(access.businessId, input);
+    const row = await this.db.transaction(async () => {
+      const business = await this.businessIdentity(access.businessId);
+      const snapshot = this.draftSnapshot(business, branch, quote, input);
+      const c = await this.db.one(
+        `INSERT INTO checkouts(region_id, business_id, branch_id, source, created_by, status, total_minor, snapshot)
+         VALUES ($1,$2,$3,'IN_STORE',$4,'DRAFT',$5,$6) RETURNING *`,
+        [access.regionId, access.businessId, input.branchId, userId, quote.money.totalMinor, JSON.stringify(snapshot)],
+      );
+      await this.insertLines(c.id, access.businessId, input.branchId, quote.lines);
+      return c;
+    });
+    return this.toDto(row, actor);
+  }
+
+  /** editCheckout: DRAFT only, If-Match; replaces branch/lines and re-quotes. */
+  async edit(actor: Actor, businessId: string, checkoutId: string, expectedVersion: number, input: CheckoutInput): Promise<CheckoutDto> {
+    const access = await this.access.requireBusiness(actor, businessId, 'checkout.create');
+    const row = await this.db.transaction(async () => {
+      const c = await this.lockForMerchant(access, checkoutId);
+      assertVersion(expectedVersion, c.version);
+      if (c.status !== 'DRAFT') throw stateConflict(c.status, 'Only a DRAFT sale can be edited; cancel and create a new sale');
+      await this.access.requireBranchInScope(access, input.branchId);
+      this.access.requireOperational(access);
+      const branch = await this.requireSellableBranch(access.businessId, input.branchId);
+      const quote = await this.quote(access.businessId, input);
+      const business = await this.businessIdentity(access.businessId);
+      await this.db.exec(`DELETE FROM checkout_lines WHERE checkout_id = $1`, [c.id]);
+      await this.insertLines(c.id, access.businessId, input.branchId, quote.lines);
+      return this.db.one(
+        `UPDATE checkouts SET branch_id = $2, total_minor = $3, snapshot = $4, version = version + 1, updated_at = now()
+          WHERE id = $1 RETURNING *`,
+        [c.id, input.branchId, quote.money.totalMinor, JSON.stringify(this.draftSnapshot(business, branch, quote, input))],
+      );
+    });
+    return this.toDto(row, actor);
+  }
+
+  /** getMerchantCheckout (checkout.read, branch scope). */
+  async getForMerchant(actor: Actor, businessId: string, checkoutId: string): Promise<CheckoutDto> {
+    const access = await this.access.requireBusiness(actor, businessId, 'checkout.read');
+    if (!isUuid(checkoutId)) throw Errors.notFound('Checkout not found');
+    await this.expireIfDue(checkoutId);
+    const c = await this.db.maybeOne(`SELECT * FROM checkouts WHERE id = $1 AND business_id = $2`, [checkoutId, access.businessId]);
+    if (!c) throw Errors.notFound('Checkout not found');
+    if (!this.access.coversBranch(access, c.branch_id)) throw Errors.forbidden('Your membership does not cover this branch');
+    return this.toDto(c, actor);
+  }
+
+  /**
+   * openCheckout: DRAFT → OPEN. Re-quotes against the current catalog (409 PRICE_CHANGED instead of silently using a
+   * different price), rejects zero totals (422 ZERO_TOTAL_USE_REDEMPTION, nothing reserved), reserves stock for
+   * INVENTORY_HOLD_SECONDS, freezes the snapshot and issues the QR link.
+   */
+  async open(actor: Actor, businessId: string, checkoutId: string, expectedVersion: number): Promise<OpenedCheckoutDto> {
+    const access = await this.access.requireBusiness(actor, businessId, 'checkout.create');
+    const result = await this.db.transaction(async () => {
+      const c = await this.lockForMerchant(access, checkoutId);
+      assertVersion(expectedVersion, c.version);
+      if (c.status !== 'DRAFT') throw stateConflict(c.status, 'This sale is no longer a draft');
+      this.access.requireOperational(access);
+      const branch = await this.requireSellableBranch(access.businessId, c.branch_id);
+      const draft = snapshotOf(c);
+      const lines = await this.linesOf(c.id);
+      const quote = await this.quote(access.businessId, {
+        branchId: c.branch_id,
+        lines: lines.map((l) => ({ variantId: l.variant_id, quantity: l.quantity })),
+        offerId: draft.request?.offerId ?? undefined,
+        rewardGrantId: draft.request?.rewardGrantId ?? undefined,
+      });
+      const changed = quote.lines
+        .map((q, i) => ({ q, l: lines[i] }))
+        .filter(({ q, l }) => q.unitPriceMinor !== l.unit_price_minor || q.discountMinor !== l.discount_minor || q.paidAllocationMinor !== l.paid_allocation_minor)
+        .map(({ q, l }) => ({ variantId: q.variantId, quotedUnitPriceMinor: l.unit_price_minor, currentUnitPriceMinor: q.unitPriceMinor }));
+      if (changed.length) {
+        throw Errors.conflict('PRICE_CHANGED', 'Prices changed since this draft was priced; review the updated quote and save the draft again', changed);
+      }
+      if (quote.money.totalMinor <= 0) {
+        throw Errors.unprocessable(
+          'ZERO_TOTAL_USE_REDEMPTION',
+          'A zero-total sale cannot use checkout payment; free products and experiences use reward redemption',
+        );
+      }
+      const now = Date.now();
+      const holdExpiresAt = new Date(now + this.config.env.INVENTORY_HOLD_SECONDS * 1000);
+      await this.inventory.holdForCheckout({
+        businessId: access.businessId,
+        checkoutId: c.id,
+        expiresAt: holdExpiresAt,
+        lines: lines.map((l) => ({ checkoutLineId: l.id, branchId: c.branch_id, variantId: l.variant_id, quantity: l.quantity })),
+      });
+      for (let i = 0; i < lines.length; i++) {
+        await this.db.exec(`UPDATE checkout_lines SET snapshot = $2, updated_at = now() WHERE id = $1`, [lines[i].id, JSON.stringify(quote.lines[i])]);
+      }
+      const business = await this.businessIdentity(access.businessId);
+      const quoteRow = await this.db.one<{ id: string }>(
+        `INSERT INTO quotes(region_id, business_id, subtotal_minor, discount_minor, delivery_minor, fee_minor, tax_included_minor, total_minor, snapshot, expires_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+        [
+          c.region_id,
+          access.businessId,
+          quote.money.subtotalMinor,
+          quote.money.discountMinor,
+          quote.money.deliveryMinor,
+          quote.money.feeMinor,
+          quote.money.taxIncludedMinor,
+          quote.money.totalMinor,
+          JSON.stringify({ lines: quote.lines, pricing: quote.pricing, taxPolicy: quote.taxPolicy, checkoutId: c.id }),
+          holdExpiresAt,
+        ],
+      );
+      const snapshot: CheckoutSnapshot = {
+        ...this.draftSnapshot(business, branch, quote, { offerId: draft.request?.offerId ?? undefined, rewardGrantId: draft.request?.rewardGrantId ?? undefined }),
+        openedVersion: c.version + 1,
+        holdExpiresAt: holdExpiresAt.toISOString(),
+        quoteId: quoteRow.id,
+      };
+      const opened = await this.db.one(
+        `UPDATE checkouts SET status = 'OPEN', total_minor = $2, snapshot = $3, quote_id = $4, reservation_expires_at = $5,
+                              opened_at = now(), version = version + 1, updated_at = now()
+          WHERE id = $1 RETURNING *`,
+        [c.id, quote.money.totalMinor, JSON.stringify(snapshot), quoteRow.id, holdExpiresAt],
+      );
+      const link = await this.issueLink(opened.id, new Date(Math.min(now + this.config.env.CHECKOUT_QR_TTL_SECONDS * 1000, holdExpiresAt.getTime())));
+      await this.outbox.publish({
+        type: 'checkout.opened',
+        aggregateType: 'checkout',
+        aggregateId: opened.id,
+        aggregateVersion: opened.version,
+        payload: { checkoutId: opened.id, businessId: opened.business_id, branchId: opened.branch_id },
+      });
+      return { opened, link };
+    });
+    return { checkout: await this.toDto(result.opened, actor), checkoutUrl: result.link.url, qrExpiresAt: result.link.expiresAt.toISOString() };
+  }
+
+  /**
+   * refreshCheckoutLink: only for an OPEN, unclaimed checkout whose hold is still valid. Revokes the previous link and
+   * issues a new one that never outlives the existing reservation (no silent price/stock promise extension).
+   */
+  async refreshLink(actor: Actor, businessId: string, checkoutId: string): Promise<OpenedCheckoutDto> {
+    const access = await this.access.requireBusiness(actor, businessId, 'checkout.create');
+    const result = await this.db.transaction(async () => {
+      const c = await this.lockForMerchant(access, checkoutId);
+      if (c.status === 'PAYMENT_PENDING') throw Errors.conflict('PAYMENT_ALREADY_PENDING', 'A payment is in progress for this checkout');
+      if (c.status === 'EXPIRED' || (c.status === 'OPEN' && this.reservationExpired(c))) {
+        throw Errors.gone('CHECKOUT_EXPIRED', 'The stock reservation of this checkout expired; create a new sale');
+      }
+      if (c.status !== 'OPEN') throw stateConflict(c.status, 'Only an open checkout can get a new link');
+      if (c.payer_user_id || c.payer_guest_session_id) {
+        throw Errors.conflict('CHECKOUT_ALREADY_CLAIMED', 'A payer already claimed this checkout; the payer keeps access through the checkout status');
+      }
+      await this.db.exec(`UPDATE checkout_links SET revoked_at = now(), updated_at = now() WHERE checkout_id = $1 AND revoked_at IS NULL`, [c.id]);
+      const expiresAt = new Date(Math.min(Date.now() + this.config.env.CHECKOUT_QR_TTL_SECONDS * 1000, new Date(c.reservation_expires_at).getTime()));
+      return { c, link: await this.issueLink(c.id, expiresAt) };
+    });
+    return { checkout: await this.toDto(result.c, actor), checkoutUrl: result.link.url, qrExpiresAt: result.link.expiresAt.toISOString() };
+  }
+
+  // =========================================================================================== payer side
+
+  /** resolveCheckoutLink: non-financial preview; the bound payer may reload even after the link expired. */
+  async resolveLink(actor: Actor, token: string): Promise<CheckoutLinkDto> {
+    this.limiter.consume('checkout-link-resolve', actor.ip ?? 'unknown', 120, 60);
+    const link = await this.findLink(token);
+    if (!link) throw Errors.notFound('Checkout link not found');
+    await this.expireIfDue(link.checkout_id);
+    const c = await this.db.one(`SELECT * FROM checkouts WHERE id = $1`, [link.checkout_id]);
+    const bound = this.isBoundPayer(actor, c);
+    if (!bound) {
+      const linkDead = link.revoked_at || new Date(link.expires_at).getTime() <= Date.now();
+      if (linkDead || c.status === 'EXPIRED' || c.status === 'CANCELLED' || c.status === 'DRAFT') {
+        throw Errors.gone('QR_EXPIRED', 'This checkout code has expired; ask the merchant for a new code');
+      }
+    }
+    const claimed = !!(c.payer_user_id || c.payer_guest_session_id);
+    const snap = snapshotOf(c);
+    const locale = actor.user?.locale ?? 'en';
+    return {
+      checkout: await this.toDto(c, actor, bound ? 'FULL' : 'PREVIEW'),
+      tokenExpiresAt: new Date(link.expires_at).toISOString(),
+      claimState: bound ? 'CLAIMED_BY_YOU' : claimed ? 'CLAIMED_BY_OTHER' : 'UNCLAIMED',
+      businessDisplayName: ((locale === 'ar' && snap.business?.nameAr) || snap.business?.nameEn || 'Merchant').slice(0, 300),
+    };
+  }
+
+  /**
+   * claimCheckout: binds the caller (user, else guest session) as the one payer after explicit merchant/total
+   * confirmation of an accepted version. Concurrent claims serialize on the checkout row lock: exactly one wins.
+   */
+  async claim(actor: Actor, token: string, acceptedVersion: number): Promise<CheckoutDto> {
+    const scope = actorScope(actor);
+    if (!scope) throw Errors.sessionRequired();
+    this.limiter.consume('checkout-claim', scope, 30, 60);
+    const link = await this.findLink(token);
+    if (!link) throw Errors.notFound('Checkout link not found');
+    const row = await this.db.transaction(async () => {
+      const c = await this.db.one(`SELECT * FROM checkouts WHERE id = $1 FOR UPDATE`, [link.checkout_id]);
+      if (this.isBoundPayer(actor, c)) return c;
+      if (c.payer_user_id || c.payer_guest_session_id) {
+        throw Errors.conflict('CHECKOUT_ALREADY_CLAIMED', 'This checkout is already being paid by another customer');
+      }
+      const linkDead = link.revoked_at || new Date(link.expires_at).getTime() <= Date.now();
+      if (linkDead || c.status === 'EXPIRED' || c.status === 'CANCELLED' || (c.status === 'OPEN' && this.reservationExpired(c))) {
+        throw Errors.gone('QR_EXPIRED', 'This checkout code has expired; ask the merchant for a new code');
+      }
+      if (c.status !== 'OPEN') throw stateConflict(c.status, 'This checkout can no longer be claimed');
+      this.assertAcceptedVersion(c, acceptedVersion);
+      const bound = await this.db.one(
+        `UPDATE checkouts SET payer_user_id = $2, payer_guest_session_id = $3, version = version + 1, updated_at = now()
+          WHERE id = $1 RETURNING *`,
+        [c.id, actor.user?.id ?? null, actor.user ? null : actor.guestSession!.id],
+      );
+      await this.db.exec(`UPDATE checkout_links SET claimed_by_session_id = $2, claimed_at = now(), updated_at = now() WHERE id = $1`, [
+        link.id,
+        actor.userSession?.id ?? actor.guestSession!.id,
+      ]);
+      return bound;
+    });
+    return this.toDto(row, actor);
+  }
+
+  /** getPayerCheckout: the bound payer only (another device of the same user included). */
+  async getForPayer(actor: Actor, checkoutId: string): Promise<CheckoutDto> {
+    if (!isUuid(checkoutId)) throw Errors.notFound('Checkout not found');
+    await this.expireIfDue(checkoutId);
+    const c = await this.findForPayer(actor, checkoutId);
+    return this.toDto(c, actor);
+  }
+
+  // =========================================================================================== exported primitives
+
+  isBoundPayer(actor: Actor, c: Row): boolean {
+    if (actor.user && c.payer_user_id === actor.user.id) return true;
+    return !!(actor.guestSession && c.payer_guest_session_id && c.payer_guest_session_id === actor.guestSession.id);
+  }
+
+  /** Checkout bound to the caller (unlocked read) or 404. */
+  async findForPayer(actor: Actor, checkoutId: string): Promise<Row> {
+    if (!isUuid(checkoutId) || (!actor.user && !actor.guestSession)) throw Errors.notFound('Checkout not found');
+    const c = await this.db.maybeOne(
+      `SELECT * FROM checkouts WHERE id = $1 AND (payer_user_id = $2::uuid OR payer_guest_session_id = $3::uuid)`,
+      [checkoutId, actor.user?.id ?? null, actor.guestSession?.id ?? null],
+    );
+    if (!c) throw Errors.notFound('Checkout not found');
+    return c;
+  }
+
+  /** Merchant access to an existing checkout row with a permission and branch scope (null when not authorized). */
+  async merchantAccess(actor: Actor, c: Row, permission: BusinessPermission): Promise<BusinessAccess | null> {
+    if (!actor.user || !c.business_id) return null;
+    const access = await this.access.businessPermission(actor, c.business_id, permission);
+    return access && this.access.coversBranch(access, c.branch_id) ? access : null;
+  }
+
+  /** Locks the checkout row (first lock of every sale-loop transaction). */
+  async lockCheckout(checkoutId: string): Promise<Row | null> {
+    if (!this.db.inTransaction()) throw new Error('lockCheckout must run inside a transaction');
+    if (!isUuid(checkoutId)) return null;
+    return this.db.maybeOne(`SELECT * FROM checkouts WHERE id = $1 FOR UPDATE`, [checkoutId]);
+  }
+
+  /** Terms are frozen at open: any version from the opening version to the current one names the same terms. */
+  assertAcceptedVersion(c: Row, acceptedVersion: number): void {
+    const opened = snapshotOf(c).openedVersion ?? c.version;
+    if (acceptedVersion < opened || acceptedVersion > c.version) throw Errors.versionConflict(c.version);
+  }
+
+  reservationExpired(c: Row): boolean {
+    return !c.reservation_expires_at || new Date(c.reservation_expires_at).getTime() <= Date.now();
+  }
+
+  /** Latest instant a pending payment may keep the stock hold (opened_at + PAYMENT_HOLD_MAX_SECONDS). */
+  pendingHoldBound(c: Row): Date {
+    return new Date(new Date(c.opened_at).getTime() + this.config.env.PAYMENT_HOLD_MAX_SECONDS * 1000);
+  }
+
+  /** OPEN → PAYMENT_PENDING with the bounded server-managed hold extension (BR: 30 minutes total). */
+  async markPaymentPending(c: Row): Promise<Row> {
+    if (c.status !== 'OPEN') throw stateConflict(c.status, 'Only an open checkout can start a payment');
+    const bound = this.pendingHoldBound(c);
+    await this.inventory.extendHolds(c.id, bound);
+    return this.db.one(
+      `UPDATE checkouts SET status = 'PAYMENT_PENDING', reservation_expires_at = GREATEST(reservation_expires_at, $2),
+                            version = version + 1, updated_at = now()
+        WHERE id = $1 RETURNING *`,
+      [c.id, bound],
+    );
+  }
+
+  /**
+   * PAYMENT_PENDING → OPEN after an authoritative failure/cancellation. The original 10-minute promise is restored
+   * (never extended); if it already passed, the checkout continues OPEN → EXPIRED in the same transaction.
+   */
+  async returnToOpen(c: Row): Promise<Row> {
+    if (c.status !== 'PAYMENT_PENDING') return c;
+    const original = snapshotOf(c).holdExpiresAt ? new Date(snapshotOf(c).holdExpiresAt!) : new Date(c.reservation_expires_at);
+    const reopened = await this.db.one(
+      `UPDATE checkouts SET status = 'OPEN', reservation_expires_at = $2, version = version + 1, updated_at = now() WHERE id = $1 RETURNING *`,
+      [c.id, original],
+    );
+    return this.reservationExpired(reopened) ? this.expireLocked(reopened) : reopened;
+  }
+
+  /** PAYMENT_PENDING/OPEN → PAID inside the finalization transaction. */
+  async markPaid(c: Row): Promise<Row> {
+    if (c.status !== 'PAYMENT_PENDING' && c.status !== 'OPEN') throw stateConflict(c.status, 'This checkout cannot be paid');
+    return this.db.one(`UPDATE checkouts SET status = 'PAID', paid_at = now(), version = version + 1, updated_at = now() WHERE id = $1 RETURNING *`, [c.id]);
+  }
+
+  /** OPEN → EXPIRED: releases holds (EXPIRED), revokes links and publishes checkout.expired. Caller holds the row lock. */
+  async expireLocked(c: Row): Promise<Row> {
+    if (c.status !== 'OPEN') return c;
+    await this.inventory.releaseForCheckout(c.id, 'EXPIRED');
+    await this.db.exec(`UPDATE checkout_links SET revoked_at = now(), updated_at = now() WHERE checkout_id = $1 AND revoked_at IS NULL`, [c.id]);
+    const expired = await this.db.one(`UPDATE checkouts SET status = 'EXPIRED', version = version + 1, updated_at = now() WHERE id = $1 RETURNING *`, [
+      c.id,
+    ]);
+    await this.outbox.publish({
+      type: 'checkout.expired',
+      aggregateType: 'checkout',
+      aggregateId: c.id,
+      aggregateVersion: expired.version,
+      payload: { checkoutId: c.id, businessId: c.business_id, branchId: c.branch_id },
+    });
+    return expired;
+  }
+
+  /**
+   * DRAFT/OPEN (or PAYMENT_PENDING whose attempt the caller has definitively cancelled) → CANCELLED: releases holds,
+   * revokes links, publishes checkout.cancelled and audits merchant cancellations. Caller holds the row lock.
+   */
+  async cancelLocked(c: Row, by: { role: 'PAYER' | 'MERCHANT'; actorUserId: string | null; reason: string }): Promise<Row> {
+    if (!['DRAFT', 'OPEN', 'PAYMENT_PENDING'].includes(c.status)) throw stateConflict(c.status, 'This checkout can no longer be cancelled');
+    await this.inventory.releaseForCheckout(c.id, 'RELEASED');
+    await this.db.exec(`UPDATE checkout_links SET revoked_at = now(), updated_at = now() WHERE checkout_id = $1 AND revoked_at IS NULL`, [c.id]);
+    const cancelled = await this.db.one(
+      `UPDATE checkouts SET status = 'CANCELLED', version = version + 1, updated_at = now() WHERE id = $1 RETURNING *`,
+      [c.id],
+    );
+    await this.outbox.publish({
+      type: 'checkout.cancelled',
+      aggregateType: 'checkout',
+      aggregateId: c.id,
+      aggregateVersion: cancelled.version,
+      payload: { checkoutId: c.id, businessId: c.business_id, branchId: c.branch_id },
+    });
+    if (by.role === 'MERCHANT') {
+      await this.audit.record({
+        action: 'checkout.cancelled',
+        resourceType: 'checkout',
+        resourceId: c.id,
+        actorUserId: by.actorUserId,
+        businessId: c.business_id,
+        regionId: c.region_id,
+        reason: by.reason,
+        detail: { from: c.status },
+      });
+    }
+    return cancelled;
+  }
+
+  /** Checkout lines in their original order. */
+  async linesOf(checkoutId: string): Promise<Row[]> {
+    return this.db.query(`SELECT * FROM checkout_lines WHERE checkout_id = $1 ORDER BY created_at, id`, [checkoutId]);
+  }
+
+  /** Frozen sale lines for order creation. */
+  async saleLinesOf(checkoutId: string) {
+    return (await this.linesOf(checkoutId)).map((l) => ({
+      checkoutLineId: l.id as string,
+      variantId: l.variant_id as string,
+      quantity: l.quantity as number,
+      paidAllocationMinor: l.paid_allocation_minor as number,
+      taxIncludedMinor: l.tax_included_minor as number,
+      snapshot: l.snapshot as SaleLineSnapshot,
+    }));
+  }
+
+  /** Lazily persists expiry of an OPEN checkout past its hold (call before reading). */
+  async expireIfDue(checkoutId: string): Promise<void> {
+    const due = await this.db.maybeOne(
+      `SELECT id FROM checkouts WHERE id = $1 AND status = 'OPEN' AND reservation_expires_at <= now()`,
+      [checkoutId],
+    );
+    if (!due) return;
+    // Joins an ambient transaction if any (never opens a second pooled connection while one is held).
+    await this.db.transaction(async () => {
+      const c = await this.db.maybeOne(`SELECT * FROM checkouts WHERE id = $1 FOR UPDATE`, [checkoutId]);
+      if (c && c.status === 'OPEN' && this.reservationExpired(c)) await this.expireLocked(c);
+    });
+  }
+
+  /** Job: OPEN checkouts past their hold → EXPIRED (holds released, checkout.expired published). */
+  async expireDueCheckouts(limit = 100): Promise<number> {
+    const due = await this.db.query<{ id: string }>(
+      `SELECT id FROM checkouts WHERE status = 'OPEN' AND reservation_expires_at <= now() ORDER BY reservation_expires_at LIMIT $1`,
+      [limit],
+    );
+    let n = 0;
+    for (const { id } of due) {
+      n += await this.db.transaction(async () => {
+        const c = await this.db.maybeOne(`SELECT * FROM checkouts WHERE id = $1 FOR UPDATE`, [id]);
+        if (!c || c.status !== 'OPEN' || !this.reservationExpired(c)) return 0;
+        await this.expireLocked(c);
+        return 1;
+      });
+    }
+    return n;
+  }
+
+  /** OpenAPI Checkout projection. PREVIEW (link holder who is not the payer) omits payment/order/loyalty facts. */
+  async toDto(c: Row, actor: Actor | null, view: View = 'FULL'): Promise<CheckoutDto> {
+    const locale = actor?.user?.locale ?? 'en';
+    const dto = baseCheckoutDto(c, await this.linesOf(c.id), locale, this.allowedMethods());
+    if (view === 'PREVIEW') return dto;
+    const attempt = await this.db.maybeOne<{ id: string }>(
+      `SELECT id FROM payment_attempts WHERE checkout_id = $1 ORDER BY applied_to_checkout DESC, created_at DESC, id DESC LIMIT 1`,
+      [c.id],
+    );
+    if (attempt) dto.paymentAttemptId = attempt.id;
+    const orders = await this.orders.ordersForCheckout(c.id);
+    if (orders.length) dto.orderIds = orders.map((o) => o.id);
+    dto.loyaltyStatus = await this.loyaltyStatus(c.status, orders.map((o) => o.id));
+    return dto;
+  }
+
+  // =========================================================================================== internals
+
+  private async loyaltyStatus(status: CheckoutStatus, orderIds: string[]): Promise<LoyaltyStatus> {
+    if (status === 'CANCELLED' || status === 'EXPIRED') return 'INELIGIBLE';
+    if (status !== 'PAID' || !orderIds.length) return 'PENDING_PAYMENT';
+    const s = (await this.orders.stampStatuses(orderIds)).get(orderIds[0]) ?? 'PENDING_SYNC';
+    return s === 'REVERSED' ? 'INELIGIBLE' : s;
+  }
+
+  private async lockForMerchant(access: BusinessAccess, checkoutId: string): Promise<Row> {
+    if (!isUuid(checkoutId)) throw Errors.notFound('Checkout not found');
+    const c = await this.db.maybeOne(`SELECT * FROM checkouts WHERE id = $1 AND business_id = $2 FOR UPDATE`, [checkoutId, access.businessId]);
+    if (!c) throw Errors.notFound('Checkout not found');
+    if (!this.access.coversBranch(access, c.branch_id)) throw Errors.forbidden('Your membership does not cover this branch');
+    return c;
+  }
+
+  private quote(businessId: string, input: CheckoutInput): Promise<Quote> {
+    return this.quotes.quote({
+      businessId,
+      branchId: input.branchId,
+      channel: 'IN_STORE',
+      lines: input.lines,
+      offerId: input.offerId,
+      rewardGrantId: input.rewardGrantId,
+    });
+  }
+
+  /** Branch must be ACTIVE and inside its validity window (temporary stalls, BR-010). */
+  private async requireSellableBranch(businessId: string, branchId: string): Promise<{ id: string; name: string; timezone: string }> {
+    const b = await this.db.maybeOne(
+      `SELECT id, name, timezone, status, valid_from, valid_until FROM branches WHERE id = $1 AND business_id = $2`,
+      [branchId, businessId],
+    );
+    if (!b) throw Errors.notFound('Branch not found');
+    const now = Date.now();
+    const valid =
+      b.status === 'ACTIVE' &&
+      (!b.valid_from || new Date(b.valid_from).getTime() <= now) &&
+      (!b.valid_until || new Date(b.valid_until).getTime() > now);
+    if (!valid) throw Errors.unprocessable('BRANCH_UNAVAILABLE', 'This branch is not currently open for sales');
+    return { id: b.id, name: b.name, timezone: b.timezone };
+  }
+
+  private async businessIdentity(businessId: string): Promise<CheckoutSnapshot['business']> {
+    const b = await this.db.one(`SELECT id, name_en, name_ar, region_id FROM businesses WHERE id = $1`, [businessId]);
+    return { id: b.id, nameEn: b.name_en, nameAr: b.name_ar ?? null, regionId: b.region_id };
+  }
+
+  private draftSnapshot(
+    business: CheckoutSnapshot['business'],
+    branch: { id: string; name: string; timezone: string },
+    quote: Quote,
+    input: { offerId?: string; rewardGrantId?: string },
+  ): CheckoutSnapshot {
+    return {
+      schemaVersion: 1,
+      business,
+      branch,
+      money: quote.money,
+      pricing: quote.pricing,
+      taxPolicy: quote.taxPolicy,
+      allowedMethods: this.allowedMethods(),
+      request: { offerId: input.offerId ?? null, rewardGrantId: input.rewardGrantId ?? null },
+    };
+  }
+
+  /** Lines keep their input order (clock_timestamp increases within one transaction). */
+  private async insertLines(checkoutId: string, businessId: string, branchId: string, lines: SaleLineSnapshot[]): Promise<void> {
+    for (const l of lines) {
+      await this.db.exec(
+        `INSERT INTO checkout_lines(checkout_id, business_id, branch_id, variant_id, quantity, unit_price_minor, discount_minor,
+                                    paid_allocation_minor, tax_included_minor, snapshot, created_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, clock_timestamp())`,
+        [checkoutId, businessId, branchId, l.variantId, l.quantity, l.unitPriceMinor, l.discountMinor, l.paidAllocationMinor, l.taxIncludedMinor, JSON.stringify(l)],
+      );
+    }
+  }
+
+  private async issueLink(checkoutId: string, expiresAt: Date): Promise<{ url: string; expiresAt: Date }> {
+    const token = this.crypto.randomToken();
+    await this.db.exec(`INSERT INTO checkout_links(checkout_id, token_hash, expires_at) VALUES ($1,$2,$3)`, [
+      checkoutId,
+      this.crypto.hashToken(token, CHECKOUT_LINK_PURPOSE),
+      expiresAt,
+    ]);
+    // The secret travels in the URL fragment: browsers never send fragments in requests or Referer headers.
+    return { url: `${this.config.env.PUBLIC_APP_BASE_URL.replace(/\/+$/, '')}/pay#${token}`, expiresAt };
+  }
+
+  private async findLink(token: string): Promise<Row | null> {
+    if (!token || token.length > 512) return null;
+    return this.db.maybeOne(`SELECT * FROM checkout_links WHERE token_hash = $1`, [this.crypto.hashToken(token, CHECKOUT_LINK_PURPOSE)]);
+  }
+}
+
+export function stateConflict(status: string, message: string) {
+  return Errors.conflict('CHECKOUT_STATE_CONFLICT', message, [{ status }]);
+}

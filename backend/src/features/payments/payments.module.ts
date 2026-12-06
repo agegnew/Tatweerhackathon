@@ -1,0 +1,36 @@
+import { Module } from '@nestjs/common';
+import { PaymentProviderModule } from '../../core/integrations/payments/payment-provider.module';
+import { AirpayModule } from '../airpay/airpay.module';
+import { InventoryModule } from '../inventory/inventory.module';
+import { MembershipsModule } from '../memberships/memberships.module';
+import { OrdersModule } from '../orders/orders.module';
+import { DemoPaymentSimulatorController } from './demo-payment-simulator.controller';
+import { PaymentAttemptsService } from './payment-attempts.service';
+import { PaymentRecoveryService } from './payment-recovery.service';
+import { PaymentsController } from './payments.controller';
+import { ProviderCallIdempotency } from './provider-call-idempotency';
+import { ProviderWebhooksService } from './provider-webhooks.service';
+import { ReconciliationService } from './reconciliation.service';
+import { SaleFinalizationService } from './sale-finalization.service';
+
+/**
+ * BE-012/BE-013 payments: attempts, manual confirmation, the single finalization commit, verified provider webhooks,
+ * the bounded-pending job (`payments.pending-timeout`) and reconciliation. Publishes payment.succeeded and
+ * payment.reconciliation_required (orders publishes order.* from the same transaction).
+ * Exports SaleFinalizationService (applySuccessfulAttempt/applyFailedAttempt), PaymentAttemptsService
+ * (appliedAttemptFor/lockAttempt/setRefundStatus) and ReconciliationService (openCase) for refunds/online orders.
+ */
+@Module({
+  imports: [MembershipsModule, InventoryModule, OrdersModule, AirpayModule, PaymentProviderModule],
+  controllers: [PaymentsController, DemoPaymentSimulatorController],
+  providers: [
+    PaymentAttemptsService,
+    SaleFinalizationService,
+    ProviderWebhooksService,
+    ReconciliationService,
+    PaymentRecoveryService,
+    ProviderCallIdempotency,
+  ],
+  exports: [PaymentAttemptsService, SaleFinalizationService, ReconciliationService],
+})
+export class PaymentsModule {}
