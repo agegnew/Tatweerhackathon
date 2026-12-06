@@ -4,6 +4,7 @@ import { AdminModule } from './features/admin/admin.module';
 import { AuthModule } from './features/auth/auth.module';
 import { BusinessesModule } from './features/businesses/businesses.module';
 import { DiscoveryModule } from './features/discovery/discovery.module';
+import { EventsModule } from './features/events/events.module';
 import { FollowsModule } from './features/follows/follows.module';
 import { InventoryModule } from './features/inventory/inventory.module';
 import { LiveLiwaModule } from './features/live-liwa/live-liwa.module';
@@ -51,6 +52,7 @@ import { UsersModule } from './features/users/users.module';
     DiscoveryModule,
     RoutesModule,
     // P1 — Live Liwa posts/feed and Return to Liwa events (BE-024, BE-028)
+    EventsModule,
     LiveLiwaModule,
   ],
 })
