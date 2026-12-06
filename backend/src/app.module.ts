@@ -4,8 +4,10 @@ import { AdminModule } from './features/admin/admin.module';
 import { AuthModule } from './features/auth/auth.module';
 import { BusinessesModule } from './features/businesses/businesses.module';
 import { DiscoveryModule } from './features/discovery/discovery.module';
+import { EventsModule } from './features/events/events.module';
 import { FollowsModule } from './features/follows/follows.module';
 import { InventoryModule } from './features/inventory/inventory.module';
+import { LiveLiwaModule } from './features/live-liwa/live-liwa.module';
 import { MediaModule } from './features/media/media.module';
 import { InvitationsModule } from './features/memberships/invitations.module';
 import { MembershipsModule } from './features/memberships/memberships.module';
@@ -49,6 +51,9 @@ import { UsersModule } from './features/users/users.module';
     // Discovery and routes (BE-009, BE-023)
     DiscoveryModule,
     RoutesModule,
+    // P1 — Live Liwa posts/feed and Return to Liwa events (BE-024, BE-028)
+    EventsModule,
+    LiveLiwaModule,
   ],
 })
 export class AppModule {}
