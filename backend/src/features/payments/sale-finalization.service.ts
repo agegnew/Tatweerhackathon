@@ -150,6 +150,7 @@ export class SaleFinalizationService {
       taxLabel: snap.taxPolicy?.label ?? TAX_POLICY.label,
       appliedOffers: snap.pricing?.appliedOffers ?? [],
       handover: input.handover ?? null,
+      fulfillment: snap.fulfillment ?? null,
     });
     await this.outbox.publish({
       type: 'payment.succeeded',

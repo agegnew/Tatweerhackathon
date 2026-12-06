@@ -27,6 +27,16 @@ export interface AppliedOfferSnapshot {
   discountMinor: number;
 }
 
+/**
+ * Remote fulfillment chosen for an ONLINE order (BE-025), frozen at the order intent and handed to the order at
+ * finalization. Address/contact are `CryptoService.encrypt` ciphertext (base64) — never plaintext in snapshots.
+ */
+export interface RemoteFulfillmentSnapshot {
+  mode: 'PICKUP' | 'MERCHANT_DELIVERY';
+  addressCiphertext: string | null;
+  contactCiphertext: string | null;
+}
+
 export interface SaleLineSnapshot {
   schemaVersion: 1;
   variantId: string;

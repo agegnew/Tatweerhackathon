@@ -21,7 +21,7 @@ import {
   toFulfillmentView,
   toOrderLineDto,
 } from './orders.types';
-import { Assurance, MoneySummary, PaymentMethod, SaleLineSnapshot } from './sale-snapshot';
+import { Assurance, MoneySummary, PaymentMethod, RemoteFulfillmentSnapshot, SaleLineSnapshot } from './sale-snapshot';
 
 /** Everything the finalization transaction knows about a paid sale; orders never reads the checkout tables. */
 export interface PaidSaleInput {
@@ -49,6 +49,8 @@ export interface PaidSaleInput {
   appliedOffers: unknown[];
   /** In-person handover confirmed in the same command (manual sale): the order is created COMPLETED. */
   handover: { actorUserId: string; evidence: Record<string, unknown> } | null;
+  /** ONLINE orders (BE-025): remote pickup/delivery chosen at the intent; absent = in-person HANDOVER. */
+  fulfillment?: RemoteFulfillmentSnapshot | null;
 }
 
 export interface CreatedOrder {
@@ -216,10 +218,19 @@ export class OrdersService {
         [order.id, input.handover.actorUserId, `order:${order.id}:COMPLETED`, JSON.stringify({ handover: true, ...input.handover.evidence })],
       );
     }
+    const remote = !completed && input.channel === 'ONLINE' ? (input.fulfillment ?? null) : null;
+    const blob = (b64: string | null | undefined) => (b64 ? Buffer.from(b64, 'base64') : null);
     await this.db.exec(
-      `INSERT INTO fulfillments(order_id, mode, status, delivered_at, evidence)
-       VALUES ($1,'HANDOVER',$2, CASE WHEN $2 = 'DELIVERED' THEN now() END, $3)`,
-      [order.id, completed ? 'DELIVERED' : 'PENDING', JSON.stringify(completed ? { handoverConfirmedBy: input.handover!.actorUserId } : {})],
+      `INSERT INTO fulfillments(order_id, mode, status, delivered_at, evidence, address_encrypted, contact_encrypted)
+       VALUES ($1,$2,$3, CASE WHEN $3 = 'DELIVERED' THEN now() END, $4, $5, $6)`,
+      [
+        order.id,
+        remote?.mode ?? 'HANDOVER',
+        completed ? 'DELIVERED' : 'PENDING',
+        JSON.stringify(completed ? { handoverConfirmedBy: input.handover!.actorUserId } : {}),
+        blob(remote?.addressCiphertext),
+        blob(remote?.contactCiphertext),
+      ],
     );
 
     const base = {
@@ -414,7 +425,10 @@ export class OrdersService {
         assurance: o.assurance,
         stampStatus: stamps.get(o.id) ?? 'PENDING_SYNC',
         version: o.version,
-        fulfillment: toFulfillmentView(fulfillments.find((f) => f.order_id === o.id)),
+        fulfillment: (() => {
+          const f = fulfillments.find((x) => x.order_id === o.id);
+          return toFulfillmentView(f, this.remoteContact(f, o.status, viewer));
+        })(),
       };
       if (o.order_group_id) dto.orderGroupId = o.order_group_id;
       if (o.completed_at) dto.completedAt = new Date(o.completed_at).toISOString();
@@ -556,6 +570,25 @@ export class OrdersService {
   }
 
   // ------------------------------------------------------------------------------------------ internals
+
+  /**
+   * Decrypted delivery address/contact of a remote (online) order for an already-authorized viewer: the buyer
+   * (claimed owner or bound guest) always; the merchant handling the order only while it is still being fulfilled
+   * (data minimization — 14-SECURITY, BR-040: a delivery phone is not marketing permission).
+   */
+  private remoteContact(f: Row | undefined, status: OrderStatus, viewer: Viewer): { deliveryAddress?: string; contactPhone?: string } | undefined {
+    if (!f || (!f.address_encrypted && !f.contact_encrypted)) return undefined;
+    if (viewer.kind === 'MERCHANT' && (status === 'COMPLETED' || status === 'CANCELLED')) return undefined;
+    const open = (blob: Buffer | null) => {
+      if (!blob) return undefined;
+      try {
+        return this.crypto.decrypt(blob);
+      } catch {
+        return undefined;
+      }
+    };
+    return { deliveryAddress: open(f.address_encrypted), contactPhone: open(f.contact_encrypted) };
+  }
 
   private async loadVisible(actor: Actor, orderId: string): Promise<{ row: Row; viewer: Viewer }> {
     if (!isUuid(orderId)) throw Errors.notFound('Order not found');

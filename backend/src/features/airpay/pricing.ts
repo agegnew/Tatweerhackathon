@@ -28,6 +28,18 @@ export interface PricingContext {
   lines: PricingLine[];
 }
 
+/** Reservation of promotion capacity for an opening checkout (runs inside the open transaction, after stock holds). */
+export interface PricingReservation {
+  checkoutId: string;
+  businessId: string;
+  channel: 'IN_STORE' | 'ONLINE';
+  /** Known payer (online intents); null when a merchant opens an in-store sale before any claim. */
+  payer: { userId: string | null; guestSessionId: string | null } | null;
+  appliedOffers: AppliedOfferSnapshot[];
+  /** Capacity is held no longer than the stock reservation. */
+  expiresAt: Date;
+}
+
 export interface PricingAdjustments {
   /** At most one economic promotion per line (BR-015); the engine rejects discounts above the line subtotal. */
   lineDiscounts: Array<{ index: number; discountMinor: number; offer: AppliedOfferSnapshot }>;
@@ -45,6 +57,18 @@ export abstract class CheckoutPricingRules {
   abstract readonly name: string;
   abstract readonly version: number;
   abstract evaluate(ctx: PricingContext): Promise<PricingAdjustments>;
+
+  /**
+   * Atomically reserves promotion capacity (caps) for the offers frozen into an opening checkout. Called inside the
+   * open transaction after stock is held; throwing rejects the open. Default: nothing to reserve.
+   */
+  async reserve(_reservation: PricingReservation): Promise<void> {}
+
+  /**
+   * Re-checks payer-bound promotion limits when a payer binds to an OPEN checkout (claim), inside the claim
+   * transaction; throwing rejects the claim. Default: nothing to check.
+   */
+  async bindPayer(_binding: { checkoutId: string; payer: { userId: string | null; guestSessionId: string | null } }): Promise<void> {}
 }
 
 /** Default rules: list prices, no promotions. Requests naming an offer or reward are rejected honestly. */
@@ -96,6 +120,8 @@ export class QuoteEngine {
     offerId?: string;
     rewardGrantId?: string;
     payer?: { userId: string | null; guestSessionId: string | null };
+    /** Server-computed delivery charge of the chosen fulfillment (online orders); never a client value. */
+    deliveryMinor?: number;
   }): Promise<Quote> {
     const seen = new Set<string>();
     for (const l of input.lines) {
@@ -140,7 +166,7 @@ export class QuoteEngine {
       }
       discounts.set(d.index, d);
     }
-    const delivery = adjustments.deliveryMinor ?? 0;
+    const delivery = (adjustments.deliveryMinor ?? 0) + (input.deliveryMinor ?? 0);
     const fee = adjustments.feeMinor ?? 0;
     if (![delivery, fee].every((x) => Number.isSafeInteger(x) && x >= 0 && x <= MAX_MINOR)) {
       throw new Error(`Pricing rules ${this.rules.name} returned an invalid delivery/fee`);

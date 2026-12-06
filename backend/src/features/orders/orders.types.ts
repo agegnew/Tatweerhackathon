@@ -15,6 +15,9 @@ export interface FulfillmentViewDto {
   publicInstructions: string;
   carrierReference?: string;
   deliveredAt?: string;
+  /** Online delivery destination: the buyer, and the merchant handling the order while it is still open. */
+  deliveryAddress?: string;
+  contactPhone?: string;
 }
 
 /** OpenAPI Order. */
@@ -81,11 +84,14 @@ const INSTRUCTIONS: Record<FulfillmentMode, string> = {
   HUB_DELIVERY: 'This order is delivered through the community hub.',
 };
 
-export function toFulfillmentView(f: Row | undefined): FulfillmentViewDto {
+export function toFulfillmentView(f: Row | undefined, contact?: { deliveryAddress?: string; contactPhone?: string }): FulfillmentViewDto {
   const mode: FulfillmentMode = (f?.mode as FulfillmentMode) ?? 'HANDOVER';
   const view: FulfillmentViewDto = { mode, status: (f?.status as FulfillmentStatus) ?? 'PENDING', publicInstructions: INSTRUCTIONS[mode] };
   if (f?.carrier_reference) view.carrierReference = String(f.carrier_reference).slice(0, 200);
   if (f?.delivered_at) view.deliveredAt = new Date(f.delivered_at).toISOString();
+  // Remote orders only, already-authorized viewers only (see OrdersService.hydrate).
+  if (contact?.deliveryAddress) view.deliveryAddress = contact.deliveryAddress.slice(0, 2000);
+  if (contact?.contactPhone) view.contactPhone = contact.contactPhone.slice(0, 30);
   return view;
 }
 

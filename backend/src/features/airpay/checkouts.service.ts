@@ -1,4 +1,5 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { AuditService } from '../../core/audit/audit.service';
 import { AppConfig } from '../../core/config/app-config';
 import { Db, Row } from '../../core/database/db';
@@ -14,7 +15,7 @@ import { InventoryService } from '../inventory/inventory.service';
 import { AccessService, BusinessAccess, isUuid } from '../memberships/access.service';
 import { BusinessPermission } from '../memberships/permissions';
 import { OrdersService } from '../orders/orders.service';
-import { PaymentMethod, SaleLineSnapshot } from '../orders/sale-snapshot';
+import { MoneySummary, PaymentMethod, RemoteFulfillmentSnapshot, SaleLineSnapshot } from '../orders/sale-snapshot';
 import {
   baseCheckoutDto,
   CheckoutDto,
@@ -25,7 +26,7 @@ import {
   OpenedCheckoutDto,
   snapshotOf,
 } from './checkout.types';
-import { Quote, QuoteEngine, QuoteLineInput } from './pricing';
+import { CheckoutPricingRules, Quote, QuoteEngine, QuoteLineInput } from './pricing';
 
 export const CHECKOUT_EXPIRY_JOB = 'airpay.expire-checkouts';
 export const CHECKOUT_LINK_PURPOSE = 'checkout-link';
@@ -35,6 +36,20 @@ export interface CheckoutInput {
   lines: QuoteLineInput[];
   offerId?: string;
   rewardGrantId?: string;
+}
+
+/** Online order intent (BE-025): a payer-bound ONLINE checkout opened directly from the customer's cart. */
+export interface OnlineCheckoutInput {
+  businessId: string;
+  branchId: string;
+  lines: QuoteLineInput[];
+  offerId?: string;
+  rewardGrantId?: string;
+  /** Server-computed delivery charge of the chosen fulfillment. */
+  deliveryMinor: number;
+  fulfillment: RemoteFulfillmentSnapshot;
+  /** A quote the customer already reviewed; any difference with the fresh quote requires re-acceptance. */
+  acceptedQuoteId?: string;
 }
 
 type View = 'FULL' | 'PREVIEW';
@@ -70,6 +85,7 @@ export class CheckoutsService implements OnModuleInit {
     private readonly jobs: JobRegistry,
     private readonly limiter: RateLimiter,
     private readonly provider: PaymentProvider,
+    private readonly rules: CheckoutPricingRules,
   ) {}
 
   onModuleInit(): void {
@@ -79,6 +95,14 @@ export class CheckoutsService implements OnModuleInit {
   /** Methods a payer can actually use: merchant-confirmed cash/terminal plus the configured provider's methods. */
   allowedMethods(): PaymentMethod[] {
     return ['CASH', 'EXTERNAL_CARD', ...this.provider.supportedMethods];
+  }
+
+  /**
+   * Methods allowed for one checkout. Remote (ONLINE) orders are paid only through the verified provider path:
+   * there is no merchant at a counter to confirm cash/terminal receipt (06-AIRPAY §4, UF-010).
+   */
+  allowedMethodsFor(c: Row): PaymentMethod[] {
+    return c.source === 'ONLINE' ? [...this.provider.supportedMethods] : this.allowedMethods();
   }
 
   // =========================================================================================== merchant commands
@@ -180,6 +204,15 @@ export class CheckoutsService implements OnModuleInit {
         expiresAt: holdExpiresAt,
         lines: lines.map((l) => ({ checkoutLineId: l.id, branchId: c.branch_id, variantId: l.variant_id, quantity: l.quantity })),
       });
+      // Promotion caps are reserved atomically with the stock hold (BR-016); the payer is unknown until a claim.
+      await this.rules.reserve({
+        checkoutId: c.id,
+        businessId: access.businessId,
+        channel: 'IN_STORE',
+        payer: null,
+        appliedOffers: quote.pricing.appliedOffers,
+        expiresAt: holdExpiresAt,
+      });
       for (let i = 0; i < lines.length; i++) {
         await this.db.exec(`UPDATE checkout_lines SET snapshot = $2, updated_at = now() WHERE id = $1`, [lines[i].id, JSON.stringify(quote.lines[i])]);
       }
@@ -248,6 +281,97 @@ export class CheckoutsService implements OnModuleInit {
     return { checkout: await this.toDto(result.c, actor), checkoutUrl: result.link.url, qrExpiresAt: result.link.expiresAt.toISOString() };
   }
 
+  // =========================================================================================== online order intents
+
+  /**
+   * Online order intent (BE-025, prepareOnlineOrder): opens a payer-bound ONLINE checkout straight from the
+   * customer's single-merchant cart — no merchant draft and no QR link. The same server quote engine prices it
+   * (channel ONLINE, payer-aware offers) plus the server-computed delivery charge; a zero merchandise/payable total is
+   * rejected (ZERO_TOTAL_USE_REDEMPTION, nothing reserved). Stock is held through the normal reservation path, offer
+   * capacity is reserved atomically and the terms are frozen (checkout snapshot + a `quotes` row owned by the payer).
+   * When `acceptedQuoteId` names an earlier quote of the same payer and business, any difference in lines or money is
+   * 409 QUOTE_CHANGED (explicit re-acceptance). Paying still requires the checkout version (acceptedVersion), and
+   * only provider methods are allowed. Runs inside the caller's (idempotency) transaction.
+   */
+  async openOnline(actor: Actor, input: OnlineCheckoutInput): Promise<{ checkout: CheckoutDto; quoteId: string }> {
+    if (!this.db.inTransaction()) throw new Error('openOnline must run inside a transaction');
+    const payer = { userId: actor.user?.id ?? null, guestSessionId: actor.user ? null : (actor.guestSession?.id ?? null) };
+    if (!payer.userId && !payer.guestSessionId) throw Errors.sessionRequired();
+    const methods = this.allowedMethodsFor({ source: 'ONLINE' });
+    if (!methods.length) throw Errors.unprocessable('PAYMENT_UNAVAILABLE', 'Online payment is not available for this merchant; buy in store instead');
+    const biz = isUuid(input.businessId) ? await this.db.maybeOne(`SELECT id, region_id, status FROM businesses WHERE id = $1`, [input.businessId]) : null;
+    if (!biz) throw Errors.notFound('Business not found');
+    if (biz.status !== 'VERIFIED') throw Errors.unprocessable('BUSINESS_NOT_OPERATIONAL', 'This merchant cannot take orders right now');
+    const branch = await this.requireSellableBranch(biz.id, input.branchId);
+    const quote = await this.quotes.quote({
+      businessId: biz.id,
+      branchId: branch.id,
+      channel: 'ONLINE',
+      lines: input.lines,
+      offerId: input.offerId,
+      rewardGrantId: input.rewardGrantId,
+      payer,
+      deliveryMinor: input.deliveryMinor,
+    });
+    if (quote.money.subtotalMinor - quote.money.discountMinor <= 0 || quote.money.totalMinor <= 0) {
+      throw Errors.unprocessable('ZERO_TOTAL_USE_REDEMPTION', 'A zero-value order cannot use checkout payment; free products and experiences use reward redemption');
+    }
+    if (input.acceptedQuoteId) await this.assertSameQuote(input.acceptedQuoteId, biz.id, payer, quote);
+
+    const checkoutId = randomUUID();
+    const holdExpiresAt = new Date(Date.now() + this.config.env.INVENTORY_HOLD_SECONDS * 1000);
+    const quoteRow = await this.db.one<{ id: string }>(
+      `INSERT INTO quotes(region_id, business_id, user_id, guest_session_id, subtotal_minor, discount_minor, delivery_minor, fee_minor,
+                          tax_included_minor, total_minor, snapshot, expires_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+      [
+        biz.region_id,
+        biz.id,
+        payer.userId,
+        payer.guestSessionId,
+        quote.money.subtotalMinor,
+        quote.money.discountMinor,
+        quote.money.deliveryMinor,
+        quote.money.feeMinor,
+        quote.money.taxIncludedMinor,
+        quote.money.totalMinor,
+        JSON.stringify({ lines: quote.lines, pricing: quote.pricing, taxPolicy: quote.taxPolicy, checkoutId, channel: 'ONLINE', fulfillmentMode: input.fulfillment.mode }),
+        holdExpiresAt,
+      ],
+    );
+    const snapshot: CheckoutSnapshot = {
+      ...this.draftSnapshot(await this.businessIdentity(biz.id), branch, quote, { offerId: input.offerId, rewardGrantId: input.rewardGrantId }),
+      allowedMethods: methods,
+      openedVersion: 1,
+      holdExpiresAt: holdExpiresAt.toISOString(),
+      quoteId: quoteRow.id,
+      fulfillment: input.fulfillment,
+    };
+    const opened = await this.db.one(
+      `INSERT INTO checkouts(id, region_id, business_id, branch_id, quote_id, source, payer_user_id, payer_guest_session_id, status,
+                             total_minor, snapshot, reservation_expires_at, opened_at)
+       VALUES ($1,$2,$3,$4,$5,'ONLINE',$6,$7,'OPEN',$8,$9,$10, now()) RETURNING *`,
+      [checkoutId, biz.region_id, biz.id, branch.id, quoteRow.id, payer.userId, payer.guestSessionId, quote.money.totalMinor, JSON.stringify(snapshot), holdExpiresAt],
+    );
+    await this.insertLines(checkoutId, biz.id, branch.id, quote.lines);
+    const lines = await this.linesOf(checkoutId);
+    await this.inventory.holdForCheckout({
+      businessId: biz.id,
+      checkoutId,
+      expiresAt: holdExpiresAt,
+      lines: lines.map((l) => ({ checkoutLineId: l.id, branchId: branch.id, variantId: l.variant_id, quantity: l.quantity })),
+    });
+    await this.rules.reserve({ checkoutId, businessId: biz.id, channel: 'ONLINE', payer, appliedOffers: quote.pricing.appliedOffers, expiresAt: holdExpiresAt });
+    await this.outbox.publish({
+      type: 'checkout.opened',
+      aggregateType: 'checkout',
+      aggregateId: checkoutId,
+      aggregateVersion: opened.version,
+      payload: { checkoutId, businessId: biz.id, branchId: branch.id },
+    });
+    return { checkout: await this.toDto(opened, actor), quoteId: quoteRow.id };
+  }
+
   // =========================================================================================== payer side
 
   /** resolveCheckoutLink: non-financial preview; the bound payer may reload even after the link expired. */
@@ -302,6 +426,8 @@ export class CheckoutsService implements OnModuleInit {
           WHERE id = $1 RETURNING *`,
         [c.id, actor.user?.id ?? null, actor.user ? null : actor.guestSession!.id],
       );
+      // Payer-bound promotion limits (per-customer caps) are enforced once the payer is known.
+      await this.rules.bindPayer({ checkoutId: c.id, payer: { userId: bound.payer_user_id ?? null, guestSessionId: bound.payer_guest_session_id ?? null } });
       await this.db.exec(`UPDATE checkout_links SET claimed_by_session_id = $2, claimed_at = now(), updated_at = now() WHERE id = $1`, [
         link.id,
         actor.userSession?.id ?? actor.guestSession!.id,
@@ -542,6 +668,40 @@ export class CheckoutsService implements OnModuleInit {
       offerId: input.offerId,
       rewardGrantId: input.rewardGrantId,
     });
+  }
+
+  /**
+   * A quote the payer accepted earlier (same business, same user/guest session) must match the fresh quote exactly:
+   * any changed price, discount, delivery/fee, tax or line is 409 QUOTE_CHANGED with both figures (BR-005, UF-010).
+   */
+  private async assertSameQuote(quoteId: string, businessId: string, payer: { userId: string | null; guestSessionId: string | null }, fresh: Quote): Promise<void> {
+    const q = isUuid(quoteId)
+      ? await this.db.maybeOne(
+          `SELECT * FROM quotes WHERE id = $1 AND business_id = $2 AND (user_id = $3::uuid OR guest_session_id = $4::uuid)`,
+          [quoteId, businessId, payer.userId, payer.guestSessionId],
+        )
+      : null;
+    if (!q) throw Errors.notFound('Quote not found');
+    const accepted: MoneySummary = {
+      currency: 'AED',
+      subtotalMinor: q.subtotal_minor,
+      discountMinor: q.discount_minor,
+      deliveryMinor: q.delivery_minor,
+      feeMinor: q.fee_minor,
+      taxIncludedMinor: q.tax_included_minor,
+      totalMinor: q.total_minor,
+    };
+    const money = (Object.keys(accepted) as Array<keyof MoneySummary>).filter((k) => accepted[k] !== fresh.money[k]);
+    const key = (l: Pick<SaleLineSnapshot, 'variantId' | 'quantity' | 'unitPriceMinor' | 'discountMinor'>) =>
+      `${l.variantId}:${l.quantity}:${l.unitPriceMinor}:${l.discountMinor}`;
+    const prior = ((q.snapshot?.lines ?? []) as SaleLineSnapshot[]).map(key).sort();
+    const now = fresh.lines.map(key).sort();
+    const linesChanged = prior.length !== now.length || prior.some((k, i) => k !== now[i]);
+    if (money.length || linesChanged) {
+      throw Errors.conflict('QUOTE_CHANGED', 'The price, discount or delivery charge changed since you reviewed it; review the new total and confirm again', [
+        { field: 'acceptedQuoteId', changed: [...money, ...(linesChanged ? ['lines'] : [])], accepted, current: fresh.money },
+      ]);
+    }
   }
 
   /** Branch must be ACTIVE and inside its validity window (temporary stalls, BR-010). */
