@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Db, Row } from '../../core/database/db';
 import { DomainError, Errors } from '../../core/http/errors';
 import { decodeCursor, DEFAULT_PAGE_SIZE, encodeCursor, MAX_PAGE_SIZE } from '../../core/http/pagination';
 import { OutboxService } from '../../core/messaging/outbox.service';
+import { CHALLENGE_PROGRESS_READER, ChallengeProgressEntry, ChallengeProgressReader } from './challenge-progress.port';
 import { Assurance, purchaseRuleOf, PurchaseRuleSnapshot, ruleFromSnapshot } from './program-policy';
 import { evaluatePurchase, IneligibleReason, loadOrderFacts, netEligibleMerchandiseMinor } from './purchase-qualification';
 
@@ -28,8 +29,8 @@ export interface PassportDto {
   stamps: StampDto[];
   activeStampCount: number;
   historicalStampCount: number;
-  /** Stays empty until versioned challenges (BE-017) exist: no fabricated progress. */
-  challengeProgress: Array<{ challengeId: string; count: number; target: number; completed: true }>;
+  /** Versioned challenge progress (BE-017) supplied by the challenges feature; empty when none (never fabricated). */
+  challengeProgress: ChallengeProgressEntry[];
   nextCursor: string | null;
 }
 
@@ -156,6 +157,7 @@ export class PassportService {
   constructor(
     private readonly db: Db,
     private readonly outbox: OutboxService,
+    @Optional() @Inject(CHALLENGE_PROGRESS_READER) private readonly challengeProgress?: ChallengeProgressReader | null,
   ) {}
 
   // ---------------------------------------------------------------- programs
@@ -250,7 +252,7 @@ export class PassportService {
       stamps: items,
       activeStampCount: counts.active,
       historicalStampCount: counts.total,
-      challengeProgress: [],
+      challengeProgress: this.challengeProgress ? await this.challengeProgress.progressFor(userId, programId) : [],
       nextCursor,
     };
   }
