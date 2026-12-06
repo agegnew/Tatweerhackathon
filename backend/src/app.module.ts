@@ -24,6 +24,7 @@ import { RegionsModule } from './features/regions/regions.module';
 import { ReviewsModule } from './features/reviews/reviews.module';
 import { RewardsModule } from './features/rewards/rewards.module';
 import { RoutesModule } from './features/routes/routes.module';
+import { SupportModule } from './features/support/support.module';
 import { UsersModule } from './features/users/users.module';
 import { VisitsModule } from './features/visits/visits.module';
 
@@ -45,6 +46,7 @@ import { VisitsModule } from './features/visits/visits.module';
     BusinessesModule,
     InvitationsModule,
     ModerationModule,
+    SupportModule,
     // P1 — follows, communication consent and notifications (BE-026, BE-027)
     FollowsModule,
     NotificationsModule,
