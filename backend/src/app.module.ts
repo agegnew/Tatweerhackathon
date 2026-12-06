@@ -4,6 +4,7 @@ import { AdminModule } from './features/admin/admin.module';
 import { AirpayModule } from './features/airpay/airpay.module';
 import { AuthModule } from './features/auth/auth.module';
 import { BusinessesModule } from './features/businesses/businesses.module';
+import { CampaignsModule } from './features/campaigns/campaigns.module';
 import { ChallengesModule } from './features/challenges/challenges.module';
 import { ContentAssistModule } from './features/content-assist/content-assist.module';
 import { DemoWalletModule } from './features/demo-wallet/demo-wallet.module';
@@ -82,6 +83,8 @@ import { VisitsModule } from './features/visits/visits.module';
     // P1 — merchant offers / pricing eligibility and after-visit single-merchant online ordering (BE-022, BE-025)
     OffersModule,
     OnlineOrdersModule,
+    // P2 — community campaign proposals and merchant consent (BE-029)
+    CampaignsModule,
     // P2 — AirPay demo wallet adapter (BE-033)
     DemoWalletModule,
     // P2 optional — merchant listing and translation drafts (BE-040)

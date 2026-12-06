@@ -108,6 +108,16 @@ export const TRANSACTIONAL_TEMPLATES: Record<string, TransactionalTemplate> = {
       actionPath: '/rewards',
     }),
   },
+  'campaign.participation.invited': {
+    subjectField: 'participationId',
+    render: (c) => ({
+      title: c.ar ? 'دعوة إلى حملة مجتمعية' : 'Community campaign invitation',
+      body: c.ar
+        ? `تمت دعوة ${merchant(c)} إلى حملة مجتمعية. راجع الشروط بدقة؛ لا يوجد أي التزام قبل قبول عضو مخوّل.`
+        : `${merchant(c)} was invited to a community campaign. Review the exact terms; nothing is committed until an authorized member accepts.`,
+      actionPath: idPath('/merchant/campaign-participations', c.payload.participationId),
+    }),
+  },
 };
 
 export const TRANSACTIONAL_EVENT_TYPES = Object.keys(TRANSACTIONAL_TEMPLATES);
