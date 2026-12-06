@@ -3,6 +3,7 @@ import { CoreModule } from './core/core.module';
 import { AdminModule } from './features/admin/admin.module';
 import { AuthModule } from './features/auth/auth.module';
 import { BusinessesModule } from './features/businesses/businesses.module';
+import { ChallengesModule } from './features/challenges/challenges.module';
 import { DiscoveryModule } from './features/discovery/discovery.module';
 import { EventsModule } from './features/events/events.module';
 import { FollowsModule } from './features/follows/follows.module';
@@ -17,8 +18,10 @@ import { PassportModule } from './features/passport/passport.module';
 import { ProductsModule } from './features/products/products.module';
 import { RegionsModule } from './features/regions/regions.module';
 import { ReviewsModule } from './features/reviews/reviews.module';
+import { RewardsModule } from './features/rewards/rewards.module';
 import { RoutesModule } from './features/routes/routes.module';
 import { UsersModule } from './features/users/users.module';
+import { VisitsModule } from './features/visits/visits.module';
 
 /**
  * Modular monolith root. Each feature module owns its tables and exposes application services;
@@ -48,6 +51,10 @@ import { UsersModule } from './features/users/users.module';
     // M3 — loyalty passport and reviews
     PassportModule,
     ReviewsModule,
+    // P1 — versioned challenges, funded rewards, visit/experience verification (BE-017, BE-018, BE-021)
+    ChallengesModule,
+    RewardsModule,
+    VisitsModule,
     // Discovery and routes (BE-009, BE-023)
     DiscoveryModule,
     RoutesModule,
