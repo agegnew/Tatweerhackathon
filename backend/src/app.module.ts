@@ -5,6 +5,7 @@ import { AirpayModule } from './features/airpay/airpay.module';
 import { AuthModule } from './features/auth/auth.module';
 import { BusinessesModule } from './features/businesses/businesses.module';
 import { ChallengesModule } from './features/challenges/challenges.module';
+import { ContentAssistModule } from './features/content-assist/content-assist.module';
 import { DiscoveryModule } from './features/discovery/discovery.module';
 import { EventsModule } from './features/events/events.module';
 import { FollowsModule } from './features/follows/follows.module';
@@ -80,6 +81,8 @@ import { VisitsModule } from './features/visits/visits.module';
     // P1 — merchant offers / pricing eligibility and after-visit single-merchant online ordering (BE-022, BE-025)
     OffersModule,
     OnlineOrdersModule,
+    // P2 optional — merchant listing and translation drafts (BE-040)
+    ContentAssistModule,
   ],
 })
 export class AppModule {}

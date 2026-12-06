@@ -69,6 +69,14 @@ export const EnvSchema = z.object({
   RETENTION_IDEMPOTENCY_DAYS: z.coerce.number().int().min(1).max(365).default(7),
   /** Delivery address/contact of finished remote orders is destroyed this many days after the order ended. */
   RETENTION_DELIVERY_CONTACT_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  /**
+   * BE-040 optional listing/translation drafts. `disabled` until the provider's usage cost and terms are approved
+   * for live activation. `anthropic` reads ANTHROPIC_API_KEY (or an `ant auth login` profile) from the environment.
+   */
+  AI_DRAFT_PROVIDER: z.enum(['disabled', 'anthropic']).default('disabled'),
+  AI_DRAFT_MODEL: z.string().min(1).max(100).default('claude-opus-5-5'),
+  /** Upper bound per provider call; the request holds one DB connection meanwhile (idempotency transaction). */
+  AI_DRAFT_TIMEOUT_SECONDS: z.coerce.number().int().min(5).max(30).default(30),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
