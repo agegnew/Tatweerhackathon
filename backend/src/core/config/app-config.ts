@@ -66,6 +66,14 @@ export function parseEnv(source: NodeJS.ProcessEnv): Env {
       if (DEV_DEFAULT_MARKERS.some((m) => env[key].includes(m))) problems.push(`${key} uses a development value`);
     }
   }
+  if (!productionLike && (env.APP_ENV === 'staging' || env.APP_ENV === 'demo')) {
+    // Shared, reachable deployments: development secrets would let anyone forge simulator webhooks or tokens.
+    if (!env.COOKIE_SECURE) problems.push(`${env.APP_ENV} requires COOKIE_SECURE=true`);
+    for (const key of ['TOKEN_PEPPER', 'PAYMENT_SIMULATOR_WEBHOOK_SECRET'] as const) {
+      if (DEV_DEFAULT_MARKERS.some((m) => env[key].includes(m))) problems.push(`${key} uses a development value in ${env.APP_ENV}`);
+    }
+    if (env.APP_ENV === 'staging' && env.OTP_PROVIDER === 'dev-inbox') problems.push('staging refuses the dev-inbox OTP adapter');
+  }
   if (env.PAYMENT_LIVE_MODE) {
     // D-003: live payment/wallet provider is OPEN-LIVE. No live adapter exists in this codebase.
     problems.push('PAYMENT_LIVE_MODE=true is not supported until decision D-003 selects a live provider');

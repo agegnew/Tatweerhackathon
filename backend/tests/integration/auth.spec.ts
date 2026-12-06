@@ -130,4 +130,19 @@ describe('BE-003 OTP authentication and sessions', () => {
     expect(JSON.stringify(me.body)).not.toContain(c.cookies.get('liwa_session')!);
     expect(me.headers['cache-control']).toBe('no-store');
   });
+
+  it('binds CSRF to the authorizing session: a planted guest cookie cannot mint a token for a user request', async () => {
+    const attacker = await t.client().asGuest();
+    const victim = t.client();
+    await victim.login(uniquePhone());
+    const ownToken = victim.csrfToken;
+    victim.cookies.set('liwa_guest', attacker.cookies.get('liwa_guest')!);
+    victim.csrfToken = attacker.csrfToken;
+    const forged = await victim.patch('/v1/me', { displayName: 'Forged' });
+    expect(forged.status).toBe(403);
+    expect(forged.body.error.code).toBe('CSRF_INVALID');
+    victim.csrfToken = ownToken;
+    const ok = await victim.patch('/v1/me', { displayName: 'Own token' });
+    expect(ok.status).toBe(200);
+  });
 });

@@ -70,7 +70,9 @@ export class SecurityGuard implements CanActivate {
 
   private checkCsrf(header: string | undefined, actor: Actor): void {
     if (!header || header.length > 256) throw Errors.csrf();
-    const candidates = [actor.userSession?.rawToken, actor.guestSession?.rawToken].filter((t): t is string => !!t);
-    if (!candidates.some((t) => this.crypto.safeEqual(this.crypto.csrfTokenFor(t), header))) throw Errors.csrf();
+    // Bound to the session that authorizes the request: a valid user session wins over any guest cookie, so a
+    // planted guest cookie can never mint a token accepted for the victim's user-authenticated request.
+    const authority = actor.userSession?.rawToken ?? actor.guestSession?.rawToken;
+    if (!authority || !this.crypto.safeEqual(this.crypto.csrfTokenFor(authority), header)) throw Errors.csrf();
   }
 }
