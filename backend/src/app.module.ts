@@ -20,6 +20,7 @@ import { PassportModule } from './features/passport/passport.module';
 import { PaymentsModule } from './features/payments/payments.module';
 import { ProductsModule } from './features/products/products.module';
 import { RealtimeModule } from './features/realtime/realtime.module';
+import { RefundsModule } from './features/refunds/refunds.module';
 import { RegionsModule } from './features/regions/regions.module';
 import { ReviewsModule } from './features/reviews/reviews.module';
 import { RewardsModule } from './features/rewards/rewards.module';
@@ -57,6 +58,8 @@ import { VisitsModule } from './features/visits/visits.module';
     OrdersModule,
     PaymentsModule,
     RealtimeModule,
+    // M2 — cancellations, refunds and compensation (BE-020)
+    RefundsModule,
     // M3 — loyalty passport and reviews
     PassportModule,
     ReviewsModule,

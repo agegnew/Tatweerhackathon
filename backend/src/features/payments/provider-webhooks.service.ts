@@ -6,6 +6,7 @@ import { PaymentProvider, VerifiedProviderEvent, WebhookVerificationError } from
 import { CryptoService } from '../../core/security/crypto.service';
 import { RateLimiter } from '../../core/security/rate-limiter.service';
 import { isUuid } from '../memberships/access.service';
+import { ProviderRefundEvents } from './provider-refund-events';
 import { ReconciliationService } from './reconciliation.service';
 import { SaleFinalizationService } from './sale-finalization.service';
 
@@ -23,6 +24,8 @@ export interface WebhookAck {
  * success is applied once through the finalization commit, failure after success is ignored, success after failure
  * or expiry is recorded and routed to reconciliation. Unknown or mismatching events are quarantined and acknowledged
  * (so the provider stops retrying) without changing money state. Raw payloads and signatures are never logged.
+ * Verified refund events (`event.refund`) pass the same signature/dedupe gate and are handed to the refunds feature
+ * through ProviderRefundEvents (BE-020).
  */
 @Injectable()
 export class ProviderWebhooksService {
@@ -36,6 +39,7 @@ export class ProviderWebhooksService {
     private readonly reconciliation: ReconciliationService,
     private readonly audit: AuditService,
     private readonly limiter: RateLimiter,
+    private readonly refundEvents: ProviderRefundEvents,
   ) {}
 
   async ingest(providerName: string, rawBody: Buffer | undefined, headers: Record<string, string | string[] | undefined>, ip?: string): Promise<WebhookAck> {
@@ -92,6 +96,9 @@ export class ProviderWebhooksService {
       if (existing.payload_hash !== payloadHash) return this.finish(existing.id, 'QUARANTINED', ack); // same id, other bytes
       eventRowId = existing.id;
     }
+
+    // Refund lifecycle events (BE-020) are applied by the refunds feature inside this transaction.
+    if (event.refund) return this.finish(eventRowId, await this.refundEvents.dispatch(event), ack);
 
     // Find the local attempt: by provider reference, else by the echoed attempt id (event raced the reference save).
     let a = await this.db.maybeOne(`SELECT * FROM payment_attempts WHERE provider = $1 AND provider_reference = $2`, [
