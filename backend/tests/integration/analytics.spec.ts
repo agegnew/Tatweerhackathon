@@ -1,7 +1,7 @@
 import { WARNINGS } from '../../src/features/analytics/metric-definitions';
-import { businessMember, merchantReportPath, recentWindow, regionalReportPath, regionMember } from '../support/factories/analytics';
+import { businessMember, daysAgo, merchantReportPath, metric, recentWindow, regionalReportPath, regionMember, setCompletedAt } from '../support/factories/analytics';
 import { createRegion, createUser } from '../support/factories/identity';
-import { createSaleWorld } from '../support/factories/orders-fixtures';
+import { createOrder, createSaleWorld, refundOrder } from '../support/factories/orders-fixtures';
 import { createTestApp, TestApp } from '../support/harness';
 
 const REPORT_KEYS = ['currency', 'from', 'metrics', 'to', 'warnings'];
@@ -15,6 +15,12 @@ describe('BE-034 internal business and community reporting', () => {
   afterAll(() => t.close());
 
   const customer = async () => (await createUser(t.db, { displayName: 'Visitor (synthetic)' })).id;
+  const one = (unitPriceMinor: number, quantity = 1) => [{ unitPriceMinor, quantity }];
+  const reportOf = async (ownerId: string, businessId: string, from: Date, to: Date) => {
+    const res = await (await t.client().actAs(ownerId)).get(merchantReportPath(businessId, from, to));
+    expect(res.status).toBe(200);
+    return res.body.data;
+  };
 
   describe('access and contract shape', () => {
     it('gives the owner an empty report in the contract shape', async () => {
@@ -73,6 +79,70 @@ describe('BE-034 internal business and community reporting', () => {
         expect(res.status).toBe(400);
         expect(res.body.error.code).toBe('VALIDATION_ERROR');
       }
+    });
+  });
+
+  describe('sales reconcile to the raw orders and refunds', () => {
+    it('splits by channel and evidence, nets refunds and ignores what is out of scope', async () => {
+      const w = await createSaleWorld(t);
+      const [c1, c2] = [await customer(), await customer()];
+      const o1 = await createOrder(t, w, { customerUserId: c1, lines: one(4500, 2), publish: false }); // 9000 cash
+      const o2 = await createOrder(t, w, { customerUserId: c1, lines: one(4500), publish: false }); // 4500 cash
+      await createOrder(t, w, { guest: true, lines: one(4500), publish: false }); // 4500 cash, guest
+      await createOrder(t, w, { customerUserId: c2, channel: 'ONLINE', assurance: 'PROVIDER_VERIFIED', lines: one(4500), deliveryMinor: 1000, publish: false }); // 5500
+      await createOrder(t, w, { customerUserId: c2, assurance: 'SIMULATED', lines: one(4500), publish: false }); // 4500 simulated
+      // out of scope: unfinished, completed before the window, another business of the same region
+      await createOrder(t, w, { customerUserId: c1, status: 'CONFIRMED', lines: one(9900), publish: false });
+      const old = await createOrder(t, w, { customerUserId: c1, lines: one(9900), publish: false });
+      await setCompletedAt(t, old.orderId, daysAgo(10));
+      const neighbour = await createSaleWorld(t, { regionId: w.regionId });
+      await createOrder(t, neighbour, { customerUserId: c1, lines: one(9900), publish: false });
+      // one unit of o1 refunded; a refund on o2 still pending (no money returned yet)
+      await refundOrder(t, o1.orderId, { lines: [{ orderLineId: o1.lineIds[0], amountMinor: 4500, quantity: 1 }], publish: false });
+      await refundOrder(t, o2.orderId, { lines: [{ orderLineId: o2.lineIds[0], amountMinor: 4500, quantity: 1 }], status: 'PENDING', publish: false });
+
+      const { from, to } = recentWindow();
+      const r = await reportOf(w.owner.id, w.businessId, from, to);
+
+      const cash = (name: string) => metric(r, name, 'IN_STORE', 'MERCHANT_CONFIRMED');
+      expect(cash('completed_orders').value).toBe(3); // o1, o2, guest
+      expect(cash('gross_sales_minor').value).toBe(18000); // 9000 + 4500 + 4500
+      expect(cash('refunded_minor').value).toBe(4500);
+      expect(cash('net_sales_minor').value).toBe(13500);
+      expect(cash('average_order_value_minor')).toMatchObject({ value: 6000, denominator: 3 });
+      expect(cash('fully_refunded_orders')).toMatchObject({ value: 0, denominator: 3 });
+
+      const online = (name: string) => metric(r, name, 'ONLINE', 'PROVIDER_VERIFIED');
+      expect(online('completed_orders').value).toBe(1);
+      expect(online('gross_sales_minor').value).toBe(5500);
+      expect(online('net_sales_minor').value).toBe(5500);
+
+      expect(metric(r, 'gross_sales_minor', 'IN_STORE', 'SIMULATED').value).toBe(4500);
+      expect(r.warnings).toContain(WARNINGS.simulated);
+
+      // reconciliation: the gross rows add up to the raw completed orders of this business in the window
+      const raw = await t.db.one<{ total: number }>(
+        `SELECT COALESCE(sum(total_minor), 0)::bigint AS total FROM orders
+          WHERE business_id = $1 AND status = 'COMPLETED' AND completed_at >= $2 AND completed_at < $3`,
+        [w.businessId, from, to],
+      );
+      const reported = r.metrics.filter((m: { name: string }) => m.name === 'gross_sales_minor').reduce((s: number, m: { value: number }) => s + m.value, 0);
+      expect(reported).toBe(raw.total);
+      expect(raw.total).toBe(18000 + 5500 + 4500);
+    });
+
+    it('counts an order as fully refunded only when its whole total came back', async () => {
+      const w = await createSaleWorld(t);
+      const c = await customer();
+      const full = await createOrder(t, w, { customerUserId: c, lines: one(4500), publish: false });
+      await createOrder(t, w, { customerUserId: c, lines: one(3000), publish: false });
+      await refundOrder(t, full.orderId, { lines: [{ orderLineId: full.lineIds[0], amountMinor: 4500, quantity: 1 }], publish: false });
+      const { from, to } = recentWindow();
+      const r = await reportOf(w.owner.id, w.businessId, from, to);
+      const cash = (name: string) => metric(r, name, 'IN_STORE', 'MERCHANT_CONFIRMED');
+      expect(cash('fully_refunded_orders')).toMatchObject({ value: 1, denominator: 2 });
+      expect(cash('gross_sales_minor').value).toBe(7500);
+      expect(cash('net_sales_minor').value).toBe(3000);
     });
   });
 });
