@@ -31,6 +31,7 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
 - New specs: `privacy.spec.ts` (10 tests: export, staged deletion, blockers, audit append-only, retention sweep) and `observability.spec.ts` (9 tests: readiness, metrics auth, log leakage, effects pause, reconciliation).
 - **With BE-029, BE-033, region grants and BE-040 (`9475d88`):** full suite in band, **484/484 tests, 46 suites**, 518 s.
 - **With BE-031 (`eb63b99`, integrated P2 tip):** full suite in band, ****506/506 tests, 47 suites**, 443 s**.
+- **BE-032 (branch `be/BE-032-settlements`, on `513c097`):** `settlements.spec.ts` **19/19** and the unit spec `settlement-math.spec.ts` **19/19**. Regression in band: `liwa-box.spec.ts` 22/22, `refunds.spec.ts` 16/16, `campaigns.spec.ts` 24/24, `refund-allocation.spec.ts` 4/4. `pnpm typecheck` and `pnpm lint` are clean. The full suite was not run on this branch.
 - P2 specs: `campaigns.spec.ts` (24), `liwa-box.spec.ts` (22), `demo-wallet.spec.ts` (14), `platform-region-grants.spec.ts` (8), `content-assist.spec.ts` (6) and the unit spec `anthropic-text-provider.spec.ts` (5). The specs touched by the shared changes were re-run one by one and pass: payments, checkout, online orders, orders/receipts, refunds, passport, inventory, privacy, observability, memberships, access, admin moderation.
 
 **Deployment rehearsal (BE-037, 6 Dec 2026, local Docker)**
@@ -96,7 +97,8 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
 | BE-031 | Box checkout and merchant child orders | IN_REVIEW | `prepareBoxOrder` consumes a BE-030 quote and reserves capacity, campaign allocations, stock and funding in one transaction; release on expiry/cancel/failure exactly once. Payment creates one order group and one child order per merchant (channel BOX); one stamp per completed child. Hub operators advance fulfillment; merchants see only their child. Delivery simulated (D-005). |
 | BE-033 | AirPay demo wallet | IN_REVIEW | Double-entry ledger (immutable transfers, locked accounts, no negative balance); demo credits; `DEMO_WALLET` in-store payment through the normal finalization; refunds as reversals. 404 outside local/test/demo. |
 | BE-040 | Optional AI listing/translation drafts | IN_REVIEW | `createAiDraft` behind a provider port, **disabled by default** (503). Opt-in Claude adapter. Drafts are returned only, never applied; prompt uses approved product fields only. |
-| BE-030, BE-032, BE-034 | P2 (**Simeion**) | TODO | Box economics, settlement statements, reports. Reassigned on 6 Dec 2026; see `17-TEAM-RESPONSIBILITIES.md`. |
+| BE-032 | Settlement statements and payout simulation | IN_REVIEW | One simulated statement per Liwa Box merchant child, built from `box.order_group.paid` and database facts: payable = accepted per-item payouts (checked against campaign products, the merchant's acceptance and the frozen order lines), platform fee 0 (D-006), box funding and sponsor contributions frozen in the terms snapshot. Refunds append one payout reversal per refund line (returned units reverse the per-unit payout, money-only compensations the same share of the line payout, the completing refund the exact remainder: T-040, no drift). Holds: open refund, dispute, cancelled child, funding shortfall (missing sponsor contribution), reconciliation mismatch. `simulateSettlementRelease` records a labelled simulated release only (demo environments). No transfer route exists; allocations are frozen and adjustments append-only in the database. |
+| BE-030, BE-034 | P2 (**Simeion**) | TODO | Box economics, reports. Reassigned on 6 Dec 2026; see `17-TEAM-RESPONSIBILITIES.md`. |
 
 "IN_REVIEW" means implemented with automated acceptance evidence but not yet exercised through Nati's frontend. Per `20-BACKEND-TASKS.md`, DONE requires the integrated journey (INT-00x).
 
@@ -154,6 +156,14 @@ Fix the anchors before generating clients.
 - BE-030 writes box quotes as `quotes` rows whose `snapshot` parses with `BoxQuoteSnapshotSchema` (`schema: 'liwa.box.quote/1'`). Use `boxSelectionHash` and `allocateBoxMerchandise` from `features/liwa-box/box-quote.contract.ts` so both sides agree.
 - BE-032 builds settlement statements from the `box.order_group.paid` event (child orders with payout snapshots). BE-031 does not write `settlement_allocations`.
 
+**Settlements (BE-032).**
+- Only Liwa Box child orders have settlements. Ordinary sales are paid straight to the merchant, so there is nothing to settle.
+- `GET /v1/businesses/{id}/settlements` needs `finance.read` (owner by default; managers by grant). `GET /v1/admin/regions/{id}/settlements` and the release need `region.campaigns.finance`, which is **not** a COMMUNITY_ADMIN default: it must be granted. Both lists are newest first, `limit` 1–100 (default 20), `no-store`.
+- `amountMinor` is the agreed payout of the child (sum of per-item payouts) and never changes. `adjustmentMinor` is the sum of the appended changes (refund reversals, always negative). Net payable = `amountMinor + adjustmentMinor`.
+- Status: `PENDING` (child not completed yet), `ELIGIBLE` (completed, nothing on hold), `HELD` (open refund, dispute, cancelled child, missing sponsor contribution or a reconciliation mismatch), `SIMULATED_PAID` (simulated release recorded), `REVERSED` (nothing payable any more; after a release this means the simulated payout was fully reversed). A refund after a release keeps `SIMULATED_PAID` and shows as a negative `adjustmentMinor` (simulated recovery). Statuses are computed live, so an open refund shows `HELD` at once.
+- Every settlement carries `isSimulated: true`. Label every amount and status as simulated; no money is held, released or transferred.
+- `simulateSettlementRelease` (`Idempotency-Key`, CSRF, no body) returns 201 with the Settlement. Errors: 409 `SETTLEMENT_HELD` (`details: [{code}]`, codes `REFUND_OPEN`, `DISPUTED`, `ORDER_CANCELLED`, `FUNDING_SHORTFALL`, `RECONCILIATION_MISMATCH`), 409 `SETTLEMENT_NOT_ELIGIBLE` (`details: [{status, code: FULFILLMENT_NOT_COMPLETED | NOTHING_PAYABLE}]`), 409 `SETTLEMENT_ALREADY_RELEASED`, 403 `CONFLICT_OF_INTEREST` (the admin belongs to that business), 403 `FEATURE_DISABLED` (production/staging or demo features off).
+
 **Demo wallet (BE-033).** `GET /v1/me/demo-wallet`, `POST /v1/me/demo-wallet/credits` (`amountMinor` 1–100000, balance cap 5,000 AED). Pay with `method: DEMO_WALLET` on `createPaymentAttempt` (signed-in bound payer, in-store checkouts). Wallet orders start CONFIRMED like other in-store payments. Extra codes: 422 `INSUFFICIENT_DEMO_BALANCE` (with balance and required amount), 422 `DEMO_CREDIT_LIMIT`.
 
 **Platform grants.** Users without platform authority get 404; a platform operator missing the permission gets 403. Extra codes: 403 `SELF_GRANT_FORBIDDEN`, 422 `OPERATOR_NOT_VERIFIED`, 409 `SLUG_UNAVAILABLE`.
@@ -191,6 +201,7 @@ Fix the anchors before generating clients.
 **P2**
 - No API cancels a campaign, and there is no per-customer box limit (neither is in the contract).
 - Box payment by demo wallet is not offered: there is no campaign collection account (D-006). Group-level delivery and fees cannot be refunded (no contract endpoint). A merchant's box lines from several branches use the first line's branch for the child order. A FAILED box leaves its children CONFIRMED as exceptions for the merchant or support to resolve.
+- Settlements (BE-032): a money-only compensation (refund line without quantity) reverses the same share of the line payout as the share of the buyer allocation refunded. This is the recorded baseline (`liwa.settlement.refund-policy/1`), not a clause the merchant accepted; the campaign terms have no compensation clause yet. There is no API to resolve a `FUNDING_SHORTFALL` or `RECONCILIATION_MISMATCH` hold, to see the released amount or the recovery due after a release (the contract `Settlement` has no such fields), or to settle group-level delivery/fees. There is no dispute flow, so `DISPUTED` comes only from the order's financial status. The stored `status` column is the last recorded value; the API computes the live one.
 - Until BE-030 lands, campaigns cannot be published and box quotes cannot be created through the API; the tests simulate both.
 - The demo wallet is in-store only; guests see `DEMO_WALLET` listed but get 422 `METHOD_UNAVAILABLE`. The demo seed has no wallet funds.
 - AI drafts: provider cost and terms need approval before `AI_DRAFT_PROVIDER=anthropic` is used outside development. The idempotency transaction holds one DB connection during the provider call (timeout ≤ 30 s, rate limits 20/user/h and 60/business/h).
@@ -221,7 +232,8 @@ Fix the anchors before generating clients.
 | 0420–0439 | campaigns (Agegnew) | `0420_campaigns` (acceptance evidence, sealed/published version immutability triggers, published-terms guard on campaign products) |
 | 0440–0459 | demo wallet, region grants (Agegnew) | `0440_demo_wallet` (immutable transfers, refund-is-reversal check, grant provenance columns) |
 | 0460–0479 | Liwa Box (Agegnew) | `0460_liwa_box` (fulfillment modes, order group money columns, `box_reservations`, `box_reservation_funding`) |
-| 0500–0599 | Simeion (BE-030/032/034) | none yet |
+| 0500–0599 | Simeion (BE-030/032/034) | `0520_settlements` (BE-032, see the next row) |
+| 0520–0539 | settlements (Simeion, BE-032) | `0520_settlements` (statement scope columns, one-time simulated release fact, list indexes, frozen allocations and append-only adjustments by trigger, `liwa_app` revokes) |
 
 Agegnew's next free numbers are 0480–0499, then 0600–0699.
 
