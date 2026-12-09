@@ -1,7 +1,19 @@
 import { WARNINGS } from '../../src/features/analytics/metric-definitions';
-import { businessMember, daysAgo, merchantReportPath, metric, recentWindow, regionalReportPath, regionMember, setCompletedAt } from '../support/factories/analytics';
+import { TestClient } from '../support/client';
+import {
+  businessMember,
+  confirmedRedemption,
+  daysAgo,
+  merchantReportPath,
+  metric,
+  recentWindow,
+  regionalReportPath,
+  regionMember,
+  setCompletedAt,
+} from '../support/factories/analytics';
+import { accept, createCampaign, createCampaignWorld, invite, participationId } from '../support/factories/campaigns';
 import { createRegion, createUser } from '../support/factories/identity';
-import { createOrder, createSaleWorld, refundOrder } from '../support/factories/orders-fixtures';
+import { createOrder, createPassportProgram, createSaleWorld, refundOrder } from '../support/factories/orders-fixtures';
 import { createTestApp, TestApp } from '../support/harness';
 
 const REPORT_KEYS = ['currency', 'from', 'metrics', 'to', 'warnings'];
@@ -182,6 +194,46 @@ describe('BE-034 internal business and community reporting', () => {
         metric(await reportOf(w.owner.id, w.businessId, from, to), 'selling_days', 'ALL', 'RECORDED').value;
       expect(await days(dubai)).toBe(1);
       expect(await days(utc)).toBe(2);
+    });
+  });
+
+  describe('passport, rewards and campaigns', () => {
+    it('counts active and reversed stamps', async () => {
+      const w = await createSaleWorld(t);
+      await createPassportProgram(t.db, { regionId: w.regionId });
+      await createOrder(t, w, { customerUserId: await customer(), lines: one(4500) });
+      const returned = await createOrder(t, w, { customerUserId: await customer(), lines: one(4500) });
+      await t.drainOutbox(); // order.completed -> one stamp per order
+      await refundOrder(t, returned.orderId, { lines: [{ orderLineId: returned.lineIds[0], amountMinor: 4500, quantity: 1 }] });
+      await t.drainOutbox(); // refund.succeeded (full) -> stamp reversed
+      const { from, to } = recentWindow();
+      const r = await reportOf(w.owner.id, w.businessId, from, to);
+      expect(metric(r, 'stamps_awarded', 'IN_STORE', 'MERCHANT_CONFIRMED').value).toBe(1);
+      expect(metric(r, 'stamps_reversed', 'IN_STORE', 'MERCHANT_CONFIRMED').value).toBe(1);
+    });
+
+    it('counts confirmed reward redemptions inside the window only', async () => {
+      const w = await createSaleWorld(t);
+      const c = await customer();
+      await confirmedRedemption(t, { businessId: w.businessId, userId: c });
+      await confirmedRedemption(t, { businessId: w.businessId, userId: c, confirmedAt: daysAgo(10) });
+      const { from, to } = recentWindow();
+      const r = await reportOf(w.owner.id, w.businessId, from, to);
+      expect(metric(r, 'rewards_redeemed', 'ALL', 'ALL').value).toBe(1);
+    });
+
+    it('counts accepted campaign terms for the merchant and for the region', async () => {
+      const cw = await createCampaignWorld(t, { merchants: 2 });
+      const campaign = await createCampaign(cw);
+      await invite(cw, campaign.id);
+      const [m1, m2] = cw.merchants;
+      expect((await accept(m1, await participationId(t, campaign.id, m1.businessId))).status).toBe(201);
+      const { from, to } = recentWindow();
+      const acceptances = async (client: TestClient, path: string) =>
+        metric((await client.get(path)).body.data, 'campaign_acceptances', 'ALL', 'ALL').value;
+      expect(await acceptances(m1.client, merchantReportPath(m1.businessId, from, to))).toBe(1);
+      expect(await acceptances(m2.client, merchantReportPath(m2.businessId, from, to))).toBe(0);
+      expect(await acceptances(cw.admin, regionalReportPath(cw.regionId, from, to))).toBe(1);
     });
   });
 });
