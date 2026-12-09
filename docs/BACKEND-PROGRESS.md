@@ -1,6 +1,6 @@
 # Backend progress — M0 to M3, operations and P2 (Agegnew)
 
-**Snapshot:** 7 December 2026, Asia/Dubai. All 37 of Agegnew's backend tasks are implemented and merged on `main`: M0–M3, BE-036/037 (privacy, operations) and the P2 tasks BE-029, BE-031, BE-033 and BE-040. Simeion's BE-030, BE-032 and BE-034 are not started. Implementation mode: **simulator** for payments, the dev inbox for OTP, and local storage for media. No live provider is connected (D-003).
+**Snapshot:** 9 December 2026, Asia/Dubai. All 37 of Agegnew's backend tasks are implemented and merged on `main`: M0–M3, BE-036/037 (privacy, operations) and the P2 tasks BE-029, BE-031, BE-033 and BE-040. Simeion's P2 tasks BE-030, BE-032 and BE-034 are implemented and merged on `main` (PRs #1 to #3, 9 Dec 2026). Implementation mode: **simulator** for payments, the dev inbox for OTP, and local storage for media. No live provider is connected (D-003).
 
 This file tracks the backend as built. The v1.0 documentation package (`docs/Liwa-Documentation-v1.0/`) is left unchanged so its `SHA256SUMS.txt` still verifies. Copy the statuses below into `22-PROGRESS.md` when the team updates the package.
 
@@ -31,6 +31,7 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
 - New specs: `privacy.spec.ts` (10 tests: export, staged deletion, blockers, audit append-only, retention sweep) and `observability.spec.ts` (9 tests: readiness, metrics auth, log leakage, effects pause, reconciliation).
 - **With BE-029, BE-033, region grants and BE-040 (`9475d88`):** full suite in band, **484/484 tests, 46 suites**, 518 s.
 - **With BE-031 (`eb63b99`, integrated P2 tip):** full suite in band, ****506/506 tests, 47 suites**, 443 s**.
+- **With BE-030, BE-032 and BE-034 (`16be5fe` on `6d41ef2`, integrated P2 tip):** full suite, **600/600 tests, 54 suites**, 69 s (`--maxWorkers=2`, macOS, PostGIS 17 under amd64 emulation). `pnpm typecheck` and `pnpm lint` clean; `smoke:demo` OK against the built API after `db:migrate` and `demo:reset`.
 - **BE-032 (branch `be/BE-032-settlements`, on `513c097`):** `settlements.spec.ts` **19/19** and the unit spec `settlement-math.spec.ts` **19/19**. Regression in band: `liwa-box.spec.ts` 22/22, `refunds.spec.ts` 16/16, `campaigns.spec.ts` 24/24, `refund-allocation.spec.ts` 4/4. `pnpm typecheck` and `pnpm lint` are clean. Full suite **544/544 tests, 49 suites** locally; `smoke:demo` OK after `db:migrate`.
 - P2 specs: `campaigns.spec.ts` (24), `liwa-box.spec.ts` (22), `demo-wallet.spec.ts` (14), `platform-region-grants.spec.ts` (8), `content-assist.spec.ts` (6) and the unit spec `anthropic-text-provider.spec.ts` (5). The specs touched by the shared changes were re-run one by one and pass: payments, checkout, online orders, orders/receipts, refunds, passport, inventory, privacy, observability, memberships, access, admin moderation.
 
@@ -51,10 +52,7 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
   - A success webhook that matches no known attempt is retried while it is recent, then quarantined.
   - A provider status check must report amount, currency and destination before a success is applied.
 
-**OpenAPI coverage:** 182 of 189 operations are implemented (route table checked against `openapi.yaml`). The 7 remaining belong to Simeion:
-- BE-030: `quoteBox`, `validateCampaignEconomics`
-- BE-032: `listMerchantSettlements`, `listRegionSettlements`, `simulateSettlementRelease`
-- BE-034: `getMerchantReports`, `getRegionalReports`
+**OpenAPI coverage:** 189 of 189 operations are implemented (route table of the running app checked against `openapi.yaml`, 9 Dec 2026). The last 7 were Simeion's: `quoteBox` and `validateCampaignEconomics` (BE-030), `listMerchantSettlements`, `listRegionSettlements` and `simulateSettlementRelease` (BE-032), `getMerchantReports` and `getRegionalReports` (BE-034).
 
 ## 3. Task status
 
@@ -98,7 +96,8 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
 | BE-033 | AirPay demo wallet | IN_REVIEW | Double-entry ledger (immutable transfers, locked accounts, no negative balance); demo credits; `DEMO_WALLET` in-store payment through the normal finalization; refunds as reversals. 404 outside local/test/demo. |
 | BE-040 | Optional AI listing/translation drafts | IN_REVIEW | `createAiDraft` behind a provider port, **disabled by default** (503). Opt-in Claude adapter. Drafts are returned only, never applied; prompt uses approved product fields only. |
 | BE-032 | Settlement statements and payout simulation | IN_REVIEW | One simulated statement per Liwa Box merchant child, built from `box.order_group.paid` and database facts: payable = accepted per-item payouts (checked against campaign products, the merchant's acceptance and the frozen order lines), platform fee 0 (D-006), box funding and sponsor contributions frozen in the terms snapshot. Refunds append one payout reversal per refund line (returned units reverse the per-unit payout, money-only compensations the same share of the line payout, the completing refund the exact remainder: T-040, no drift). Holds: open refund, dispute, cancelled child, funding shortfall (missing sponsor contribution), reconciliation mismatch. `simulateSettlementRelease` records a labelled simulated release only (demo environments). No transfer route exists; allocations are frozen and adjustments append-only in the database. |
-| BE-030, BE-034 | P2 (**Simeion**) | TODO | Box economics, reports. Reassigned on 6 Dec 2026; see `17-TEAM-RESPONSIBILITIES.md`. |
+| BE-030 | Box economics and selection constraints | IN_REVIEW | `quoteBox` checks one selection against the published rules, stock, allocation and remaining funding and stores the quote BE-031 reserves. `validateCampaignEconomics` proves the exact worst-case basket in every box up to the cap is funded and records it for publication. No migration. See §8. |
+| BE-034 | Internal business and community reporting | IN_REVIEW | `getMerchantReports` and `getRegionalReports`: bounded period (366 days), business or region scope, all metrics read from one snapshot and reconciled to raw orders and refunds. Regional output has no customer identifiers. No migration. See §7. |
 
 "IN_REVIEW" means implemented with automated acceptance evidence but not yet exercised through Nati's frontend. Per `20-BACKEND-TASKS.md`, DONE requires the integrated journey (INT-00x).
 
@@ -202,7 +201,6 @@ Fix the anchors before generating clients.
 - No API cancels a campaign, and there is no per-customer box limit (neither is in the contract).
 - Box payment by demo wallet is not offered: there is no campaign collection account (D-006). Group-level delivery and fees cannot be refunded (no contract endpoint). A merchant's box lines from several branches use the first line's branch for the child order. A FAILED box leaves its children CONFIRMED as exceptions for the merchant or support to resolve.
 - Settlements (BE-032): a money-only compensation (refund line without quantity) reverses the same share of the line payout as the share of the buyer allocation refunded. This is the recorded baseline (`liwa.settlement.refund-policy/1`), not a clause the merchant accepted; the campaign terms have no compensation clause yet. There is no API to resolve a `FUNDING_SHORTFALL` or `RECONCILIATION_MISMATCH` hold, to see the released amount or the recovery due after a release (the contract `Settlement` has no such fields), or to settle group-level delivery/fees. There is no dispute flow, so `DISPUTED` comes only from the order's financial status. The stored `status` column is the last recorded value; the API computes the live one.
-- Until BE-030 lands, campaigns cannot be published and box quotes cannot be created through the API; the tests simulate both.
 - The demo wallet is in-store only; guests see `DEMO_WALLET` listed but get 422 `METHOD_UNAVAILABLE`. The demo seed has no wallet funds.
 - AI drafts: provider cost and terms need approval before `AI_DRAFT_PROVIDER=anthropic` is used outside development. The idempotency transaction holds one DB connection during the provider call (timeout ≤ 30 s, rate limits 20/user/h and 60/business/h).
 
@@ -232,14 +230,14 @@ Fix the anchors before generating clients.
 | 0420–0439 | campaigns (Agegnew) | `0420_campaigns` (acceptance evidence, sealed/published version immutability triggers, published-terms guard on campaign products) |
 | 0440–0459 | demo wallet, region grants (Agegnew) | `0440_demo_wallet` (immutable transfers, refund-is-reversal check, grant provenance columns) |
 | 0460–0479 | Liwa Box (Agegnew) | `0460_liwa_box` (fulfillment modes, order group money columns, `box_reservations`, `box_reservation_funding`) |
-| 0500–0599 | Simeion (BE-030/032/034) | `0520_settlements` (BE-032, see the next row) |
+| 0500–0599 | Simeion (BE-030/032/034) | `0520_settlements` (BE-032, see the next row). BE-030 and BE-034 need no migration. |
 | 0520–0539 | settlements (Simeion, BE-032) | `0520_settlements` (statement scope columns, one-time simulated release fact, list indexes, frozen allocations and append-only adjustments by trigger, `liwa_app` revokes) |
 
 Agegnew's next free numbers are 0480–0499, then 0600–0699.
 
 ## 7. BE-034 internal business and community reporting
 
-**Status:** implemented on branch `be/BE-034-reports`, not merged yet. The §2 coverage count and the §3 status row above still describe `main`; update them when the branch merges.
+**Status:** IN_REVIEW, merged on `main` (PR #1, 9 Dec 2026).
 
 **Served operations** (contract schema `AnalyticsReport`, response `{ data: AnalyticsReport }`):
 - `GET /v1/businesses/{businessId}/reports` (`getMerchantReports`, `analytics.read`): the OWNER by default; a MANAGER only when `analytics.read` is granted. Non-members get 404, members without the permission get 403 `PERMISSION_DENIED`.
@@ -276,7 +274,7 @@ Agegnew's next free numbers are 0480–0499, then 0600–0699.
 - Unit: `report-window.spec.ts` (4) and `analytics-report.spec.ts` (5).
 - Integration: `analytics.spec.ts` (12): access and contract shape, sales reconciled to raw orders and refunds, distinct and returning customers, local-day grouping, stamps, rewards, campaign acceptances, regional scope and no identifiers in the body.
 - Analytics plus neighbour specs in band (orders-receipts, refunds, passport, rewards, campaigns): **96/96 tests, 8 suites**, about 19 s. `pnpm typecheck` and `pnpm lint` are clean.
-- Full suite in band and the live demo smoke: pending.
+- Full suite on the branch before merge: **527/527 tests, 50 suites** (`--maxWorkers=2`); `smoke:demo` OK. Integrated run with BE-030 and BE-032 in §2.
 
 **Open points.**
 - A CSV or file export is not built. The task card mentions "bounded authorized exports"; the two operations above are the bounded (366 days), authorized, aggregate output. A file export needs a contract change first.
@@ -285,7 +283,7 @@ Agegnew's next free numbers are 0480–0499, then 0600–0699.
 
 ## 8. BE-030 box economics and selection constraints (Simeion)
 
-**Status:** IN_REVIEW on branch `be/BE-030-box-economics` (not merged; the task table in §3 still shows TODO until merge). Module `backend/src/features/box-economics/`; it owns no table and needs no migration (0500–0599 unused).
+**Status:** IN_REVIEW, merged on `main` (PR #2, 9 Dec 2026). Module `backend/src/features/box-economics/`; it owns no table and needs no migration (0500–0599 unused).
 
 **Endpoints**
 - `POST /v1/campaigns/{campaignId}/quote` (quoteBox, customer or bound guest, 200 `BoxQuote`). Validates one selection against the version customers are served, prices it and stores one `quotes` row with the `liwa.box.quote/1` snapshot that `prepareBoxOrder` consumes (`liwa-box/box-quote.contract.ts`). A quote reserves nothing.
@@ -314,3 +312,4 @@ Agegnew's next free numbers are 0480–0499, then 0600–0699.
 - Unit `box-economics.spec.ts` (18): validator codes, 400 random small catalogues where every quantity vector is enumerated and the solver equals the best allowed basket, 250 random campaigns where every allowed basket is covered by a passing proof (and a failing proof names an uncovered one), T-038 with one expensive SKU, safe cap rounding.
 - Integration `box-economics.spec.ts` (17): real validate → publish, T-038 publication blocked until funded, stale proof after a payout change, authorization (404/403/401/400), quote shape and stored seam row, reproducibility, guest binding, rule/version/mode errors, paused and draft campaigns, stock and merchant withdrawal, sold out, funding withdrawal at quote and at reservation, delivery charge, quote → prepareBoxOrder → payment with exact allocations and payouts.
 - `campaigns.spec.ts` (24) and `liwa-box.spec.ts` (22) still pass; run in band: 4 suites, 81/81. `pnpm typecheck` and `pnpm lint` clean.
+- Full suite on the branch before merge: **541/541 tests, 49 suites** (`--maxWorkers=2`); `smoke:demo` OK. Integrated run with BE-032 and BE-034 in §2.
