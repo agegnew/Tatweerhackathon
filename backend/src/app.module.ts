@@ -36,6 +36,7 @@ import { UsersModule } from './features/users/users.module';
 import { VisitsModule } from './features/visits/visits.module';
 import { LiwaBoxModule } from './features/liwa-box/liwa-box.module';
 import { BoxEconomicsModule } from './features/box-economics/box-economics.module';
+import { SettlementsModule } from './features/settlements/settlements.module';
 
 /**
  * Modular monolith root. Each feature module owns its tables and exposes application services;
@@ -98,6 +99,8 @@ import { BoxEconomicsModule } from './features/box-economics/box-economics.modul
     AnalyticsModule,
     // P2 - box economics (BE-030)
     BoxEconomicsModule,
+    // P2 - settlement statements and payout simulation (BE-032)
+    SettlementsModule,
   ],
 })
 export class AppModule {}
