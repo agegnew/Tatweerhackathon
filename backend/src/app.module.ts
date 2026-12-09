@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { CoreModule } from './core/core.module';
 import { AdminModule } from './features/admin/admin.module';
 import { AirpayModule } from './features/airpay/airpay.module';
+import { AnalyticsModule } from './features/analytics/analytics.module';
 import { AuthModule } from './features/auth/auth.module';
 import { BusinessesModule } from './features/businesses/businesses.module';
 import { CampaignsModule } from './features/campaigns/campaigns.module';
@@ -92,6 +93,8 @@ import { LiwaBoxModule } from './features/liwa-box/liwa-box.module';
     ContentAssistModule,
     // P2 — Liwa Box checkout and merchant child orders (BE-031)
     LiwaBoxModule,
+    // P2 - internal business and community reporting (BE-034)
+    AnalyticsModule,
   ],
 })
 export class AppModule {}

@@ -224,3 +224,49 @@ Fix the anchors before generating clients.
 | 0500–0599 | Simeion (BE-030/032/034) | none yet |
 
 Agegnew's next free numbers are 0480–0499, then 0600–0699.
+
+## 7. BE-034 internal business and community reporting
+
+**Status:** implemented on branch `be/BE-034-reports`, not merged yet. The §2 coverage count and the §3 status row above still describe `main`; update them when the branch merges.
+
+**Served operations** (contract schema `AnalyticsReport`, response `{ data: AnalyticsReport }`):
+- `GET /v1/businesses/{businessId}/reports` (`getMerchantReports`, `analytics.read`): the OWNER by default; a MANAGER only when `analytics.read` is granted. Non-members get 404, members without the permission get 403 `PERMISSION_DENIED`.
+- `GET /v1/admin/regions/{regionId}/analytics` (`getRegionalReports`, `region.analytics.read`): COMMUNITY_ADMIN and ANALYST by default. Same 404/403 rule. It covers every business of the region and returns aggregates only: no customer, owner or business identifiers.
+- Query: `from` and `to` are ISO-8601 date-times with `Z` or an offset (`from` inclusive, `to` exclusive). `to` must be after `from` and the period may not exceed 366 days. Plain dates, missing bounds and unknown parameters get 400 `VALIDATION_ERROR`. Without a session: 401.
+- Module `src/features/analytics`: owns no tables, publishes no events, needs no migration. It only SELECTs orders, refunds, stamps, reward redemptions and campaign participations, scoped by business or region, in one REPEATABLE READ snapshot. Reports keep the default `Cache-Control: no-store`.
+
+**Metrics.** RECORDED = `MERCHANT_CONFIRMED` or `PROVIDER_VERIFIED`. Money is AED fils. Order channels are `IN_STORE`, `ONLINE` and `BOX`; stamp channels add `VISIT` and `EXPERIENCE`.
+
+| name | channel | assurance | denominator | meaning |
+|---|---|---|---|---|
+| `completed_orders` | order channel | order assurance | - | orders with status COMPLETED and `completed_at` in the period |
+| `gross_sales_minor` | same | same | - | sum of `total_minor` of those orders (merchandise, delivery, fees), before refunds |
+| `refunded_minor` | same | same | - | SUCCEEDED order refunds against those same orders, whenever confirmed; pending refunds excluded |
+| `net_sales_minor` | same | same | - | gross minus refunded |
+| `average_order_value_minor` | same | same | `completed_orders` | gross / orders, rounded to whole fils |
+| `fully_refunded_orders` | same | same | `completed_orders` | orders whose refunds reach the whole total |
+| `distinct_customers` | `ALL` | `RECORDED` or `SIMULATED` | - | signed-in customers with a completed order (unclaimed guest orders not counted) |
+| `returning_customers` | `ALL` | `RECORDED` or `SIMULATED` | `distinct_customers` | customers with 2+ completed orders at the same business |
+| `selling_days` | `ALL` | `RECORDED` or `SIMULATED` | - | distinct local days (region time zone) with a completed order |
+| `stamps_awarded` | stamp channel | stamp assurance | - | stamps awarded in the period and still ACTIVE |
+| `stamps_reversed` | stamp channel | stamp assurance | - | stamps reversed in the period |
+| `rewards_redeemed` | `ALL` | `ALL` | - | reward redemptions CONFIRMED in the period |
+| `campaign_acceptances` | `ALL` | `ALL` | - | campaign participations ACCEPTED in the period (not withdrawn) |
+
+**FE-039 notes.**
+- A missing (channel, assurance) row means zero. `rewards_redeemed` and `campaign_acceptances` are always present, so an empty period returns just those two rows plus the warning "No completed orders in this period."
+- Never add `SIMULATED` rows to other rows. Show them apart, labelled as simulated (payment simulator or demo wallet).
+- Show `definition` as the card tooltip. `denominator` is present only on ratio metrics (it may be 0).
+- `warnings` are display text: no completed orders, simulated activity present, and guest orders not linked to a signed-in customer.
+- Refunds are attached to the period in which the order completed. A past period's `refunded_minor` and `net_sales_minor` can therefore change when a late refund succeeds.
+
+**Evidence (9 Dec 2026, macOS, PostGIS 17 in Docker).**
+- Unit: `report-window.spec.ts` (4) and `analytics-report.spec.ts` (5).
+- Integration: `analytics.spec.ts` (12): access and contract shape, sales reconciled to raw orders and refunds, distinct and returning customers, local-day grouping, stamps, rewards, campaign acceptances, regional scope and no identifiers in the body.
+- Analytics plus neighbour specs in band (orders-receipts, refunds, passport, rewards, campaigns): **96/96 tests, 8 suites**, about 19 s. `pnpm typecheck` and `pnpm lint` are clean.
+- Full suite in band and the live demo smoke: pending.
+
+**Open points.**
+- A CSV or file export is not built. The task card mentions "bounded authorized exports"; the two operations above are the bounded (366 days), authorized, aggregate output. A file export needs a contract change first.
+- The contract caps `denominator` at 1,000,000, so a region with more completed orders in one period would exceed it.
+- Regional reports have no small-number suppression: a region with one shop or very few customers shows exact small counts.
