@@ -4,6 +4,7 @@ import { RateLimiter } from '../../src/core/security/rate-limiter.service';
 import { SettlementsService } from '../../src/features/settlements/settlements.service';
 import { addMember, addRegionMember, createRegion, createUser } from '../support/factories/identity';
 import { acceptedBoxQuote, BoxWorld, payBox, prepareBox, productsOf, QuoteItem } from '../support/factories/liwa-box';
+import { deliverRefundOutcome } from '../support/factories/refunds';
 import { eventsOf, newCustomer } from '../support/factories/sale';
 import {
   adjustmentsOf,
@@ -396,6 +397,31 @@ describe('BE-032 settlement statements and payout simulation', () => {
       expect(released.status).toBe(201);
       expect(released.body.data).toMatchObject({ amountMinor: 3000, adjustmentMinor: -1500, status: 'SIMULATED_PAID' });
       expect(Number((await allocationOf(t, child.id))!.released_minor)).toBe(1500);
+    });
+
+    it('a refund that succeeded but is not posted yet (outbox lag) is reversed before the release, never released', async () => {
+      const box = await paidSettledBox(t, odd, await newCustomer(t), twoUnitSelection(odd));
+      await completeBox(t, odd, box);
+      const child = box.childOf(odd.merchants[0].businessId);
+      const [line] = await childLines(t, child.id);
+      const sa = (await allocationOf(t, child.id))!;
+      const requested = await requestChildRefund(odd, 0, child.id, [{ orderLineId: line.id, quantity: 1, amountMinor: Math.floor(line.paid_minor / 2) }]);
+      expect(requested.status).toBe(202);
+      // The provider confirms the refund, but the refund.succeeded consumer has not run: no adjustment is posted yet.
+      expect((await deliverRefundOutcome(t, requested.body.data.id, 'SUCCEEDED')).status).toBe(200);
+      expect(await adjustmentsOf(t, child.id)).toHaveLength(0);
+
+      const released = await releaseSettlement(odd.admin, odd.regionId, sa.id);
+      expect(released.status).toBe(201);
+      expect(released.body.data).toMatchObject({ amountMinor: 3000, adjustmentMinor: -1500, status: 'SIMULATED_PAID' });
+      expect(Number((await allocationOf(t, child.id))!.released_minor)).toBe(1500);
+
+      // The late consumer finds the reversal already posted and adds nothing.
+      await t.drainOutbox();
+      const adjustments = await adjustmentsOf(t, child.id);
+      expect(adjustments).toHaveLength(1);
+      expect(adjustments[0]).toMatchObject({ refund_id: requested.body.data.id, delta_minor: -1500 });
+      expect(adjustments[0].reason).not.toMatch(/after the simulated release/);
     });
 
     it('partial refund after the release: the adjustment is appended, the release stays; a full refund reverses it', async () => {
