@@ -27,6 +27,8 @@ export class JobRegistry implements OnApplicationBootstrap, OnApplicationShutdow
   private readonly jobs = new Map<string, JobDefinition>();
   private readonly timers: NodeJS.Timeout[] = [];
   private readonly busy = new Set<string>();
+  /** Tail of this process's run queue (see runNow). */
+  private queue: Promise<unknown> = Promise.resolve();
   enabled = false;
 
   constructor(
@@ -62,12 +64,29 @@ export class JobRegistry implements OnApplicationBootstrap, OnApplicationShutdow
     }
   }
 
-  /** Runs a job once under its advisory lock. Returns false when another process holds the lock. */
+  /**
+   * Runs a job once under its advisory lock. Returns false when another process holds the lock.
+   *
+   * Runs in one process are serialized. A run holds its lock transaction (one pooled connection) while the job works
+   * on others, so concurrent runs (every timer of the worker fires together at boot) could take every connection for
+   * their locks and then wait forever for a second one, freezing the worker and its outbox dispatch.
+   */
   async runNow(name: string): Promise<boolean> {
     const job = this.jobs.get(name);
     if (!job) throw new Error(`Unknown job ${name}`);
     if (this.busy.has(name)) return false;
     this.busy.add(name);
+    const run = this.queue.then(() => this.runLocked(job));
+    this.queue = run.catch(() => undefined);
+    try {
+      return await run;
+    } finally {
+      this.busy.delete(name);
+    }
+  }
+
+  private async runLocked(job: JobDefinition): Promise<boolean> {
+    const name = job.name;
     try {
       return await this.db.transaction(
         async () => {
@@ -83,8 +102,6 @@ export class JobRegistry implements OnApplicationBootstrap, OnApplicationShutdow
       this.metrics.observeJob(name, false);
       this.logger.error(`job ${name} failed: ${(err as Error).message}`);
       throw err;
-    } finally {
-      this.busy.delete(name);
     }
   }
 
