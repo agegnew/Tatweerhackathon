@@ -19,12 +19,16 @@ export class AnalyticsQueries {
     // `where` is one of two fixed literals, never request input; the scope id itself is the bound parameter $1.
     const where = scope.kind === 'business' ? 'b.id = $1' : 'b.region_id = $1';
     const params = [scope.kind === 'business' ? scope.businessId : scope.regionId, window.from, window.to];
-    return {
-      sales: await this.sales(where, params),
-      customers: await this.customers(where, params),
-      stamps: await this.stamps(where, params),
-      activity: await this.activity(where, params),
-    };
+    // One snapshot for the four reads, so an order completed mid-report cannot make sales and customers disagree.
+    return this.db.transaction(
+      async () => ({
+        sales: await this.sales(where, params),
+        customers: await this.customers(where, params),
+        stamps: await this.stamps(where, params),
+        activity: await this.activity(where, params),
+      }),
+      { isolation: 'REPEATABLE READ' },
+    );
   }
 
   private sales(where: string, params: unknown[]): Promise<SalesRow[]> {
