@@ -145,4 +145,43 @@ describe('BE-034 internal business and community reporting', () => {
       expect(cash('net_sales_minor').value).toBe(3000);
     });
   });
+
+  describe('customers and local days', () => {
+    it('counts distinct and returning signed-in customers per evidence group', async () => {
+      const w = await createSaleWorld(t);
+      const [c1, c2, c3] = [await customer(), await customer(), await customer()];
+      await createOrder(t, w, { customerUserId: c1, lines: one(4500), publish: false });
+      await createOrder(t, w, { customerUserId: c1, channel: 'ONLINE', assurance: 'PROVIDER_VERIFIED', lines: one(4500), publish: false });
+      await createOrder(t, w, { customerUserId: c2, lines: one(4500), publish: false });
+      await createOrder(t, w, { guest: true, lines: one(4500), publish: false });
+      await createOrder(t, w, { customerUserId: c3, assurance: 'SIMULATED', lines: one(4500), publish: false });
+      await createOrder(t, w, { customerUserId: c3, assurance: 'SIMULATED', lines: one(4500), publish: false });
+      const { from, to } = recentWindow();
+      const r = await reportOf(w.owner.id, w.businessId, from, to);
+      // c1 paid cash once and by card online once: still one returning customer of this business
+      expect(metric(r, 'distinct_customers', 'ALL', 'RECORDED').value).toBe(2);
+      expect(metric(r, 'returning_customers', 'ALL', 'RECORDED')).toMatchObject({ value: 1, denominator: 2 });
+      expect(metric(r, 'distinct_customers', 'ALL', 'SIMULATED').value).toBe(1);
+      expect(metric(r, 'returning_customers', 'ALL', 'SIMULATED')).toMatchObject({ value: 1, denominator: 1 });
+      expect(r.warnings).toContain(WARNINGS.unclaimedGuests(1));
+    });
+
+    it('groups selling days by the region time zone, not UTC', async () => {
+      const dubai = await createSaleWorld(t); // test regions default to Asia/Dubai
+      const utc = await createSaleWorld(t, { regionId: (await createRegion(t.db, { timezone: 'UTC' })).id });
+      // 21:30Z on 1 Dec is 01:30 on 2 Dec in Dubai; 05:00Z on 2 Dec is 09:00 on 2 Dec in Dubai
+      for (const world of [dubai, utc]) {
+        const a = await createOrder(t, world, { customerUserId: await customer(), lines: one(4500), publish: false });
+        const b = await createOrder(t, world, { customerUserId: await customer(), lines: one(4500), publish: false });
+        await setCompletedAt(t, a.orderId, '2026-12-01T21:30:00Z');
+        await setCompletedAt(t, b.orderId, '2026-12-02T05:00:00Z');
+      }
+      const from = new Date('2026-12-01T00:00:00Z');
+      const to = new Date('2026-12-03T00:00:00Z');
+      const days = async (w: { owner: { id: string }; businessId: string }) =>
+        metric(await reportOf(w.owner.id, w.businessId, from, to), 'selling_days', 'ALL', 'RECORDED').value;
+      expect(await days(dubai)).toBe(1);
+      expect(await days(utc)).toBe(2);
+    });
+  });
 });
