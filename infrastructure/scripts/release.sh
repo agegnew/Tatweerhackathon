@@ -30,6 +30,13 @@ compose run --rm migrate
 
 log "starting api, worker, proxy"
 compose up -d --no-deps --force-recreate api worker
+# Customer web app (optional until the frontend ships): LIWA_CUSTOMER_IMAGE=liwa-customer:<git-sha>
+if [ -n "${LIWA_CUSTOMER_IMAGE:-}" ]; then
+  export LIWA_CUSTOMER_IMAGE
+  docker image inspect "$LIWA_CUSTOMER_IMAGE" > /dev/null 2>&1 || die "image $LIWA_CUSTOMER_IMAGE not found (build: docker build -f infrastructure/docker/customer.Dockerfile -t $LIWA_CUSTOMER_IMAGE .)"
+  log "starting customer app ($LIWA_CUSTOMER_IMAGE)"
+  compose up -d --no-deps --force-recreate customer
+fi
 compose up -d proxy
 
 i=0

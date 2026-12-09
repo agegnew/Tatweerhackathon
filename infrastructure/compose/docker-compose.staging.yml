@@ -72,6 +72,23 @@ services:
     healthcheck:
       disable: true
 
+  # Customer web app (FE-001). Built separately:
+  #   docker build -f infrastructure/docker/customer.Dockerfile -t liwa-customer:<git-sha> .
+  # release.sh starts it when LIWA_CUSTOMER_IMAGE is set; the proxy serves it at `/`.
+  customer:
+    image: ${LIWA_CUSTOMER_IMAGE:-liwa-customer:latest}
+    environment:
+      # Server-side target of the app's /api/v1 rewrite (never a NEXT_PUBLIC_ value).
+      LIWA_API_ORIGIN: http://api:4000
+    networks: [private]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+
   proxy:
     image: caddy:2.8.4-alpine
     env_file: staging.env
