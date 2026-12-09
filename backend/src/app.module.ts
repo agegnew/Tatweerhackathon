@@ -35,6 +35,7 @@ import { SupportModule } from './features/support/support.module';
 import { UsersModule } from './features/users/users.module';
 import { VisitsModule } from './features/visits/visits.module';
 import { LiwaBoxModule } from './features/liwa-box/liwa-box.module';
+import { BoxEconomicsModule } from './features/box-economics/box-economics.module';
 
 /**
  * Modular monolith root. Each feature module owns its tables and exposes application services;
@@ -95,6 +96,8 @@ import { LiwaBoxModule } from './features/liwa-box/liwa-box.module';
     LiwaBoxModule,
     // P2 - internal business and community reporting (BE-034)
     AnalyticsModule,
+    // P2 - box economics (BE-030)
+    BoxEconomicsModule,
   ],
 })
 export class AppModule {}

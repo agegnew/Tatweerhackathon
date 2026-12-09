@@ -270,3 +270,35 @@ Agegnew's next free numbers are 0480–0499, then 0600–0699.
 - A CSV or file export is not built. The task card mentions "bounded authorized exports"; the two operations above are the bounded (366 days), authorized, aggregate output. A file export needs a contract change first.
 - The contract caps `denominator` at 1,000,000, so a region with more completed orders in one period would exceed it.
 - Regional reports have no small-number suppression: a region with one shop or very few customers shows exact small counts.
+
+## 8. BE-030 box economics and selection constraints (Simeion)
+
+**Status:** IN_REVIEW on branch `be/BE-030-box-economics` (not merged; the task table in §3 still shows TODO until merge). Module `backend/src/features/box-economics/`; it owns no table and needs no migration (0500–0599 unused).
+
+**Endpoints**
+- `POST /v1/campaigns/{campaignId}/quote` (quoteBox, customer or bound guest, 200 `BoxQuote`). Validates one selection against the version customers are served, prices it and stores one `quotes` row with the `liwa.box.quote/1` snapshot that `prepareBoxOrder` consumes (`liwa-box/box-quote.contract.ts`). A quote reserves nothing.
+- `POST /v1/admin/regions/{regionId}/campaigns/{campaignId}/validate` (validateCampaignEconomics, `region.campaigns.manage`, 200 `EconomicsProof`, no body). Proves the latest version and records the result with `CampaignEconomicsService.recordEconomicsValidation`, so publication no longer needs a simulated validation.
+
+**Rules as built**
+- One definition of an allowed basket, shared by the quote and the proof: each eligible product once, quantity ≤ min(merchant per-box cap, `maximumPerSku`, allocation), per SKU (one variant offered from several branches) ≤ `maximumPerSku`, exactly `itemCount` units, distinct shops within the min/max.
+- Worst case is exact, not a heuristic: greedy by payout inside each business (nested caps), then a DP over (shops used, units) across businesses. Per-box cost = payouts + the cost policy's per-box bounds (packaging, delivery, provider fee, other, reserve). Revenue per box = configured `priceMinor` + the plan's `deliveryMinor`.
+- A proof is valid only if `maxBoxes × worst deficit ≤ committed funding` (every allowed basket in every box). `safeBoxCap` = floor(committed / deficit), capped at `maxBoxes`. `costUpperBoundMinor` recorded = worst payout + costs; `validated_at` only when valid; nothing is recorded when no bound exists (incomplete terms, another kind, no allowed box).
+- The quote checks, in order: 404 campaign, 404 foreign `acceptedQuoteId`, 422 `CAMPAIGN_UNAVAILABLE` (paused, ended, not started, after cutoff), 412 `VERSION_CONFLICT`, 422 `FULFILLMENT_UNAVAILABLE`, 422 `BOX_SELECTION_INVALID` (all broken rules at once), 409 `CAMPAIGN_SOLD_OUT`, 409 `STOCK_CHANGED`, 409 `FUNDING_EXHAUSTED`. The subsidy of the actual basket = max(0, payouts + costs − price − delivery), split over the commitments in id order by what is left.
+- Money is integer fils. Buyer allocation (`allocateBoxMerchandise`) and the contractual payout per unit are separate snapshot fields; lines are sorted by business then campaign product, so the same selection always gives the same quote. No fee, no separate tax (TAX_POLICY NOT_CONFIGURED). Quote TTL 15 minutes, never past the cutoff or end.
+
+**For the frontend (FE-036, FE-034)**
+- `BoxQuote.lines[].id` is the `campaignProductId`; send the lines back as `items` with `acceptedQuoteId` to `prepareBoxOrder`.
+- `BOX_SELECTION_INVALID` details: `{field: 'items', code}` with `ITEM_COUNT {selected, required}`, `MAX_PER_BOX {campaignProductId, maximum}`, `MAXIMUM_PER_SKU {variantId, selected, maximum}`, `DISTINCT_BUSINESSES {selected, minimum, maximum}`, `NOT_IN_CAMPAIGN`, `NOT_SELLABLE`. `STOCK_CHANGED` details carry `{campaignProductId, available}`. `FUNDING_EXHAUSTED` has no amounts (sponsor money is never shown); suggest other items.
+- With `acceptedQuoteId`, `issues` lists `TERMS_CHANGED`, `PRICE_CHANGED` or `SELECTION_CHANGED`; otherwise it is empty.
+- `EconomicsProof.valid` is a real boolean (the contract's `const: true` is the YAML-anchor defect in §4); a failing proof is 200 with `valid: false` and `issues` (`TERMS_INCOMPLETE`, `UNSUPPORTED_KIND`, `NO_ALLOWED_BOX`, `WORST_CASE_UNFUNDED` with the safe box cap). 409 `ECONOMICS_INPUTS_CHANGED` if the terms changed during validation.
+- `address` / `contactPhone` are optional on the quote and never stored by it.
+
+**Known gaps**
+- No per-customer box limit (not in the contract or `BoxRules`).
+- Box `quotes` rows are not in a privacy contributor yet (like in-store quotes); they hold the payer id and the selection, no address.
+- BE-029's publication gate compares the bound with `priceMinor` only, so a box covered by price + delivery charge still needs at least one funding record to publish.
+
+**Evidence**
+- Unit `box-economics.spec.ts` (18): validator codes, 400 random small catalogues where every quantity vector is enumerated and the solver equals the best allowed basket, 250 random campaigns where every allowed basket is covered by a passing proof (and a failing proof names an uncovered one), T-038 with one expensive SKU, safe cap rounding.
+- Integration `box-economics.spec.ts` (17): real validate → publish, T-038 publication blocked until funded, stale proof after a payout change, authorization (404/403/401/400), quote shape and stored seam row, reproducibility, guest binding, rule/version/mode errors, paused and draft campaigns, stock and merchant withdrawal, sold out, funding withdrawal at quote and at reservation, delivery charge, quote → prepareBoxOrder → payment with exact allocations and payouts.
+- `campaigns.spec.ts` (24) and `liwa-box.spec.ts` (22) still pass; run in band: 4 suites, 81/81. `pnpm typecheck` and `pnpm lint` clean.
