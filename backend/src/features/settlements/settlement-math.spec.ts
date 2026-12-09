@@ -236,7 +236,7 @@ describe('settlement math (BE-032)', () => {
       expect(settlementStatus(facts({ ...completed, financialStatus: 'DISPUTED' })).holds).toEqual(['DISPUTED']);
       expect(settlementStatus(facts({ orderStatus: 'CANCELLED' })).holds).toEqual(['ORDER_CANCELLED']);
       expect(settlementStatus(facts({ ...completed, fundingShortfallMinor: 1 })).holds).toEqual(['FUNDING_SHORTFALL']);
-      expect(settlementStatus(facts({ ...completed, termsIssues: 2 })).holds).toEqual(['TERMS_MISMATCH']);
+      expect(settlementStatus(facts({ ...completed, termsIssues: 2 })).holds).toEqual(['RECONCILIATION_MISMATCH']);
       expect(settlementStatus(facts({ openRefunds: 1, fundingShortfallMinor: 5 }))).toEqual({ status: 'HELD', holds: ['REFUND_OPEN', 'FUNDING_SHORTFALL'] });
     });
 

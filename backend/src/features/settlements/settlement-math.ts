@@ -14,7 +14,7 @@ export const SETTLEMENT_STATUSES = ['PENDING', 'ELIGIBLE', 'SIMULATED_PAID', 'HE
 export type SettlementStatus = (typeof SETTLEMENT_STATUSES)[number];
 
 /** Why a settlement cannot be released (in this order of precedence when several apply). */
-export type SettlementHold = 'REFUND_OPEN' | 'DISPUTED' | 'ORDER_CANCELLED' | 'FUNDING_SHORTFALL' | 'TERMS_MISMATCH';
+export type SettlementHold = 'REFUND_OPEN' | 'DISPUTED' | 'ORDER_CANCELLED' | 'FUNDING_SHORTFALL' | 'RECONCILIATION_MISMATCH';
 
 /** Name of the refund rule below; frozen into every allocation's terms snapshot. */
 export const REFUND_POLICY = 'liwa.settlement.refund-policy/1';
@@ -198,6 +198,7 @@ export interface StatusFacts {
   /** REQUESTED/PENDING refunds of the child order. */
   openRefunds: number;
   fundingShortfallMinor: number;
+  /** Reconciliation issues recorded with the statement (terms or funding mismatch). */
   termsIssues: number;
 }
 
@@ -213,7 +214,7 @@ export function settlementStatus(f: StatusFacts): { status: SettlementStatus; ho
   if (f.financialStatus === 'DISPUTED') holds.push('DISPUTED');
   if (f.orderStatus === 'CANCELLED') holds.push('ORDER_CANCELLED');
   if (f.fundingShortfallMinor > 0) holds.push('FUNDING_SHORTFALL');
-  if (f.termsIssues > 0) holds.push('TERMS_MISMATCH');
+  if (f.termsIssues > 0) holds.push('RECONCILIATION_MISMATCH');
   if (holds.length) return { status: 'HELD', holds };
   return { status: f.orderStatus === 'COMPLETED' ? 'ELIGIBLE' : 'PENDING', holds: [] };
 }
