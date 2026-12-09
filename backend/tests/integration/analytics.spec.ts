@@ -236,4 +236,29 @@ describe('BE-034 internal business and community reporting', () => {
       expect(await acceptances(cw.admin, regionalReportPath(cw.regionId, from, to))).toBe(1);
     });
   });
+
+  describe('regional report', () => {
+    it('aggregates every business of the region and nothing else, with no customer identifiers', async () => {
+      const a = await createSaleWorld(t);
+      const b = await createSaleWorld(t, { regionId: a.regionId });
+      const elsewhere = await createSaleWorld(t);
+      const [c1, c2] = [await customer(), await customer()];
+      await createOrder(t, a, { customerUserId: c1, lines: one(4500), publish: false });
+      await createOrder(t, b, { customerUserId: c1, lines: one(4500), publish: false });
+      await createOrder(t, b, { customerUserId: c2, lines: one(4500), publish: false });
+      await createOrder(t, b, { customerUserId: c2, lines: one(4500), publish: false });
+      await createOrder(t, elsewhere, { customerUserId: c2, lines: one(9900), publish: false });
+      const { from, to } = recentWindow();
+      const res = await (await regionMember(t, a.regionId, 'ANALYST')).get(regionalReportPath(a.regionId, from, to));
+      expect(res.status).toBe(200);
+      const r = res.body.data;
+      expect(metric(r, 'completed_orders', 'IN_STORE', 'MERCHANT_CONFIRMED').value).toBe(4);
+      expect(metric(r, 'gross_sales_minor', 'IN_STORE', 'MERCHANT_CONFIRMED').value).toBe(18000);
+      // c1 bought once at two different shops: a customer of the region, not a returning customer of a shop
+      expect(metric(r, 'distinct_customers', 'ALL', 'RECORDED').value).toBe(2);
+      expect(metric(r, 'returning_customers', 'ALL', 'RECORDED')).toMatchObject({ value: 1, denominator: 2 });
+      const body = JSON.stringify(res.body);
+      for (const id of [c1, c2, a.owner.id, b.owner.id, a.businessId, b.businessId]) expect(body).not.toContain(id);
+    });
+  });
 });
