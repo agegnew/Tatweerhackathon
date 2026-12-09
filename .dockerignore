@@ -1,6 +1,7 @@
 # Keep the build context small and free of secrets and local state.
 **/node_modules
 **/dist
+**/.next
 **/coverage
 **/*.log
 **/.env
