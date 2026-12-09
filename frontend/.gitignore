@@ -1,0 +1,13 @@
+# Next.js build output and generated files
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Written by `next dev` (Next.js upgrade/doc notes for coding agents).
+# Kept local: the team keeps no assistant instruction files in the repo (17-TEAM-RESPONSIBILITIES §12).
+AGENTS.md
+
+# Local certificates
+*.pem

@@ -1,0 +1,19 @@
+{
+  "name": "@liwa/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Client generated from api/openapi.yaml plus the transport wrapper (cookies, CSRF, Idempotency-Key, If-Match). Owner: Simeion.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint"
+  },
+  "devDependencies": {
+    "eslint": "10.16.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

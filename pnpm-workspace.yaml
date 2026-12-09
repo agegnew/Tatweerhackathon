@@ -6,3 +6,8 @@ packages:
 onlyBuiltDependencies:
   - '@swc/core'
   - '@parcel/watcher'
+
+# Next.js pulls these in; their prebuilt binaries work without running install scripts.
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver
