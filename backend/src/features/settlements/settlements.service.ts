@@ -46,7 +46,7 @@ type FactsRow = Row & {
   group_refunded_merchandise_minor: number;
 };
 
-/** Live facts of settlements (one row each). `where` is a fixed fragment over `sa`, never request text. */
+/** Live facts of settlements (one row each). `where` is a fixed fragment over `sa` and `o`, never request text. */
 const FACTS_SQL = (where: string, tail = '') => `
   SELECT sa.id, sa.order_id, sa.business_id, sa.region_id, sa.order_group_id, sa.amount_minor, sa.status AS recorded_status,
          sa.released_minor, sa.terms_snapshot, ${cursorAtSql('sa.created_at')} AS cursor_at,
@@ -261,10 +261,13 @@ export class SettlementsService {
 
   // ============================================================================================ reads
 
-  /** listMerchantSettlements — finance.read on the business; its own statements only. */
+  /**
+   * listMerchantSettlements — finance.read on the business; its own statements only. A branch-limited member sees only
+   * the statements of child orders sold at the branches it covers, as in listMerchantOrders.
+   */
   async listForBusiness(actor: Actor, businessId: string, query: SettlementListQuery): Promise<{ items: SettlementDto[]; nextCursor: string | null }> {
     const access = await this.access.requireBusiness(actor, businessId, 'finance.read');
-    return this.page('sa.business_id', access.businessId, query);
+    return this.page('sa.business_id', access.businessId, query, access.allBranches ? null : access.branchIds);
   }
 
   /** listRegionSettlements — region.campaigns.finance; statements of boxes sold in the region. */
@@ -441,14 +444,16 @@ export class SettlementsService {
     };
   }
 
-  private async page(column: 'sa.business_id' | 'sa.region_id', scopeId: string, query: SettlementListQuery) {
+  /** One page of statements in the scope; `branchIds` (null = every branch) limits them to child orders of those branches. */
+  private async page(column: 'sa.business_id' | 'sa.region_id', scopeId: string, query: SettlementListQuery, branchIds: string[] | null = null) {
     const c = readCursor(query.cursor);
     const rows = await this.db.query<FactsRow>(
       FACTS_SQL(
-        `${column} = $1 AND ($2::timestamptz IS NULL OR (sa.created_at, sa.id) < ($2::timestamptz, $3::uuid))`,
+        `${column} = $1 AND ($2::timestamptz IS NULL OR (sa.created_at, sa.id) < ($2::timestamptz, $3::uuid))
+         AND ($5::uuid[] IS NULL OR o.branch_id = ANY($5::uuid[]))`,
         'ORDER BY sa.created_at DESC, sa.id DESC LIMIT $4',
       ),
-      [scopeId, c?.at ?? null, c?.id ?? null, query.limit + 1],
+      [scopeId, c?.at ?? null, c?.id ?? null, query.limit + 1, branchIds],
     );
     const page = pageOf(rows, query.limit);
     return { items: page.rows.map((r) => this.toDto(r)), nextCursor: page.nextCursor };
