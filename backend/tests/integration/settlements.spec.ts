@@ -2,7 +2,7 @@ import { AppConfig } from '../../src/core/config/app-config';
 import { buildReconciliationReport } from '../../src/core/ops/reconciliation-report';
 import { RateLimiter } from '../../src/core/security/rate-limiter.service';
 import { SettlementsService } from '../../src/features/settlements/settlements.service';
-import { addMember, addRegionMember, createRegion, createUser } from '../support/factories/identity';
+import { addMember, addRegionMember, createBranch, createRegion, createUser } from '../support/factories/identity';
 import { acceptedBoxQuote, BoxWorld, payBox, prepareBox, productsOf, QuoteItem } from '../support/factories/liwa-box';
 import { eventsOf, newCustomer } from '../support/factories/sale';
 import {
@@ -192,6 +192,21 @@ describe('BE-032 settlement statements and payout simulation', () => {
       expect((await b.admin.get(merchantSettlementsPath(m0.businessId))).status).toBe(404);
       expect((await t.client().get(merchantSettlementsPath(m0.businessId))).status).toBe(401);
       expect((await m0.client.get(merchantSettlementsPath('not-a-uuid'))).status).toBe(404);
+    });
+
+    it('a branch-limited manager reads only the statements of the branches it covers', async () => {
+      const m0 = b.merchants[0];
+      const other = await createBranch(t.db, { businessId: m0.businessId, regionId: b.regionId, name: 'Second branch (synthetic)' });
+      const listAs = async (branchIds: string[]) => {
+        const u = await createUser(t.db);
+        await addMember(t.db, { businessId: m0.businessId, userId: u.id, role: 'MANAGER', permissions: ['finance.read'], branchIds });
+        return (await t.client().actAs(u.id)).get(`${merchantSettlementsPath(m0.businessId)}?limit=100`);
+      };
+      const elsewhere = await listAs([other.id]);
+      expect(elsewhere.status).toBe(200);
+      expect(elsewhere.body.data).toHaveLength(0);
+      expect((await listAs([m0.branchId])).body.data).toHaveLength(3);
+      expect((await listAs([m0.branchId, other.id])).body.data).toHaveLength(3);
     });
 
     it('pages with an opaque cursor and validates the query', async () => {
