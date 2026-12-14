@@ -8,6 +8,10 @@ export interface GuideLlmRequest {
   messages: Anthropic.Beta.BetaMessageParam[];
   /** JSON schema the final (non-tool) answer must follow. */
   answerSchema: Record<string, unknown>;
+  /** `none` on the last allowed call: the model must answer (tools stay declared because the history uses them). */
+  toolChoice: 'auto' | 'none';
+  /** Epoch ms by which this call must have finished (the whole guide request shares one deadline). */
+  deadlineAt: number;
 }
 
 /** The model's turn, as returned by the provider (content is echoed back unchanged on the next request). */

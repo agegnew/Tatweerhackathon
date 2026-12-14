@@ -4097,7 +4097,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '503':
-          description: 'AI_GUIDE_UNAVAILABLE (guide disabled, daily limit reached or provider failure); fall back to search and the manual route form'
+          description: 'AI_GUIDE_UNAVAILABLE (guide disabled, busy, daily limit reached or provider failure); fall back to search and the manual route form'
           content:
             application/json:
               schema:
@@ -4282,7 +4282,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '503':
-          description: 'AI_GUIDE_UNAVAILABLE (guide disabled, daily limit reached or provider failure); fall back to search and the manual route form'
+          description: 'AI_GUIDE_UNAVAILABLE (guide disabled, busy, daily limit reached or provider failure); fall back to search and the manual route form'
           content:
             application/json:
               schema:
@@ -21679,7 +21679,7 @@ components:
         hoursNext24h:
           type: string
           maxLength: 200
-          description: English summary such as "Open now until 21:00"; render hours from the place page for Arabic.
+          description: English summary such as "Open now until 21:00", "Opens today 16:00–21:00" or "Opens tomorrow 09:00–21:00"; render hours from the place page for Arabic.
         priceFromMinor:
           type: integer
           minimum: 0
@@ -21772,7 +21772,7 @@ components:
     RouteUnderstanding:
       type: object
       additionalProperties: false
-      description: The planner preferences the assistant used (prefills the manual route form).
+      description: The planner preferences behind route, or when route is null the last ones tried (prefills the manual route form).
       properties:
         startsAt:
           type: string

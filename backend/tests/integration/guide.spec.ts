@@ -128,6 +128,9 @@ describe('Liwa Guide (AI chat guide and AI route assistant)', () => {
       expect(result.is_error).toBeUndefined();
       const parsed = JSON.parse(result.content);
       expect(parsed.places.map((p: { name: string }) => p.name)).toEqual(['Palm Pantry (synthetic)']);
+      // The model gets a coarse distance only; the exact one is in the card.
+      expect(parsed.places[0].distance).toMatch(/^(under 1 km|about \d+ km)$/);
+      expect(result.content).not.toContain(String(d.places[0].distanceMeters));
       expect(parsed.availableCategories).toEqual(['DATES', 'FOOD', 'HANDICRAFTS', 'WEAVING']);
       const everything = JSON.stringify(requests);
       expect(everything).not.toContain('23.10987');
@@ -183,6 +186,43 @@ describe('Liwa Guide (AI chat guide and AI route assistant)', () => {
       expect(res.body.error.code).toBe('AI_GUIDE_UNAVAILABLE');
       expect(requests).toHaveLength(5);
       expect(requests[4].messages[requests[4].messages.length - 1]).toEqual({ role: 'system', content: expect.stringContaining('Tool budget reached') });
+      expect(requests.map((r) => r.toolChoice)).toEqual(['auto', 'auto', 'auto', 'auto', 'none']);
+      expect(requests.every((r) => r.deadlineAt === requests[0].deadlineAt)).toBe(true);
+    });
+
+    it('answers early, without tools, once the request deadline is near', async () => {
+      const w = await world();
+      const realNow = Date.now.bind(Date);
+      let offset = 0;
+      jest.spyOn(Date, 'now').mockImplementation(() => realNow() + offset);
+      const requests = script(
+        () => {
+          offset = 60_000; // the first model call took a minute
+          return toolTurn(toolUse('s1', 'search_places', { query: null, categories: [], openNow: false, limit: 3 }));
+        },
+        answer({ reply: 'Here is what I found.', places: [], routePreviewId: null, followUps: [] }),
+      );
+      const c = await guest();
+      const res = await c.post('/v1/guide/messages', { regionId: w.region.id, messages: [{ role: 'user', text: 'Anything' }] });
+      expect(res.status).toBe(200);
+      expect(requests.map((r) => r.toolChoice)).toEqual(['auto', 'none']);
+      expect(requests[1].messages[requests[1].messages.length - 1]).toEqual({ role: 'system', content: expect.stringContaining('answer now') });
+    });
+
+    it('caps route plans per answer and leaves the route planner budget of the visitor alone', async () => {
+      const w = await world();
+      const plan = (id: string) => toolUse(id, 'plan_route', { availableMinutes: 120, interests: ['dates'], budgetAed: null, travelMode: 'DRIVING', maxStops: null, startInMinutes: null });
+      const consume = jest.spyOn(t.app.get(RateLimiter), 'consume');
+      const requests = script(toolTurn(plan('a'), plan('b'), plan('c'), plan('d')), answer({ reply: 'ok', places: [], routePreviewId: null, followUps: [] }));
+      const c = await guest();
+      const res = await c.post('/v1/guide/messages', { regionId: w.region.id, messages: [{ role: 'user', text: 'Plan it four ways' }] });
+      expect(res.status).toBe(200);
+      const results = toolResults(requests[1]);
+      expect(['a', 'b', 'c'].map((id) => JSON.parse(results.get(id)!.content).routePreviewId)).toEqual([expect.any(String), expect.any(String), expect.any(String)]);
+      expect(JSON.parse(results.get('d')!.content)).toEqual({ error: expect.stringContaining('At most 3 route plans') });
+      const buckets = consume.mock.calls.map((call) => call[0]);
+      expect(buckets.filter((b) => b.startsWith('route-preview'))).toEqual([]);
+      expect(buckets.filter((b) => b.startsWith('ai-guide:session'))).toHaveLength(2);
     });
 
     it('rejects a malformed conversation and needs a guest or user session', async () => {
@@ -230,7 +270,7 @@ describe('Liwa Guide (AI chat guide and AI route assistant)', () => {
           expect(out.stops.map((s: { name: string }) => s.name)).toEqual(['Palm Pantry (synthetic)']);
           expect(out.stops[0].arrive).toMatch(/^10:[3-5]\d$/);
           return answer({
-            routePreviewId: null,
+            routePreviewId: previewId,
             summary: 'A short walk to the dates stall.',
             stopNotes: [
               { branchId: w.dates.branchId, note: 'Try the Khalas dates.' },
@@ -275,6 +315,23 @@ describe('Liwa Guide (AI chat guide and AI route assistant)', () => {
       const res = await c.post('/v1/routes/assistant', { regionId: w.region.id, start: LIWA.festival, prompt: 'Book me a flight' });
       expect(res.status).toBe(200);
       expect(res.body.data).toMatchObject({ route: null, understood: null, summary: 'I can only plan visits in Liwa.', stopNotes: [] });
+    });
+
+    it('keeps "nothing fits" honest: an explicit null shows no route but keeps the tried preferences; an unknown id falls back', async () => {
+      const w = await world();
+      const plan = () => toolTurn(toolUse('p1', 'plan_route', { availableMinutes: 60, interests: ['dates'], budgetAed: null, travelMode: 'DRIVING', maxStops: null, startInMinutes: null }));
+      script(plan(), answer({ routePreviewId: null, summary: 'Nothing fits that window.', stopNotes: [{ branchId: w.dates.branchId, note: 'x' }], followUps: [] }));
+      const c = await guest();
+      const none = await c.post('/v1/routes/assistant', { regionId: w.region.id, start: LIWA.festival, prompt: 'One hour, dates' });
+      expect(none.status).toBe(200);
+      expect(none.body.data).toMatchObject({ route: null, summary: 'Nothing fits that window.', stopNotes: [] });
+      expect(none.body.data.understood).toMatchObject({ availableMinutes: 60, interests: ['dates'], travelMode: 'DRIVING' });
+
+      jest.restoreAllMocks();
+      script(plan(), answer({ routePreviewId: '00000000-0000-4000-8000-00000000beef', summary: 'Here you go.', stopNotes: [], followUps: [] }));
+      const fallback = await c.post('/v1/routes/assistant', { regionId: w.region.id, start: LIWA.festival, prompt: 'One hour, dates' });
+      expect(fallback.status).toBe(200);
+      expect(fallback.body.data.route.stops.map((s: { branchId: string }) => s.branchId)).toEqual([w.dates.branchId]);
     });
 
     it('404s an unknown region without calling the model', async () => {

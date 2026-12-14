@@ -23,6 +23,12 @@ import { GuideChatInputDto, RouteAssistantInputDto } from './guide.schemas';
 export const MAX_MODEL_CALLS = 5;
 /** Tool calls executed from one model turn (extra calls get an error result asking to narrow down). */
 export const MAX_TOOLS_PER_TURN = 5;
+/** Wall-clock budget of one guide request, all model calls and tools included. */
+export const REQUEST_DEADLINE_MS = 75_000;
+/** When less than this is left, the next call is the last: the model must answer without tools. */
+export const FINAL_CALL_RESERVE_MS = 25_000;
+/** Guide requests running at once in one API process; more get 503 (each holds a slot for up to the deadline). */
+export const MAX_IN_FLIGHT = 16;
 /** Abuse and cost controls (not business rules). */
 export const GUIDE_LIMIT_PER_SESSION = [
   { limit: 8, windowSeconds: 60 },
@@ -87,6 +93,7 @@ export class GuideService {
   private readonly logger = new Logger(GuideService.name);
   private dailyCount = 0;
   private dailyResetAt = 0;
+  private inFlight = 0;
 
   constructor(
     private readonly llm: GuideLlm,
@@ -96,7 +103,28 @@ export class GuideService {
     private readonly config: AppConfig,
   ) {}
 
-  async chat(actor: Actor, input: GuideChatInputDto, now = new Date()): Promise<GuideReplyDto> {
+  chat(actor: Actor, input: GuideChatInputDto, now = new Date()): Promise<GuideReplyDto> {
+    return this.withSlot(() => this.runChat(actor, input, now));
+  }
+
+  planRoute(actor: Actor, input: RouteAssistantInputDto, now = new Date()): Promise<RouteAssistantDto> {
+    return this.withSlot(() => this.runRoute(actor, input, now));
+  }
+
+  /** Bounds concurrent guide requests per process (each can hold a worker for up to REQUEST_DEADLINE_MS). */
+  private async withSlot<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.inFlight >= MAX_IN_FLIGHT) {
+      throw Errors.unavailable('AI_GUIDE_UNAVAILABLE', 'The Liwa Guide is busy right now; try again in a moment or use search and the route planner');
+    }
+    this.inFlight++;
+    try {
+      return await fn();
+    } finally {
+      this.inFlight--;
+    }
+  }
+
+  private async runChat(actor: Actor, input: GuideChatInputDto, now: Date): Promise<GuideReplyDto> {
     const { region, origin, originIsVisitor } = await this.prepare(actor, input.regionId, input.start);
     const toolbox = new GuideToolbox(this.catalog, this.routes, { actor, region, origin, originIsVisitor, startsAt: now, now });
     const messages: Anthropic.Beta.BetaMessageParam[] = input.messages.map((m) => ({ role: m.role, content: m.text }));
@@ -125,7 +153,8 @@ export class GuideService {
       });
       if (places.length >= MAX_PLACE_CARDS) break;
     }
-    const route = answer.routePreviewId ? (toolbox.routes.get(answer.routePreviewId)?.preview ?? null) : null;
+    const planned = answer.routePreviewId ? toolbox.routes.get(answer.routePreviewId) : undefined;
+    const route = planned && planned.preview.stops.length ? planned.preview : null;
     return {
       reply: clip(answer.reply, MAX_REPLY_CHARS),
       places,
@@ -136,7 +165,7 @@ export class GuideService {
     };
   }
 
-  async planRoute(actor: Actor, input: RouteAssistantInputDto, now = new Date()): Promise<RouteAssistantDto> {
+  private async runRoute(actor: Actor, input: RouteAssistantInputDto, now: Date): Promise<RouteAssistantDto> {
     const startsAt = input.startsAt ? new Date(input.startsAt) : now;
     const { region, origin, originIsVisitor } = await this.prepare(actor, input.regionId, input.start);
     const toolbox = new GuideToolbox(this.catalog, this.routes, { actor, region, origin, originIsVisitor, startsAt, now });
@@ -158,11 +187,15 @@ export class GuideService {
     ];
     const { json, model } = await this.loop('route', messages, toolbox, ROUTE_ANSWER_SCHEMA);
     const answer = this.parse(RouteAnswer, json);
-    const chosen = (answer.routePreviewId && toolbox.routes.get(answer.routePreviewId)) || toolbox.lastRoute;
+    // An explicit null means "nothing fits" (the summary says so); only an id the server never issued falls back to
+    // the last planned route. A route without stops is never presented.
+    const picked = answer.routePreviewId === null ? null : (toolbox.routes.get(answer.routePreviewId) ?? toolbox.lastRoute);
+    const chosen = picked && picked.preview.stops.length ? picked : null;
     const branchIds = new Set(chosen?.preview.stops.map((s) => s.branchId) ?? []);
     return {
       route: chosen?.preview ?? null,
-      understood: chosen?.understood ?? null,
+      // With no route, the last preferences tried still prefill the manual route form.
+      understood: chosen?.understood ?? toolbox.lastRoute?.understood ?? null,
       summary: clip(answer.summary, MAX_REPLY_CHARS),
       stopNotes: answer.stopNotes
         .filter((n, i, all) => branchIds.has(n.branchId) && all.findIndex((x) => x.branchId === n.branchId) === i)
@@ -215,17 +248,29 @@ export class GuideService {
     answerSchema: Record<string, unknown>,
   ): Promise<{ json: unknown; model: string }> {
     const started = Date.now();
+    const deadlineAt = started + REQUEST_DEADLINE_MS;
     let tokensIn = 0;
     let tokensOut = 0;
     let cacheRead = 0;
     for (let call = 1; call <= MAX_MODEL_CALLS; call++) {
-      const turn = await this.llm.complete({ system: GUIDE_SYSTEM_PROMPT, tools: GUIDE_TOOLS, messages, answerSchema });
+      const final = call === MAX_MODEL_CALLS || deadlineAt - Date.now() < FINAL_CALL_RESERVE_MS;
+      if (final && call > 1) {
+        messages.push({ role: 'system', content: 'Tool budget reached: answer now with the information you have, without calling more tools.' });
+      }
+      const turn = await this.llm.complete({
+        system: GUIDE_SYSTEM_PROMPT,
+        tools: GUIDE_TOOLS,
+        messages,
+        answerSchema,
+        toolChoice: final ? 'none' : 'auto',
+        deadlineAt,
+      });
       tokensIn += turn.usage.inputTokens;
       tokensOut += turn.usage.outputTokens;
       cacheRead += turn.usage.cacheReadTokens;
       const done = (outcome: string) =>
         this.logger.log(
-          `guide ${mode} ${outcome}: calls=${call} tools=${toolbox.calls} tokens_in=${tokensIn} cache_read=${cacheRead} tokens_out=${tokensOut} ` +
+          `guide ${mode} ${outcome}: calls=${call} tools=${toolbox.calls} input=${tokensIn} cached=${cacheRead} output=${tokensOut} ` +
             `ms=${Date.now() - started} model=${turn.model}`,
         );
       if (turn.stopReason === 'refusal') {
@@ -233,7 +278,7 @@ export class GuideService {
         throw Errors.unprocessable('AI_GUIDE_DECLINED', 'The guide cannot help with that request; ask about places, products, events or routes in Liwa');
       }
       if (turn.stopReason === 'tool_use') {
-        if (call === MAX_MODEL_CALLS) break;
+        if (final) break;
         messages.push({ role: 'assistant', content: turn.content });
         const uses = turn.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === 'tool_use');
         const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
@@ -245,9 +290,6 @@ export class GuideService {
           results.push({ type: 'tool_result', tool_use_id: use.id, content: out.text, ...(out.isError ? { is_error: true } : {}) });
         }
         messages.push({ role: 'user', content: results });
-        if (call === MAX_MODEL_CALLS - 1) {
-          messages.push({ role: 'system', content: 'Tool budget reached: answer now with the information you have, without calling more tools.' });
-        }
         continue;
       }
       if (turn.stopReason === 'end_turn') {
@@ -267,7 +309,7 @@ export class GuideService {
       done(`stopped:${turn.stopReason ?? 'none'}`);
       throw this.unavailable();
     }
-    this.logger.warn(`guide ${mode} exceeded ${MAX_MODEL_CALLS} model calls (tools=${toolbox.calls}, ms=${Date.now() - started})`);
+    this.logger.warn(`guide ${mode} asked for tools on its final call (tools=${toolbox.calls}, ms=${Date.now() - started})`);
     throw this.unavailable();
   }
 

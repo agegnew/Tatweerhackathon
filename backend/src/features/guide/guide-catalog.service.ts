@@ -172,12 +172,20 @@ export class GuideCatalog {
   }
 }
 
-/** "Open now until 21:00", "Opens 09:00–21:00" or "Closed for the next 24 hours", in the region's local time. */
+/**
+ * "Open now until 21:00", "Opens today 16:00–21:00", "Opens tomorrow 09:00–21:00" or "Closed for the next 24 hours",
+ * in the branch's own time zone (the region's when the branch has none). A closing time on a later local day says so.
+ */
 export function describeNext24h(schedule: BranchSchedule, now: Date, timezone: string): string {
+  const tz = schedule.timezone || timezone;
   const windows = windowsBetween(schedule, now, new Date(now.getTime() + DAY_MS));
   const first = windows[0];
   if (!first) return 'Closed for the next 24 hours';
-  const closes = localTimeOf(first.closesAt, timezone);
-  if (first.opensAt <= now) return `Open now until ${closes}`;
-  return `Opens ${localTimeOf(first.opensAt, timezone)}–${closes}`;
+  const day = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  const today = day(now);
+  const when = (d: Date) => (day(d) === today ? 'today' : 'tomorrow');
+  const closes = localTimeOf(first.closesAt, tz);
+  if (first.opensAt <= now) return `Open now until ${closes}${day(first.closesAt) === today ? '' : ' tomorrow'}`;
+  const closesLater = day(first.closesAt) === day(first.opensAt) ? '' : ' (next day)';
+  return `Opens ${when(first.opensAt)} ${localTimeOf(first.opensAt, tz)}–${closes}${closesLater}`;
 }

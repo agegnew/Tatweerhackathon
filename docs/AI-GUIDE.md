@@ -22,9 +22,12 @@ an `Idempotency-Key`. Responses carry `Cache-Control: no-store`.
   the same deterministic planner as `POST /v1/routes/preview`. `route.id` is a normal route preview: it expires
   the same way and can be saved with `POST /v1/me/routes`.
 - **Privacy.** `start` (the visitor's coordinates) is used on the server only and is never sent to the model.
-  Nothing from the conversation is stored. The client keeps the conversation and sends it back each turn.
-- **Off switch.** With `AI_GUIDE_PROVIDER=disabled` (the default), or once the daily limit is reached, both
-  endpoints answer `503 AI_GUIDE_UNAVAILABLE`. Everything else keeps working.
+  The model sees only rounded distances ("under 1 km", "about 3 km"), so they can't be turned back into a
+  position. Nothing from the conversation is stored. The client keeps the conversation and sends it back each turn.
+- **Off switch.** With `AI_GUIDE_PROVIDER=disabled` (the default), once the daily limit is reached, or when too many
+  guide requests run at once, both endpoints answer `503 AI_GUIDE_UNAVAILABLE`. Everything else keeps working.
+- **Bounded time.** One answer takes at most 75 s. Near that limit the guide must answer with what it has. Set the
+  client timeout to about 90 s.
 
 ## 1. Chat: `POST /v1/guide/messages`
 
@@ -75,7 +78,9 @@ Response `data` (`GuideReply`):
 How to render it:
 - `reply` is plain text with no markdown. Keep line breaks.
 - `places` (0–6) are tappable cards that open the store page (`businessId`). Use `name.ar` when it exists and the
-  UI is in Arabic. `hoursNext24h` is English only; in Arabic, build the hours from `openNow` or the store data.
+  UI is in Arabic. `hoursNext24h` is English only ("Open now until 21:00", "Opens today 16:00–21:00",
+  "Opens tomorrow 09:00–21:00", "Closed for the next 24 hours"); in Arabic, build the hours from `openNow` or
+  the store data.
   Prices are minor units (fils).
 - `route`, when present, is a `RoutePreview`. Reuse the route preview view from explorer-route: stops, map and
   "save route".
@@ -109,8 +114,9 @@ Response `data` (`RouteAssistantResult`):
   may have no note.
 - `understood` holds the preferences that were used. Use it to prefill the manual route form ("Adjust"), so the
   visitor can tweak the plan without AI.
-- `route: null` means nothing fits. `summary` explains why and `understood` may be null; show the summary and
-  offer the manual form.
+- `route: null` means nothing fits. `summary` explains why. `understood` then holds the last preferences the
+  assistant tried, or is null if it never planned; show the summary and offer the manual form, prefilled from
+  `understood` when present.
 
 ## States and errors (both endpoints)
 

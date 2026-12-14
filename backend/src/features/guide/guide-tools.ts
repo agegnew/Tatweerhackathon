@@ -123,6 +123,22 @@ export interface ToolOutcome {
 const aed = (minor: number) => `AED ${(minor / 100).toFixed(2)}`;
 const clip = (s: string, max: number) => (s.length <= max ? s : `${s.slice(0, max - 1)}…`);
 const MAX_TOOL_RESULT_CHARS = 12_000;
+/** Route plans one guide answer may make (each is a full planner run). */
+export const MAX_PLANS_PER_REQUEST = 3;
+
+/**
+ * Distances and travel times are coarsened before they reach the model, so a set of distances to known places cannot
+ * be turned back into the visitor's position. Exact distances stay in the server-built place cards.
+ */
+export function roughDistance(meters: number): string {
+  if (meters < 1000) return 'under 1 km';
+  if (meters < 10_000) return `about ${Math.round(meters / 1000)} km`;
+  return `about ${Math.round(meters / 5000) * 5} km`;
+}
+
+export function roughMinutes(seconds: number): number {
+  return seconds <= 0 ? 0 : Math.max(5, Math.round(seconds / 300) * 5);
+}
 
 /**
  * Executes the guide's tools for one request and remembers what they returned, so the final answer can only point
@@ -195,7 +211,7 @@ export class GuideToolbox {
       category: p.category,
       categories: p.categories,
       about: clip(p.description.en, 240),
-      distanceKm: Math.round(p.distanceMeters / 100) / 10,
+      distance: roughDistance(p.distanceMeters),
       openNow: p.openNow,
       hours: p.hoursNext24h,
       priceFrom: p.priceFromMinor === null ? null : aed(p.priceFromMinor),
@@ -253,6 +269,9 @@ export class GuideToolbox {
   }
 
   private async planRoute(input: z.infer<typeof ToolInputs.plan_route>): Promise<string> {
+    if (this.routes.size >= MAX_PLANS_PER_REQUEST) {
+      return JSON.stringify({ error: `At most ${MAX_PLANS_PER_REQUEST} route plans per answer. Present the best plan you have.` });
+    }
     const startsAt = new Date(Math.max(this.ctx.startsAt.getTime(), this.ctx.now.getTime()) + input.startInMinutes * 60_000);
     const budgetMinor = input.budgetAed === null ? undefined : Math.round(input.budgetAed * 100);
     const interests = [...new Set(input.interests.map((i) => i.trim().toLowerCase()).filter(Boolean))].slice(0, 10);
@@ -269,6 +288,8 @@ export class GuideToolbox {
         ...(input.maxStops !== null ? { maxStops: input.maxStops } : {}),
       },
       this.ctx.now,
+      // The guide's own, stricter limits already apply; its plans do not use up the route planner's budget.
+      { rateLimited: false },
     );
     const understood: UnderstoodRoute = {
       startsAt: startsAt.toISOString(),
@@ -280,6 +301,12 @@ export class GuideToolbox {
     };
     this.routes.set(preview.id, { preview, understood });
     const byBusiness = new Map((await this.places()).map((p) => [p.businessId, p]));
+    if (preview.stops.some((s) => !byBusiness.has(s.businessId))) {
+      // A stall that only opens later in the plan is not in the "from now" list: look the stops up at their start.
+      for (const p of await this.catalog.places(this.ctx.region, this.ctx.origin, startsAt)) {
+        if (!byBusiness.has(p.businessId)) byBusiness.set(p.businessId, p);
+      }
+    }
     const tz = this.ctx.region.timezone;
     return JSON.stringify({
       routePreviewId: preview.id,
@@ -291,17 +318,17 @@ export class GuideToolbox {
           order: i + 1,
           businessId: s.businessId,
           branchId: s.branchId,
-          name: place?.name.en ?? 'Verified local business',
+          name: place?.name.en ?? 'Unnamed stop (do not guess its name)',
           category: place?.category ?? null,
           arrive: localTimeOf(new Date(s.arrivalAt), tz),
           leave: localTimeOf(new Date(s.departureAt), tz),
-          ...(s.travelSeconds !== undefined ? { travelMinutes: Math.round(s.travelSeconds / 60) } : {}),
+          ...(s.travelSeconds !== undefined ? { travelMinutes: roughMinutes(s.travelSeconds) } : {}),
           estimatedSpend: aed(s.estimatedSpendMinor),
           plannerReason: s.reason,
         };
       }),
       estimatedSpend: aed(preview.estimatedSpendMinor),
-      ...(preview.estimatedTravelSeconds !== undefined ? { travelMinutes: Math.round(preview.estimatedTravelSeconds / 60) } : {}),
+      ...(preview.estimatedTravelSeconds !== undefined ? { travelMinutes: roughMinutes(preview.estimatedTravelSeconds) } : {}),
       warnings: preview.warnings,
     });
   }

@@ -3,6 +3,13 @@ import { Logger } from '@nestjs/common';
 import { Errors } from '../../core/http/errors';
 import { GuideLlm, GuideLlmRequest, GuideLlmTurn } from './guide-llm';
 
+/** Below this, a model call cannot usefully start before the request deadline. */
+const MIN_CALL_MS = 3000;
+/** Shortest attempt worth splitting the remaining time for a retry. */
+const MIN_RETRY_ATTEMPT_MS = 15_000;
+
+class GuideDeadlineError extends Error {}
+
 /** The subset of the SDK client this adapter uses (lets tests pass a fake). */
 export type GuideMessagesClient = Pick<Anthropic, 'beta'>;
 
@@ -31,9 +38,15 @@ export class AnthropicGuideLlm extends GuideLlm {
   }
 
   async complete(request: GuideLlmRequest): Promise<GuideLlmTurn> {
+    // Two attempts (one retry for transient provider errors) share what is left of the request deadline; when too
+    // little is left for two useful attempts, one attempt gets all of it.
+    const remaining = request.deadlineAt - Date.now();
+    if (remaining < MIN_CALL_MS) throw this.unavailable(new GuideDeadlineError());
+    const half = Math.min(this.timeoutMs, Math.floor(remaining / 2));
+    const [timeout, maxRetries] = half >= MIN_RETRY_ATTEMPT_MS ? [half, 1] : [Math.min(this.timeoutMs, remaining), 0];
     let response: Anthropic.Beta.BetaMessage;
     try {
-      this.client ??= new Anthropic({ maxRetries: 1, timeout: this.timeoutMs });
+      this.client ??= new Anthropic();
       response = await this.client.beta.messages.create({
         model: this.model,
         max_tokens: 16000,
@@ -42,8 +55,9 @@ export class AnthropicGuideLlm extends GuideLlm {
         output_config: { effort: this.effort, format: { type: 'json_schema', schema: request.answerSchema } },
         system: [{ type: 'text', text: request.system, cache_control: { type: 'ephemeral' } }],
         tools: request.tools,
+        tool_choice: { type: request.toolChoice },
         messages: request.messages,
-      });
+      }, { timeout, maxRetries });
     } catch (err) {
       throw this.unavailable(err);
     }
@@ -61,7 +75,9 @@ export class AnthropicGuideLlm extends GuideLlm {
 
   /** Logs the failure class (never the conversation) and maps every provider failure to one retryable 503. */
   private unavailable(err: unknown) {
-    if (err instanceof Anthropic.RateLimitError) {
+    if (err instanceof GuideDeadlineError) {
+      this.logger.warn('guide request deadline reached before the next model call');
+    } else if (err instanceof Anthropic.RateLimitError) {
       this.logger.warn('provider rate limited the guide request');
     } else if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
       this.logger.error('provider rejected the credentials; check ANTHROPIC_API_KEY');

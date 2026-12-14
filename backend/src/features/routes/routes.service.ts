@@ -108,12 +108,18 @@ export class RoutesService implements OnModuleInit {
     return { previews: previews.rowCount, plans: plans.rowCount };
   }
 
-  async preview(actor: Actor, input: RouteRequestInput, now = new Date()): Promise<RoutePreviewDto> {
+  /**
+   * `rateLimited: false` is for in-process callers that enforce their own, stricter limits (the Liwa Guide), so their
+   * plans do not use up the visitor's budget for this endpoint.
+   */
+  async preview(actor: Actor, input: RouteRequestInput, now = new Date(), opts: { rateLimited?: boolean } = {}): Promise<RoutePreviewDto> {
     const scope = actorScope(actor);
     // CSRF already requires a user or guest session; keep a defensive check for the preview owner scope.
     if (!scope) throw Errors.sessionRequired();
-    this.limiter.consume('route-preview:session', scope, PREVIEW_LIMIT_PER_SESSION.limit, PREVIEW_LIMIT_PER_SESSION.windowSeconds);
-    if (actor.ip) this.limiter.consume('route-preview:ip', actor.ip, PREVIEW_LIMIT_PER_IP.limit, PREVIEW_LIMIT_PER_IP.windowSeconds);
+    if (opts.rateLimited !== false) {
+      this.limiter.consume('route-preview:session', scope, PREVIEW_LIMIT_PER_SESSION.limit, PREVIEW_LIMIT_PER_SESSION.windowSeconds);
+      if (actor.ip) this.limiter.consume('route-preview:ip', actor.ip, PREVIEW_LIMIT_PER_IP.limit, PREVIEW_LIMIT_PER_IP.windowSeconds);
+    }
 
     const startsAt = new Date(input.startsAt);
     if (startsAt.getTime() < now.getTime() - STARTS_AT_PAST_TOLERANCE_MS) {
