@@ -270,11 +270,24 @@ export class CampaignEconomicsService {
     if (!fresh) issues.push({ gate: 'ECONOMICS', reason: capacity?.validated_at ? 'STALE' : 'NOT_VALIDATED' });
 
     let unfunded = false;
-    if (fresh && capacity.cost_upper_bound_minor !== null && t.priceMinor !== null && Number(capacity.cost_upper_bound_minor) > t.priceMinor) {
+    // Every box collects the goods price plus the plan's delivery charge (the same revenue BE-030's proof uses).
+    const deliveryMinor = t.fulfillmentPlan?.deliveryMinor ?? 0;
+    if (
+      fresh &&
+      capacity.cost_upper_bound_minor !== null &&
+      t.priceMinor !== null &&
+      Number(capacity.cost_upper_bound_minor) > t.priceMinor + deliveryMinor
+    ) {
       const funding = await this.store.funding(v.id);
       if (funding.committedMinor <= 0) {
         unfunded = true;
-        issues.push({ gate: 'FUNDING', reason: 'REQUIRED', costUpperBoundMinor: Number(capacity.cost_upper_bound_minor), priceMinor: t.priceMinor });
+        issues.push({
+          gate: 'FUNDING',
+          reason: 'REQUIRED',
+          costUpperBoundMinor: Number(capacity.cost_upper_bound_minor),
+          priceMinor: t.priceMinor,
+          deliveryMinor,
+        });
       }
     }
     const code = structural ? 'CAMPAIGN_NOT_READY' : !fresh ? 'ECONOMICS_NOT_VALIDATED' : unfunded ? 'UNFUNDED_CAMPAIGN' : null;
