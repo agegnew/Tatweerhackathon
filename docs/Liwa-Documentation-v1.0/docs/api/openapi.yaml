@@ -24,6 +24,7 @@ tags:
 - name: checkouts
 - name: events
 - name: feed
+- name: guide
 - name: invitations
 - name: map
 - name: me
@@ -4025,6 +4026,93 @@ paths:
       x-phase: P1
       x-idempotency-required: false
       description: Read public or explicitly scoped followed-business feed
+  /guide/messages:
+    post:
+      operationId: askGuide
+      summary: Ask the AI Liwa Guide (places, products, events, challenges, routes)
+      tags:
+      - guide
+      security: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 256
+        description: Obtained from /auth/csrf and bound to session/guest context.
+      responses:
+        '200':
+          description: Success; AI-generated text grounded in server data (not stored)
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/GuideReply'
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient permission or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not visible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: AI_GUIDE_DECLINED (the model declined) or GUIDE_NO_PLACES (no visible places to start from)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit (per session 8/min and 60/h, per IP 30/min and 300/h)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'AI_GUIDE_UNAVAILABLE (guide disabled, busy, daily limit reached or provider failure); fall back to search and the manual route form'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: public
+      x-phase: P2
+      x-idempotency-required: false
+      description: >-
+        One guide turn over a conversation the client keeps (the server stores none of it). The model (Claude, optional via AI_GUIDE_PROVIDER) may only use public data it reads through server tools; place cards and the route are built by the server from those tool results, never from model text. start is used server-side for distances and routes and is never sent to the model. When the guide plans a route, route is a normal RoutePreview created by the deterministic planner (same rules and expiry as previewRoute; save it with saveRoute).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuideChatInput'
   /routes/preview:
     post:
       operationId: previewRoute
@@ -4123,6 +4211,93 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RouteRequest'
+  /routes/assistant:
+    post:
+      operationId: planRouteWithAssistant
+      summary: Plan a route from a natural-language request (AI route assistant)
+      tags:
+      - routes
+      security: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 256
+        description: Obtained from /auth/csrf and bound to session/guest context.
+      responses:
+        '200':
+          description: Success; AI-generated text grounded in server data (not stored)
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RouteAssistantResult'
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient permission or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not visible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: AI_GUIDE_DECLINED (the model declined) or GUIDE_NO_PLACES (no visible places to start from)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit (per session 8/min and 60/h, per IP 30/min and 300/h)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 'AI_GUIDE_UNAVAILABLE (guide disabled, busy, daily limit reached or provider failure); fall back to search and the manual route form'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: public
+      x-phase: P2
+      x-idempotency-required: false
+      description: >-
+        The model turns the request into planner preferences and calls the deterministic route planner (previewRoute rules), which alone decides stops, order, times and spend; the model then explains the plan. understood echoes the preferences used so the UI can prefill the manual route form. route is null when nothing fits (summary explains). When this answers 503 the manual route form still works.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RouteAssistantInput'
   /me/routes:
     post:
       operationId: saveRoute
@@ -9369,7 +9544,8 @@ paths:
               type: object
               additionalProperties: false
               properties:
-                confirmed: *id003
+                confirmed:
+                  type: boolean
                 reason:
                   type: string
                   maxLength: 1000
@@ -20598,7 +20774,8 @@ components:
           type: integer
           minimum: 0
           maximum: 1000000
-        isDemo: *id003
+        isDemo:
+          type: boolean
         logo:
           $ref: '#/components/schemas/PublicMedia'
         cover:
@@ -20632,7 +20809,8 @@ components:
         branchIds:
           type: array
           items: *id002
-        allBranches: *id003
+        allBranches:
+          type: boolean
         status:
           type: string
           enum:
@@ -20703,7 +20881,8 @@ components:
         branchIds:
           type: array
           items: *id002
-        allBranches: *id003
+        allBranches:
+          type: boolean
       required:
       - identifier
       - role
@@ -20745,7 +20924,8 @@ components:
         branchIds:
           type: array
           items: *id002
-        allBranches: *id003
+        allBranches:
+          type: boolean
         status:
           type: string
           enum:
@@ -20807,7 +20987,8 @@ components:
           type: string
           maxLength: 5
           pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
-        closesNextDay: *id003
+        closesNextDay:
+          type: boolean
       required:
       - weekday
       - opensLocal
@@ -20873,7 +21054,8 @@ components:
           type: integer
           minimum: 1
           maximum: 1000000
-        isOpenNow: *id003
+        isOpenNow:
+          type: boolean
       required:
       - id
       - businessId
@@ -20892,7 +21074,8 @@ components:
         localDate:
           type: string
           format: date
-        closed: *id003
+        closed:
+          type: boolean
         intervals:
           type: array
           items:
@@ -20905,7 +21088,8 @@ components:
               closesLocal:
                 type: string
                 maxLength: 5
-              closesNextDay: *id003
+              closesNextDay:
+                type: boolean
             required:
             - opensLocal
             - closesLocal
@@ -20940,7 +21124,8 @@ components:
           type: string
           maxLength: 100
         attributes: *id007
-        active: *id003
+        active:
+          type: boolean
       required:
       - sku
       - label
@@ -20961,7 +21146,8 @@ components:
         unit: *id019
         taxCode: *id020
         attributes: *id007
-        active: *id003
+        active:
+          type: boolean
         version:
           type: integer
           minimum: 1
@@ -21411,6 +21597,268 @@ components:
       - travelEstimateStatus
       - warnings
       - expiresAt
+    GuideMessage:
+      type: object
+      additionalProperties: false
+      properties:
+        role:
+          type: string
+          enum:
+          - user
+          - assistant
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - role
+      - text
+    GuideChatInput:
+      type: object
+      additionalProperties: false
+      description: The visible conversation, oldest first; starts and ends with a user message and alternates roles.
+      properties:
+        regionId:
+          type: string
+          format: uuid
+        locale:
+          type: string
+          enum:
+          - en
+          - ar
+          description: Reply language; omitted = the language of the latest user message.
+        start:
+          $ref: '#/components/schemas/Coordinates'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuideMessage'
+          minItems: 1
+          maxItems: 12
+      required:
+      - regionId
+      - messages
+    GuidePlaceCard:
+      type: object
+      additionalProperties: false
+      description: Server data for a place the guide recommended (only places a tool returned in this request).
+      properties:
+        businessId:
+          type: string
+          format: uuid
+        branchId:
+          type: string
+          format: uuid
+        name:
+          type: object
+          additionalProperties: false
+          properties:
+            en:
+              type: string
+              maxLength: 200
+            ar:
+              type: string
+              maxLength: 200
+          required:
+          - en
+        category:
+          type: string
+          maxLength: 100
+        distanceMeters:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        distanceFrom:
+          type: string
+          enum:
+          - VISITOR
+          - AREA_CENTRE
+          description: VISITOR when start was sent, else the centre of the region's places.
+        openNow:
+          type: boolean
+        hoursNext24h:
+          type: string
+          maxLength: 200
+          description: English summary such as "Open now until 21:00", "Opens today 16:00–21:00" or "Opens tomorrow 09:00–21:00"; render hours from the place page for Arabic.
+        priceFromMinor:
+          type: integer
+          minimum: 0
+          maximum: 9000000000000
+        why:
+          type: string
+          maxLength: 300
+          description: AI-written reason, in the reply language.
+      required:
+      - businessId
+      - branchId
+      - name
+      - category
+      - distanceMeters
+      - distanceFrom
+      - openNow
+      - hoursNext24h
+      - why
+    GuideReply:
+      type: object
+      additionalProperties: false
+      properties:
+        reply:
+          type: string
+          maxLength: 2000
+          description: AI-generated answer (plain text, no markdown); label it as AI-generated in the UI.
+        places:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuidePlaceCard'
+          maxItems: 6
+        route:
+          oneOf:
+          - $ref: '#/components/schemas/RoutePreview'
+          - type: 'null'
+        followUps:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          maxItems: 3
+          description: Suggested next questions, in the reply language.
+        aiGenerated:
+          type: boolean
+          enum:
+          - true
+        model:
+          type: string
+          maxLength: 100
+      required:
+      - reply
+      - places
+      - route
+      - followUps
+      - aiGenerated
+      - model
+    RouteAssistantInput:
+      type: object
+      additionalProperties: false
+      properties:
+        regionId:
+          type: string
+          format: uuid
+        start:
+          $ref: '#/components/schemas/Coordinates'
+        startsAt:
+          type: string
+          format: date-time
+          description: Earliest departure; omitted = now.
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: The visitor's request in their own words (English or Arabic).
+        locale:
+          type: string
+          enum:
+          - en
+          - ar
+        travelMode:
+          type: string
+          enum:
+          - DRIVING
+          - WALKING
+          description: Preference passed to the assistant; the request text may still ask for the other mode.
+      required:
+      - regionId
+      - start
+      - prompt
+    RouteUnderstanding:
+      type: object
+      additionalProperties: false
+      description: The planner preferences behind route, or when route is null the last ones tried (prefills the manual route form).
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        availableMinutes:
+          type: integer
+          minimum: 15
+          maximum: 1440
+        interests:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+          maxItems: 10
+        budgetMinor:
+          type: integer
+          minimum: 0
+          maximum: 9000000000000
+        travelMode:
+          type: string
+          enum:
+          - DRIVING
+          - WALKING
+        maxStops:
+          type: integer
+          minimum: 1
+          maximum: 8
+      required:
+      - startsAt
+      - availableMinutes
+      - interests
+      - travelMode
+    RouteAssistantResult:
+      type: object
+      additionalProperties: false
+      properties:
+        route:
+          oneOf:
+          - $ref: '#/components/schemas/RoutePreview'
+          - type: 'null'
+        understood:
+          oneOf:
+          - $ref: '#/components/schemas/RouteUnderstanding'
+          - type: 'null'
+        summary:
+          type: string
+          maxLength: 2000
+          description: AI-written presentation of the route, or why nothing fits.
+        stopNotes:
+          type: array
+          description: AI-written tip per stop of route (only branchIds of its stops, at most one each).
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              branchId:
+                type: string
+                format: uuid
+              note:
+                type: string
+                maxLength: 300
+            required:
+            - branchId
+            - note
+          maxItems: 8
+        followUps:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          maxItems: 3
+        aiGenerated:
+          type: boolean
+          enum:
+          - true
+        model:
+          type: string
+          maxLength: 100
+      required:
+      - route
+      - understood
+      - summary
+      - stopNotes
+      - followUps
+      - aiGenerated
+      - model
     SaleLineInput:
       type: object
       additionalProperties: false
@@ -21547,7 +21995,8 @@ components:
           - PENDING_SYNC
           - AWARDED
           - INELIGIBLE
-        isSimulated: *id003
+        isSimulated:
+          type: boolean
       required:
       - id
       - status
@@ -21668,7 +22117,8 @@ components:
           - HOSTED_PAYMENT
           - MERCHANT_CONFIRMATION
           - RECONCILIATION
-        isSimulated: *id003
+        isSimulated:
+          type: boolean
       required:
       - id
       - checkoutId
@@ -21809,7 +22259,8 @@ components:
           - AWARDED
           - INELIGIBLE
           - REVERSED
-        canReview: *id003
+        canReview:
+          type: boolean
         version:
           type: integer
           minimum: 1
@@ -21858,7 +22309,8 @@ components:
             - refundId
             - amountMinor
             - status
-        isDemo: *id003
+        isDemo:
+          type: boolean
       required:
       - order
       - issuedAt
@@ -22017,7 +22469,6 @@ components:
           - SIMULATED
         purchaseRefunded:
           type: boolean
-          const: true
         reply:
           type: string
           maxLength: 3000
@@ -22118,7 +22569,8 @@ components:
                 type: integer
                 minimum: 1
                 maximum: 1000000
-              completed: *id003
+              completed:
+                type: boolean
             required:
             - challengeId
             - count
@@ -22170,7 +22622,8 @@ components:
             - PROVIDER_VERIFIED
             - SIMULATED
           maxItems: 3
-        allowHistoricalStamps: *id003
+        allowHistoricalStamps:
+          type: boolean
         repeatable:
           type: boolean
           const: false
@@ -22466,7 +22919,8 @@ components:
           type: integer
           minimum: 1
           maximum: 1000000
-        stackable: *id003
+        stackable:
+          type: boolean
       required:
       - eligibleVariantIds
       - minimumSpendMinor
@@ -22556,7 +23010,8 @@ components:
           type: integer
           minimum: 1
           maximum: 100000
-        allowOtherPromotions: *id003
+        allowOtherPromotions:
+          type: boolean
       required:
       - itemCount
       - minimumDistinctBusinesses
@@ -22587,7 +23042,8 @@ components:
             maxLength: 200
         deliveryMinor: *id006
         cutoffAt: *id005
-        isSimulated: *id003
+        isSimulated:
+          type: boolean
       required:
       - mode
       - operatorName
@@ -22777,7 +23233,8 @@ components:
           type: string
           maxLength: 200
         committedMinor: *id006
-        isSimulated: *id003
+        isSimulated:
+          type: boolean
       required:
       - funderName
       - commitmentReference
@@ -22787,7 +23244,8 @@ components:
       type: object
       additionalProperties: false
       properties:
-        valid: *id003
+        valid:
+          type: boolean
         campaignVersion:
           type: integer
           minimum: 1
@@ -22883,7 +23341,8 @@ components:
           type: integer
           minimum: 1
           maximum: 50
-        valid: *id003
+        valid:
+          type: boolean
         issues:
           type: array
           items:
@@ -22948,7 +23407,8 @@ components:
           enum:
           - MERCHANT_MARKETING
           - REGION_MARKETING
-        granted: *id003
+        granted:
+          type: boolean
         policyVersion: &id053
           type: string
           maxLength: 100
@@ -22987,7 +23447,8 @@ components:
         regionId: *id002
         channel: *id051
         purpose: *id052
-        granted: *id003
+        granted:
+          type: boolean
         policyVersion: *id053
         source: *id054
         changedAt: *id005
@@ -23019,7 +23480,8 @@ components:
           type: string
           maxLength: 500
         createdAt: *id005
-        read: *id003
+        read:
+          type: boolean
       required:
       - id
       - kind
@@ -23538,7 +24000,6 @@ components:
           - SIMULATED
         purchaseRefunded:
           type: boolean
-          const: true
         reply:
           type: string
           maxLength: 3000
@@ -23571,7 +24032,8 @@ components:
           type: integer
           minimum: 1
           maximum: 1000000
-        active: *id003
+        active:
+          type: boolean
       required:
       - id
       - regionId
@@ -23641,7 +24103,8 @@ components:
           $ref: '#/components/schemas/MoneySummary'
         fulfillment:
           $ref: '#/components/schemas/FulfillmentView'
-        isSimulated: *id003
+        isSimulated:
+          type: boolean
       required:
       - id
       - reference

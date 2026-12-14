@@ -59,8 +59,7 @@ export interface BoxQuoteDto {
 }
 
 /**
- * OpenAPI EconomicsProof. `valid` renders as `const: true` in the contract (shared YAML-anchor defect, like the other
- * booleans listed in BACKEND-PROGRESS §4); a failing proof returns `valid: false` with its issues.
+ * OpenAPI EconomicsProof. `valid` is a real boolean: a failing proof returns `valid: false` with its issues.
  */
 export interface EconomicsProofDto {
   valid: boolean;

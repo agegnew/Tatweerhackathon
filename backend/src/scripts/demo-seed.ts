@@ -8,7 +8,11 @@ import { loadDotEnv } from './load-env';
  * BE-039 demo seed/reset. Loads the synthetic world from docs/.../examples/demo-fixtures.json:
  * one region + passport program, four VERIFIED demo merchants with temporary branches/hours,
  * products/variants/stock, a branch-scoped cashier, a regional operator and two visitors.
- * Every row uses the fixture's fixed IDs, so seeding is idempotent (ON CONFLICT DO NOTHING).
+ * Every row uses the fixture's fixed IDs, so seeding is idempotent (ON CONFLICT DO NOTHING). The one exception is the
+ * descriptive catalog text (names, category, descriptions): re-seeding an existing database refreshes it on fixture
+ * businesses still marked `is_demo` and on fixture products of those businesses, and never touches any other row.
+ * Passport challenge, reward, demo wallet money and the Liwa Box campaign go through the real API instead:
+ * `pnpm demo:content` (scripts/demo-content.mjs) against a running API.
  *
  *   pnpm demo:seed            insert missing demo rows
  *   pnpm demo:reset           wipe ALL application data and reseed — refuses unless APP_ENV is local/demo/test,
@@ -18,6 +22,11 @@ import { loadDotEnv } from './load-env';
  */
 
 const FIXTURES = path.resolve(__dirname, '../../../docs/Liwa-Documentation-v1.0/docs/examples/demo-fixtures.json');
+
+interface LocalizedText {
+  en: string;
+  ar?: string;
+}
 
 interface Fixtures {
   regions: Array<{ id: string; slug: string; name: { en: string; ar?: string }; timezone: string }>;
@@ -31,7 +40,15 @@ interface Fixtures {
     permissions?: string[];
     regionId?: string;
   }>;
-  businesses: Array<{ id: string; regionId: string; ownerUserId: string; name: { en: string; ar?: string }; status: string }>;
+  businesses: Array<{
+    id: string;
+    regionId: string;
+    ownerUserId: string;
+    name: LocalizedText;
+    category?: string;
+    description?: LocalizedText;
+    status: string;
+  }>;
   branches: Array<{
     id: string;
     businessId: string;
@@ -47,7 +64,9 @@ interface Fixtures {
   products: Array<{
     id: string;
     businessId: string;
-    name: { en: string; ar?: string };
+    name: LocalizedText;
+    category?: string;
+    description?: LocalizedText;
     status: string;
     variant: { id: string; sku: string; label: string; priceMinor: number; unit: string };
     inventory: { branchId: string; onHand: number };
@@ -74,8 +93,11 @@ async function main() {
   await client.connect();
   try {
     if (reset) await resetData(client, fx, appEnv, forceLocal);
-    await seed(client, fx);
+    const refreshed = await seed(client, fx);
     console.log(`demo seed complete (${fx.businesses.length} businesses, ${fx.products.length} products, ${fx.users.length} users)`);
+    if (refreshed.businesses || refreshed.products) {
+      console.log(`refreshed descriptive text of ${refreshed.businesses} existing demo business(es) and ${refreshed.products} product(s)`);
+    }
     console.log('Sign in via OTP with an example.invalid email from demo-fixtures.json; codes appear in the dev OTP inbox.');
   } finally {
     await client.end();
@@ -102,7 +124,9 @@ async function resetData(client: Client, fx: Fixtures, appEnv: string, forceLoca
   console.log(`reset: truncated ${tables.length} tables`);
 }
 
-async function seed(client: Client, fx: Fixtures) {
+/** Seeds missing rows; returns how many existing fixture businesses/products had their descriptive text refreshed. */
+async function seed(client: Client, fx: Fixtures): Promise<{ businesses: number; products: number }> {
+  const refreshed = { businesses: 0, products: 0 };
   await client.query('BEGIN');
   try {
     for (const r of fx.regions) {
@@ -131,9 +155,18 @@ async function seed(client: Client, fx: Fixtures) {
       );
     }
     for (const b of fx.businesses) {
-      await client.query(
-        `INSERT INTO businesses(id, region_id, owner_user_id, slug, name_en, name_ar, description_en, category, status, public_contact, is_demo)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'{}',true) ON CONFLICT (id) DO NOTHING`,
+      // Descriptive text is refreshed on re-seed, but only on a fixture business that is still a demo business.
+      const r = await client.query(
+        `INSERT INTO businesses(id, region_id, owner_user_id, slug, name_en, name_ar, description_en, description_ar, category, status,
+                                public_contact, is_demo)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'{}',true)
+         ON CONFLICT (id) DO UPDATE
+           SET name_en = EXCLUDED.name_en, name_ar = EXCLUDED.name_ar, description_en = EXCLUDED.description_en,
+               description_ar = EXCLUDED.description_ar, category = EXCLUDED.category, version = businesses.version + 1, updated_at = now()
+         WHERE businesses.is_demo
+           AND (businesses.name_en, businesses.name_ar, businesses.description_en, businesses.description_ar, businesses.category)
+               IS DISTINCT FROM (EXCLUDED.name_en, EXCLUDED.name_ar, EXCLUDED.description_en, EXCLUDED.description_ar, EXCLUDED.category)
+         RETURNING (xmax = 0) AS inserted`,
         [
           b.id,
           b.regionId,
@@ -141,11 +174,13 @@ async function seed(client: Client, fx: Fixtures) {
           b.name.en.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
           b.name.en,
           b.name.ar ?? null,
-          'Synthetic demonstration merchant — not a real business.',
-          'LOCAL_GOODS',
+          b.description?.en ?? 'Synthetic demonstration merchant — not a real business.',
+          b.description?.ar ?? null,
+          b.category ?? 'LOCAL_GOODS',
           b.status,
         ],
       );
+      if (r.rows[0] && !r.rows[0].inserted) refreshed.businesses += 1;
       await client.query(
         `INSERT INTO business_memberships(business_id, user_id, role, all_branches) VALUES ($1,$2,'OWNER',true)
          ON CONFLICT (business_id, user_id) DO NOTHING`,
@@ -180,11 +215,30 @@ async function seed(client: Client, fx: Fixtures) {
       }
     }
     for (const p of fx.products) {
-      await client.query(
-        `INSERT INTO products(id, business_id, name_en, name_ar, description_en, category, status) VALUES ($1,$2,$3,$4,$5,$6,$7)
-         ON CONFLICT (id) DO NOTHING`,
-        [p.id, p.businessId, p.name.en, p.name.ar ?? null, 'Synthetic demonstration product.', 'LOCAL_GOODS', p.status],
+      // Same rule for products: only the fixture product of its own fixture business, and only while that is a demo business.
+      const r = await client.query(
+        `INSERT INTO products(id, business_id, name_en, name_ar, description_en, description_ar, category, status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+         ON CONFLICT (id) DO UPDATE
+           SET name_en = EXCLUDED.name_en, name_ar = EXCLUDED.name_ar, description_en = EXCLUDED.description_en,
+               description_ar = EXCLUDED.description_ar, category = EXCLUDED.category, version = products.version + 1, updated_at = now()
+         WHERE products.business_id = EXCLUDED.business_id
+           AND EXISTS (SELECT 1 FROM businesses b WHERE b.id = products.business_id AND b.is_demo)
+           AND (products.name_en, products.name_ar, products.description_en, products.description_ar, products.category)
+               IS DISTINCT FROM (EXCLUDED.name_en, EXCLUDED.name_ar, EXCLUDED.description_en, EXCLUDED.description_ar, EXCLUDED.category)
+         RETURNING (xmax = 0) AS inserted`,
+        [
+          p.id,
+          p.businessId,
+          p.name.en,
+          p.name.ar ?? null,
+          p.description?.en ?? 'Synthetic demonstration product.',
+          p.description?.ar ?? null,
+          p.category ?? 'LOCAL_GOODS',
+          p.status,
+        ],
       );
+      if (r.rows[0] && !r.rows[0].inserted) refreshed.products += 1;
       await client.query(
         `INSERT INTO product_variants(id, business_id, product_id, sku, label, price_minor, unit) VALUES ($1,$2,$3,$4,$5,$6,$7)
          ON CONFLICT (id) DO NOTHING`,
@@ -226,6 +280,7 @@ async function seed(client: Client, fx: Fixtures) {
       }
     }
     await client.query('COMMIT');
+    return refreshed;
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
