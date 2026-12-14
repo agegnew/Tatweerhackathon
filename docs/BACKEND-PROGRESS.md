@@ -1,8 +1,8 @@
 # Backend progress — M0 to M3, operations and P2 (Agegnew)
 
-**Snapshot:** 9 December 2026, Asia/Dubai. All 37 of Agegnew's backend tasks are implemented and merged on `main`: M0–M3, BE-036/037 (privacy, operations) and the P2 tasks BE-029, BE-031, BE-033 and BE-040. Simeion's P2 tasks BE-030, BE-032 and BE-034 are implemented and merged on `main` (PRs #1 to #3, 9 Dec 2026). Implementation mode: **simulator** for payments, the dev inbox for OTP, and local storage for media. No live provider is connected (D-003).
+**Snapshot:** 9 December 2026, Asia/Dubai. All 37 of Agegnew's backend tasks are implemented and merged on `main`: M0–M3, BE-036/037 (privacy, operations) and the P2 tasks BE-029, BE-031, BE-033 and BE-040. Simeion's P2 tasks BE-030, BE-032 and BE-034 are implemented and merged on `main` (PRs #1 to #3, 9 Dec 2026). **Update 14 December 2026:** the leftovers branch `be/leftovers-gate-sku-contract-seed` fixes the BE-029 funding gate (delivery charge), the BE-031 per-SKU cap, the contract booleans, and adds descriptive demo data plus `pnpm demo:content` (wallet money, a challenge, a reward and a published Liwa Box). The AI Liwa Guide is on `be/ai-liwa-guide` (`docs/AI-GUIDE.md`). Implementation mode: **simulator** for payments, the dev inbox for OTP, and local storage for media. No live provider is connected (D-003).
 
-This file tracks the backend as built. The v1.0 documentation package (`docs/Liwa-Documentation-v1.0/`) is left unchanged so its `SHA256SUMS.txt` still verifies. Copy the statuses below into `22-PROGRESS.md` when the team updates the package.
+This file tracks the backend as built. Changes to the v1.0 documentation package (`docs/Liwa-Documentation-v1.0/`) are limited to contract fixes and additions, the demo fixtures and `TASK-INDEX.csv`; `SHA256SUMS.txt` is recomputed with each, so it still verifies. Copy the statuses below into `22-PROGRESS.md` when the team updates the package.
 
 ## 1. How to run and verify
 
@@ -12,6 +12,7 @@ pnpm install --frozen-lockfile
 cd backend
 pnpm db:migrate                          # versioned SQL migrations (checksummed, advisory-locked)
 pnpm demo:reset                          # wipes app data and seeds the synthetic Liwa demo world (guarded: local/demo/test only)
+pnpm demo:content [baseUrl]              # against a RUNNING demo API: wallet money, Passport challenge, reward, published Liwa Box (idempotent)
 pnpm dev                                 # API on :4000, outbox worker + jobs in-process
 pnpm smoke:demo                          # live HTTP smoke: discovery → OTP login → QR checkout → claim → cash → order → stamp → receipt
 pnpm typecheck && pnpm lint && pnpm test # unit + integration suites on real PostgreSQL (one disposable DB per spec file)
@@ -52,6 +53,8 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
   - A success webhook that matches no known attempt is retried while it is recent, then quarantined.
   - A provider status check must report amount, currency and destination before a success is applied.
 
+- **Leftovers (14 Dec 2026, `be/leftovers-gate-sku-contract-seed`):** new tests: `campaigns.spec.ts` delivery-charge gate (fails without the fix), unit `box-rules.spec.ts` (4). Focused run `box-rules`, `campaigns`, `liwa-box`: **51/51**. `demo:content` ran twice against a fresh `demo:reset` (second run all "already present"), then `smoke:demo` OK.
+
 **OpenAPI coverage:** 189 of 189 operations are implemented (route table of the running app checked against `openapi.yaml`, 9 Dec 2026). The last 7 were Simeion's: `quoteBox` and `validateCampaignEconomics` (BE-030), `listMerchantSettlements`, `listRegionSettlements` and `simulateSettlementRelease` (BE-032), `getMerchantReports` and `getRegionalReports` (BE-034).
 
 ## 3. Task status
@@ -90,9 +93,9 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
 | BE-036 | Privacy, audit and retention | IN_REVIEW | `PersonalDataRegistry`: each module exports, restricts, erases and sweeps only its own tables. Staged deletion: restrict at once, anonymize after a configurable grace period. Blockers: open orders, refunds or disputes, payment in progress, business owner. Encrypted exports that expire. Audit rows are append-only (trigger + role). Retention sweeps. Periods are placeholders (D-011). |
 | BE-037 | Deployment, backups, observability | IN_REVIEW | Single image; staging compose with a private DB, one-shot migrations and a Caddy edge; limited DB role; release, backup and isolated restore scripts with read-only reconciliation; JSON redacted logs; private Prometheus metrics; readiness checks migrations; `EXTERNAL_EFFECTS_ENABLED=false` quarantine; CI workflow. Rehearsed locally (§2), not yet on a real host. |
 | BE-038 | Security and reliability gates | IN_REVIEW | Race, replay and forgery tests per slice, an independent review, and a passing full suite in band on the integrated tip (§2). Log-leakage and audit-immutability tests were added with BE-036/037. P2 adds last-item races, duplicate finalization, double-spend and stale-terms tests. |
-| BE-039 | Fixtures and demo reset | IN_REVIEW | `pnpm demo:seed` / `demo:reset` (guarded, idempotent); `pnpm smoke:demo`; dev OTP inbox. |
+| BE-039 | Fixtures and demo reset | IN_REVIEW | `pnpm demo:seed` / `demo:reset` (guarded, idempotent); `pnpm smoke:demo`; dev OTP inbox. Demo businesses and products carry categories, Arabic names and EN/AR descriptions (still marked as invented). `pnpm demo:content` creates wallet money, a published Passport challenge, its reward and a published Liwa Box through the real API. |
 | BE-029 | Community campaigns and merchant consent | IN_REVIEW | Admin lifecycle DRAFT → INVITING → READY → PUBLISHED ⇄ PAUSED → ENDED; versions sealed at first invitation and immutable once published (DB triggers); merchant acceptance per exact version with a terms hash; admins cannot accept for a merchant; allocation never below reserved + sold; withdrawal keeps obligations. Publish needs a fresh BE-030 validation (`ECONOMICS_NOT_VALIDATED`). Public projection hides payouts and funding. |
-| BE-031 | Box checkout and merchant child orders | IN_REVIEW | `prepareBoxOrder` consumes a BE-030 quote and reserves capacity, campaign allocations, stock and funding in one transaction; release on expiry/cancel/failure exactly once. Payment creates one order group and one child order per merchant (channel BOX); one stamp per completed child. Hub operators advance fulfillment; merchants see only their child. Delivery simulated (D-005). |
+| BE-031 | Box checkout and merchant child orders | IN_REVIEW | `prepareBoxOrder` consumes a BE-030 quote and reserves capacity, campaign allocations, stock and funding in one transaction; release on expiry/cancel/failure exactly once. Payment creates one order group and one child order per merchant (channel BOX); one stamp per completed child. Hub operators advance fulfillment; merchants see only their child. Delivery simulated (D-005). The box rules' `maximumPerSku` counts a variant across all campaign products that offer it (`MAXIMUM_PER_SKU {variantId, selected, maximum}`), like the BE-030 quote. |
 | BE-033 | AirPay demo wallet | IN_REVIEW | Double-entry ledger (immutable transfers, locked accounts, no negative balance); demo credits; `DEMO_WALLET` in-store payment through the normal finalization; refunds as reversals. 404 outside local/test/demo. |
 | BE-040 | Optional AI listing/translation drafts | IN_REVIEW | `createAiDraft` behind a provider port, **disabled by default** (503). Opt-in Claude adapter. Drafts are returned only, never applied; prompt uses approved product fields only. |
 | BE-032 | Settlement statements and payout simulation | IN_REVIEW | One simulated statement per Liwa Box merchant child, built from `box.order_group.paid` and database facts: payable = accepted per-item payouts (checked against campaign products, the merchant's acceptance and the frozen order lines), platform fee 0 (D-006), box funding and sponsor contributions frozen in the terms snapshot. Refunds append one payout reversal per refund line (returned units reverse the per-unit payout, money-only compensations the same share of the line payout, the completing refund the exact remainder: T-040, no drift). Holds: open refund, dispute, cancelled child, funding shortfall (missing sponsor contribution), reconciliation mismatch. `simulateSettlementRelease` records a labelled simulated release only (demo environments). No transfer route exists; allocations are frozen and adjustments append-only in the database. |
@@ -103,15 +106,7 @@ Demo users sign in by email OTP (for example `cashier@example.invalid` or `visit
 
 ## 4. Things the frontend needs to know
 
-**Contract anchor defects.** In `api/openapi.yaml` a shared YAML anchor turns some booleans into `const: true`. The backend returns and accepts real booleans for:
-- `Consent.granted` / `ConsentInput.granted`
-- `Notification.read`
-- `HoursInterval.closesNextDay`
-- `Review.purchaseRefunded`
-- challenge `allowHistoricalStamps`
-- visit `confirmed` / `completed`
-
-Fix the anchors before generating clients.
+**Contract booleans (fixed 14 Dec 2026).** A shared YAML anchor in `api/openapi.yaml` used to turn 28 boolean fields into `const: true` (for example `Consent.granted`, `Notification.read`, `HoursInterval.closesNextDay`, `isOpenNow`, `allBranches`, `active`, `isDemo`, challenge `allowHistoricalStamps`, visit `confirmed`/`completed`), and `Review.purchaseRefunded` was pinned the same way. They are now plain `type: boolean`, as the backend always returned. `const: true` is left only where the value really is always true: acknowledgements (`Ack.accepted`, `confirmedMerchantAndTotal`, `handoverConfirmed`, `cashReturnedConfirmed`), the `openNow`/`following` query flags, `isSimulated` on settlements, `paymentRequired`, `originalMethodOnly` and `requiresOwnerApproval`. Regenerate clients from the current file.
 
 **If-Match handling.**
 - Where the contract declares If-Match, it is required: 400 `IF_MATCH_REQUIRED` when missing, 412 `VERSION_CONFLICT` when stale.
@@ -201,7 +196,7 @@ Fix the anchors before generating clients.
 - No API cancels a campaign, and there is no per-customer box limit (neither is in the contract).
 - Box payment by demo wallet is not offered: there is no campaign collection account (D-006). Group-level delivery and fees cannot be refunded (no contract endpoint). A merchant's box lines from several branches use the first line's branch for the child order. A FAILED box leaves its children CONFIRMED as exceptions for the merchant or support to resolve.
 - Settlements (BE-032): a money-only compensation (refund line without quantity) reverses the same share of the line payout as the share of the buyer allocation refunded. This is the recorded baseline (`liwa.settlement.refund-policy/1`), not a clause the merchant accepted; the campaign terms have no compensation clause yet. There is no API to resolve a `FUNDING_SHORTFALL` or `RECONCILIATION_MISMATCH` hold, to see the released amount or the recovery due after a release (the contract `Settlement` has no such fields), or to settle group-level delivery/fees. There is no dispute flow, so `DISPUTED` comes only from the order's financial status. The stored `status` column is the last recorded value; the API computes the live one.
-- The demo wallet is in-store only; guests see `DEMO_WALLET` listed but get 422 `METHOD_UNAVAILABLE`. The demo seed has no wallet funds.
+- The demo wallet is in-store only; guests see `DEMO_WALLET` listed but get 422 `METHOD_UNAVAILABLE`. `pnpm demo:content` gives `visitor@` and `visitor2@example.invalid` AED 1,000 of demo money (fixed 14 Dec 2026).
 - AI drafts: provider cost and terms need approval before `AI_DRAFT_PROVIDER=anthropic` is used outside development. The idempotency transaction holds one DB connection during the provider call (timeout ≤ 30 s, rate limits 20/user/h and 60/business/h).
 
 **Infrastructure (BE-037)**
@@ -306,7 +301,7 @@ Agegnew's next free numbers are 0480–0499, then 0600–0699.
 **Known gaps**
 - No per-customer box limit (not in the contract or `BoxRules`).
 - Box `quotes` rows are not in a privacy contributor yet (like in-store quotes); they hold the payer id and the selection, no address.
-- BE-029's publication gate compares the bound with `priceMinor` only, so a box covered by price + delivery charge still needs at least one funding record to publish.
+- ~~BE-029's publication gate compares the bound with `priceMinor` only~~ Fixed 14 Dec 2026: the gate now counts the delivery charge the customer pays (`priceMinor + fulfillmentPlan.deliveryMinor`), matching the BE-030 proof; the `UNFUNDED_CAMPAIGN` detail carries `deliveryMinor`.
 
 **Evidence**
 - Unit `box-economics.spec.ts` (18): validator codes, 400 random small catalogues where every quantity vector is enumerated and the solver equals the best allowed basket, 250 random campaigns where every allowed basket is covered by a passing proof (and a failing proof names an uncovered one), T-038 with one expensive SKU, safe cap rounding.

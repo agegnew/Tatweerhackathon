@@ -7,8 +7,7 @@ import { FundedRewardSummary } from '../rewards/rewards.service';
 import { ASSURANCE_LEVELS, ChallengeRules, normalizeRules, STAMP_KINDS } from './challenge-rules';
 
 /**
- * OpenAPI ChallengeRules / ChallengeInput. Note on `allowHistoricalStamps`: the published schema renders it as
- * `const: true` through a shared YAML anchor (`*id003`, the same node as `openNow`), while 07-PASSPORT §5 and the
+ * OpenAPI ChallengeRules / ChallengeInput. `allowHistoricalStamps` is a real boolean; 07-PASSPORT §5 and the
  * demo fixture use `false` as the no-backfill default. Both booleans are accepted and stored as given; the
  * evaluator honours them (see challenge-rules.ts). `repeatable` stays `false` (v1 baseline).
  */

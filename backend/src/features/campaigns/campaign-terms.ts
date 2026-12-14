@@ -7,8 +7,8 @@ import type { Row } from '../../core/database/db';
  * Participation), their validation, canonical hashing and DTO projections (BE-029, 08 §3–§4, BR-034).
  *
  * Contract notes:
- *  - `rules.allowOtherPromotions`, `fulfillmentPlan.isSimulated` and `FundingInput.isSimulated` render as
- *    `const: true` (the shared YAML-anchor defect); real booleans are accepted and returned. The prototype only
+ *  - `rules.allowOtherPromotions`, `fulfillmentPlan.isSimulated` and `FundingInput.isSimulated` are real
+ *    booleans, accepted and returned as given. The prototype only
  *    supports simulated fulfillment and funding (D-005/D-008 OPEN-LIVE), so `isSimulated: false` is refused with
  *    422 SIMULATION_ONLY by the services.
  *  - jsonb columns (`rules`, `fulfillment_plan`, `cost_policy`) are written from these schemas and re-validated on

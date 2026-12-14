@@ -9369,7 +9369,8 @@ paths:
               type: object
               additionalProperties: false
               properties:
-                confirmed: *id003
+                confirmed:
+                  type: boolean
                 reason:
                   type: string
                   maxLength: 1000
@@ -20598,7 +20599,8 @@ components:
           type: integer
           minimum: 0
           maximum: 1000000
-        isDemo: *id003
+        isDemo:
+          type: boolean
         logo:
           $ref: '#/components/schemas/PublicMedia'
         cover:
@@ -20632,7 +20634,8 @@ components:
         branchIds:
           type: array
           items: *id002
-        allBranches: *id003
+        allBranches:
+          type: boolean
         status:
           type: string
           enum:
@@ -20703,7 +20706,8 @@ components:
         branchIds:
           type: array
           items: *id002
-        allBranches: *id003
+        allBranches:
+          type: boolean
       required:
       - identifier
       - role
@@ -20745,7 +20749,8 @@ components:
         branchIds:
           type: array
           items: *id002
-        allBranches: *id003
+        allBranches:
+          type: boolean
         status:
           type: string
           enum:
@@ -20807,7 +20812,8 @@ components:
           type: string
           maxLength: 5
           pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
-        closesNextDay: *id003
+        closesNextDay:
+          type: boolean
       required:
       - weekday
       - opensLocal
@@ -20873,7 +20879,8 @@ components:
           type: integer
           minimum: 1
           maximum: 1000000
-        isOpenNow: *id003
+        isOpenNow:
+          type: boolean
       required:
       - id
       - businessId
@@ -20892,7 +20899,8 @@ components:
         localDate:
           type: string
           format: date
-        closed: *id003
+        closed:
+          type: boolean
         intervals:
           type: array
           items:
@@ -20905,7 +20913,8 @@ components:
               closesLocal:
                 type: string
                 maxLength: 5
-              closesNextDay: *id003
+              closesNextDay:
+                type: boolean
             required:
             - opensLocal
             - closesLocal
@@ -20940,7 +20949,8 @@ components:
           type: string
           maxLength: 100
         attributes: *id007
-        active: *id003
+        active:
+          type: boolean
       required:
       - sku
       - label
@@ -20961,7 +20971,8 @@ components:
         unit: *id019
         taxCode: *id020
         attributes: *id007
-        active: *id003
+        active:
+          type: boolean
         version:
           type: integer
           minimum: 1
@@ -21547,7 +21558,8 @@ components:
           - PENDING_SYNC
           - AWARDED
           - INELIGIBLE
-        isSimulated: *id003
+        isSimulated:
+          type: boolean
       required:
       - id
       - status
@@ -21668,7 +21680,8 @@ components:
           - HOSTED_PAYMENT
           - MERCHANT_CONFIRMATION
           - RECONCILIATION
-        isSimulated: *id003
+        isSimulated:
+          type: boolean
       required:
       - id
       - checkoutId
@@ -21809,7 +21822,8 @@ components:
           - AWARDED
           - INELIGIBLE
           - REVERSED
-        canReview: *id003
+        canReview:
+          type: boolean
         version:
           type: integer
           minimum: 1
@@ -21858,7 +21872,8 @@ components:
             - refundId
             - amountMinor
             - status
-        isDemo: *id003
+        isDemo:
+          type: boolean
       required:
       - order
       - issuedAt
@@ -22017,7 +22032,6 @@ components:
           - SIMULATED
         purchaseRefunded:
           type: boolean
-          const: true
         reply:
           type: string
           maxLength: 3000
@@ -22118,7 +22132,8 @@ components:
                 type: integer
                 minimum: 1
                 maximum: 1000000
-              completed: *id003
+              completed:
+                type: boolean
             required:
             - challengeId
             - count
@@ -22170,7 +22185,8 @@ components:
             - PROVIDER_VERIFIED
             - SIMULATED
           maxItems: 3
-        allowHistoricalStamps: *id003
+        allowHistoricalStamps:
+          type: boolean
         repeatable:
           type: boolean
           const: false
@@ -22466,7 +22482,8 @@ components:
           type: integer
           minimum: 1
           maximum: 1000000
-        stackable: *id003
+        stackable:
+          type: boolean
       required:
       - eligibleVariantIds
       - minimumSpendMinor
@@ -22556,7 +22573,8 @@ components:
           type: integer
           minimum: 1
           maximum: 100000
-        allowOtherPromotions: *id003
+        allowOtherPromotions:
+          type: boolean
       required:
       - itemCount
       - minimumDistinctBusinesses
@@ -22587,7 +22605,8 @@ components:
             maxLength: 200
         deliveryMinor: *id006
         cutoffAt: *id005
-        isSimulated: *id003
+        isSimulated:
+          type: boolean
       required:
       - mode
       - operatorName
@@ -22777,7 +22796,8 @@ components:
           type: string
           maxLength: 200
         committedMinor: *id006
-        isSimulated: *id003
+        isSimulated:
+          type: boolean
       required:
       - funderName
       - commitmentReference
@@ -22787,7 +22807,8 @@ components:
       type: object
       additionalProperties: false
       properties:
-        valid: *id003
+        valid:
+          type: boolean
         campaignVersion:
           type: integer
           minimum: 1
@@ -22883,7 +22904,8 @@ components:
           type: integer
           minimum: 1
           maximum: 50
-        valid: *id003
+        valid:
+          type: boolean
         issues:
           type: array
           items:
@@ -22948,7 +22970,8 @@ components:
           enum:
           - MERCHANT_MARKETING
           - REGION_MARKETING
-        granted: *id003
+        granted:
+          type: boolean
         policyVersion: &id053
           type: string
           maxLength: 100
@@ -22987,7 +23010,8 @@ components:
         regionId: *id002
         channel: *id051
         purpose: *id052
-        granted: *id003
+        granted:
+          type: boolean
         policyVersion: *id053
         source: *id054
         changedAt: *id005
@@ -23019,7 +23043,8 @@ components:
           type: string
           maxLength: 500
         createdAt: *id005
-        read: *id003
+        read:
+          type: boolean
       required:
       - id
       - kind
@@ -23538,7 +23563,6 @@ components:
           - SIMULATED
         purchaseRefunded:
           type: boolean
-          const: true
         reply:
           type: string
           maxLength: 3000
@@ -23571,7 +23595,8 @@ components:
           type: integer
           minimum: 1
           maximum: 1000000
-        active: *id003
+        active:
+          type: boolean
       required:
       - id
       - regionId
@@ -23641,7 +23666,8 @@ components:
           $ref: '#/components/schemas/MoneySummary'
         fulfillment:
           $ref: '#/components/schemas/FulfillmentView'
-        isSimulated: *id003
+        isSimulated:
+          type: boolean
       required:
       - id
       - reference

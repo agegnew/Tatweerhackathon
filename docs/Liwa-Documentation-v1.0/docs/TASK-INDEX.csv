@@ -1,5 +1,5 @@
 id,title,owner,priority,dependencies,status,document,acceptance_reference,evidence
-FE-001,Create the frontend workspace,Nati,P0,None; coordinate BE-001,TODO,19-FRONTEND-TASKS.md,FE-001,Not started
+FE-001,Create the frontend workspace,Nati,P0,None; coordinate BE-001,IN_REVIEW,19-FRONTEND-TASKS.md,FE-001,"Merged to main (d50ab1f): customer, business and admin app workspace"
 FE-002,Create the shared design system,Nati,P0,FE-001,TODO,19-FRONTEND-TASKS.md,FE-002,Not started
 FE-003,"Establish English, Arabic and RTL",Nati,P0,"FE-001, FE-002",TODO,19-FRONTEND-TASKS.md,FE-003,Not started
 FE-004,Generate API client and realistic mocks,Simeion,P0,FE-001; INT-001 contract agreement,TODO,19-FRONTEND-TASKS.md,FE-004,Not started
@@ -72,17 +72,17 @@ BE-025,Implement after-visit single-merchant ordering,Agegnew,P1,"BE-006, BE-007
 BE-026,Implement follows and separate communication consent,Agegnew,P1,"BE-003, BE-005",IN_REVIEW,20-BACKEND-TASKS.md,BE-026,Implemented on main (fe723a8); evidence in docs/BACKEND-PROGRESS.md
 BE-027,Implement transactional and consented notifications,Agegnew,P1,"BE-014, BE-026",IN_REVIEW,20-BACKEND-TASKS.md,BE-027,Implemented on main (fe723a8); evidence in docs/BACKEND-PROGRESS.md
 BE-028,Implement Return to Liwa events and future offers,Agegnew,P1,"BE-004, BE-005, BE-024, BE-026",IN_REVIEW,20-BACKEND-TASKS.md,BE-028,Implemented on main (fe723a8); evidence in docs/BACKEND-PROGRESS.md
-BE-029,Implement community campaign proposals and consent,Agegnew,P2,"BE-004, BE-005, BE-006, BE-007, BE-022",IN_REVIEW,20-BACKEND-TASKS.md,BE-029,Merged to main; campaigns.spec 24 tests; BE-030 seam CampaignEconomicsService; evidence in docs/BACKEND-PROGRESS.md
-BE-030,Validate box economics and selection constraints,Simeion,P2,"BE-029, BE-007",TODO,20-BACKEND-TASKS.md,BE-030,Not started
-BE-031,Implement box checkout and merchant child orders,Agegnew,P2,"BE-025, BE-029, BE-030, BE-014",IN_REVIEW,20-BACKEND-TASKS.md,BE-031,Merged to main; liwa-box.spec 22 tests; BE-030 quote seam box-quote.contract.ts; delivery simulated (D-005)
-BE-032,Implement settlement statements and payout simulation,Simeion,P2,"BE-020, BE-031",TODO,20-BACKEND-TASKS.md,BE-032,Not started
+BE-029,Implement community campaign proposals and consent,Agegnew,P2,"BE-004, BE-005, BE-006, BE-007, BE-022",IN_REVIEW,20-BACKEND-TASKS.md,BE-029,"Merged to main; campaigns.spec 24 tests; BE-030 seam CampaignEconomicsService; evidence in docs/BACKEND-PROGRESS.md; publication gate counts the delivery charge (14 Dec 2026, be/leftovers-gate-sku-contract-seed)"
+BE-030,Validate box economics and selection constraints,Simeion,P2,"BE-029, BE-007",IN_REVIEW,20-BACKEND-TASKS.md,BE-030,Merged to main (PR #2); box-economics.spec 17 tests; evidence in docs/BACKEND-PROGRESS.md §8
+BE-031,Implement box checkout and merchant child orders,Agegnew,P2,"BE-025, BE-029, BE-030, BE-014",IN_REVIEW,20-BACKEND-TASKS.md,BE-031,Merged to main; liwa-box.spec 22 tests; BE-030 quote seam box-quote.contract.ts; delivery simulated (D-005); per-SKU cap counts a variant across campaign products (14 Dec 2026)
+BE-032,Implement settlement statements and payout simulation,Simeion,P2,"BE-020, BE-031",IN_REVIEW,20-BACKEND-TASKS.md,BE-032,Merged to main (PRs #3 and #10); settlements.spec and settlement-math.spec; evidence in docs/BACKEND-PROGRESS.md
 BE-033,Implement the AirPay wallet demonstration adapter,Agegnew,P2,"BE-010, BE-013, BE-020",IN_REVIEW,20-BACKEND-TASKS.md,BE-033,Merged to main; demo-wallet.spec 14 tests; local/test/demo only
-BE-034,Implement internal business and community reporting,Simeion,P2; basic evidence queries earlier,"BE-015, BE-016, BE-020, BE-026",TODO,20-BACKEND-TASKS.md,BE-034,Not started
+BE-034,Implement internal business and community reporting,Simeion,P2; basic evidence queries earlier,"BE-015, BE-016, BE-020, BE-026",IN_REVIEW,20-BACKEND-TASKS.md,BE-034,Merged to main (PR #1); analytics.spec, analytics-report.spec and report-window.spec; evidence in docs/BACKEND-PROGRESS.md §7
 BE-035,Implement administrative verification and moderation,Agegnew,P0 basic; P1 expanded,"BE-004, BE-005",IN_REVIEW,20-BACKEND-TASKS.md,BE-035,Implemented on main (fe723a8); evidence in docs/BACKEND-PROGRESS.md
 BE-036,"Implement privacy, audit and retention jobs",Agegnew,P0 minimum controls; P1 full requests,"BE-003, BE-004, BE-014",IN_REVIEW,20-BACKEND-TASKS.md,BE-036,Merged to main (edc1125); full suite 427/427; evidence in docs/BACKEND-PROGRESS.md
 BE-037,"Implement deployment, backups and observability",Agegnew,P0,"BE-001, BE-002",IN_REVIEW,20-BACKEND-TASKS.md,BE-037,Merged to main (edc1125); local deployment/backup/restore rehearsal; evidence in docs/BACKEND-PROGRESS.md
 BE-038,Verify transaction security and reliability gates,Agegnew,"P0, repeated for P1/P2 changes","BE-004, BE-012, BE-013, BE-016, BE-020",IN_REVIEW,20-BACKEND-TASKS.md,BE-038,Full suite in band 506/506 (47 suites) on the integrated P2 tip; race/replay/forgery tests per slice; independent review
-BE-039,Create reproducible fixtures and demo reset tooling,Agegnew,P0,"BE-002, BE-005, BE-006",IN_REVIEW,20-BACKEND-TASKS.md,BE-039,Implemented on main (fe723a8); evidence in docs/BACKEND-PROGRESS.md
+BE-039,Create reproducible fixtures and demo reset tooling,Agegnew,P0,"BE-002, BE-005, BE-006",IN_REVIEW,20-BACKEND-TASKS.md,BE-039,"Implemented on main (fe723a8); evidence in docs/BACKEND-PROGRESS.md; demo:content seeds wallet money, challenge, reward and a published Liwa Box (14 Dec 2026)"
 BE-040,Add optional merchant listing and translation drafts,Agegnew,P2 optional,"BE-006, BE-008, BE-004",IN_REVIEW,20-BACKEND-TASKS.md,BE-040,Merged to main; disabled by default; content-assist specs 11 tests; provider approval needed before live use
 INT-001,Freeze the first contract and start both workspaces,Nati + Agegnew + Simeion,P0,FE-001–007; BE-001–004,TODO,21-INTEGRATION-PLAN.md,INT-001,Not started
 INT-002,"Integrate onboarding, catalog and discovery",Nati + Agegnew + Simeion,P0,"INT-001; FE-008–013, FE-033; BE-005–009, BE-035",TODO,21-INTEGRATION-PLAN.md,INT-002,Not started

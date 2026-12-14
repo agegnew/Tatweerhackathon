@@ -48,8 +48,18 @@ log "api ready"
 
 port=$(env_value LIWA_HTTP_PORT); port=${port:-80}
 app_env=$(env_value APP_ENV)
-inbox=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/v1/dev/otp-inbox/latest?destination=nobody@example.invalid" || true)
-metrics=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/internal/metrics" || true)
+# HTTP status through the proxy. It may have just been recreated, so retry for up to 20 s while nothing answers (000).
+probe() {
+  j=0
+  while :; do
+    code=$(curl -s -o /dev/null -w '%{http_code}' "$1" || true)
+    if [ "$code" != "000" ] || [ $j -ge 20 ]; then break; fi
+    j=$((j+1)); sleep 1
+  done
+  printf '%s' "$code"
+}
+inbox=$(probe "http://127.0.0.1:$port/v1/dev/otp-inbox/latest?destination=nobody@example.invalid")
+metrics=$(probe "http://127.0.0.1:$port/internal/metrics")
 log "public checks: dev-otp-inbox=$inbox internal/metrics=$metrics (APP_ENV=$app_env)"
 [ "$metrics" = "404" ] || die "/internal/metrics is reachable through the proxy"
 if [ "$app_env" = "production" ] || [ "$app_env" = "staging" ]; then [ "$inbox" = "404" ] || die "demo route exposed on $app_env"; fi

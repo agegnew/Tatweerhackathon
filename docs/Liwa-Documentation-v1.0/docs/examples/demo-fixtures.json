@@ -103,7 +103,13 @@
       "regionId": "00000000-0000-4000-8000-000000000001",
       "ownerUserId": "00000000-0000-4000-8000-000000000020",
       "name": {
-        "en": "Demo Palm Pantry"
+        "en": "Demo Palm Pantry",
+        "ar": "مخزن النخلة التجريبي"
+      },
+      "category": "DATES_AND_HONEY",
+      "description": {
+        "en": "Demo Palm Pantry is a demonstration pantry stall with a pack of dates, a jar of honey and a coffee pack, ready for collection at a demo point in the Liwa test area. It suits visitors who want pantry treats to take home or share. This is a synthetic demo business with invented products and prices; it is not a real shop.",
+        "ar": "مخزن النخلة التجريبي ركن تجريبي يعرض علبة تمر ومرطبان عسل وعبوة قهوة للاستلام من نقطة تجريبية في منطقة اختبار ليوا. يناسب الزوار الباحثين عن أطعمة يأخذونها إلى البيت أو يشاركونها. هذا نشاط تجاري تجريبي ببيانات ومنتجات وأسعار مختلقة، وليس متجرًا حقيقيًا."
       },
       "status": "VERIFIED",
       "isDemo": true,
@@ -114,7 +120,13 @@
       "regionId": "00000000-0000-4000-8000-000000000001",
       "ownerUserId": "00000000-0000-4000-8000-000000000021",
       "name": {
-        "en": "Demo Dune Crafts"
+        "en": "Demo Dune Crafts",
+        "ar": "حِرف الكثبان التجريبية"
+      },
+      "category": "CRAFTS_AND_WEAVING",
+      "description": {
+        "en": "Demo Dune Crafts is a demonstration craft stall showing woven coasters, bars of handmade soap and palm-leaf bookmarks. It suits visitors looking for small, light gifts that are easy to carry. This is a synthetic demo business with invented products and prices; it is not a real shop.",
+        "ar": "حِرف الكثبان التجريبية ركن حِرف تجريبي يعرض قواعد أكواب منسوجة وصابونًا يدوي الصنع وفواصل كتب من سعف النخيل. يناسب الزوار الباحثين عن هدايا صغيرة وخفيفة يسهل حملها. هذا نشاط تجاري تجريبي ببيانات ومنتجات وأسعار مختلقة، وليس متجرًا حقيقيًا."
       },
       "status": "VERIFIED",
       "isDemo": true,
@@ -125,7 +137,13 @@
       "regionId": "00000000-0000-4000-8000-000000000001",
       "ownerUserId": "00000000-0000-4000-8000-000000000022",
       "name": {
-        "en": "Demo Oasis Roastery"
+        "en": "Demo Oasis Roastery",
+        "ar": "محمصة الواحة التجريبية"
+      },
+      "category": "COFFEE_ROASTERY",
+      "description": {
+        "en": "Demo Oasis Roastery is a demonstration coffee stall offering a pack of roasted coffee, a pouch of cooking spices and a bottle of date syrup. It suits visitors who want coffee or kitchen spices to take home. This is a synthetic demo business with invented products and prices; it is not a real shop.",
+        "ar": "محمصة الواحة التجريبية ركن قهوة تجريبي يعرض عبوة قهوة محمصة وكيس بهارات للطبخ وزجاجة دبس تمر. يناسب الزوار الذين يرغبون في أخذ القهوة أو بهارات المطبخ إلى البيت. هذا نشاط تجاري تجريبي ببيانات ومنتجات وأسعار مختلقة، وليس متجرًا حقيقيًا."
       },
       "status": "VERIFIED",
       "isDemo": true,
@@ -136,7 +154,13 @@
       "regionId": "00000000-0000-4000-8000-000000000001",
       "ownerUserId": "00000000-0000-4000-8000-000000000023",
       "name": {
-        "en": "Demo Heritage Workshop"
+        "en": "Demo Heritage Workshop",
+        "ar": "ورشة التراث التجريبية"
+      },
+      "category": "HERITAGE_POTTERY_AND_PRINTS",
+      "description": {
+        "en": "Demo Heritage Workshop is a demonstration workshop stall showing a small decorative clay pot, a heritage-style art print and a small woven pouch. It suits visitors interested in decorative keepsakes for the home. This is a synthetic demo business with invented products and prices; it is not a real shop.",
+        "ar": "ورشة التراث التجريبية ركن ورشة تجريبي يعرض فخارية زخرفية صغيرة ومطبوعة فنية بطابع تراثي وحقيبة صغيرة منسوجة. يناسب الزوار المهتمين بالتذكارات والقطع الزخرفية للبيت. هذا نشاط تجاري تجريبي ببيانات ومنتجات وأسعار مختلقة، وليس متجرًا حقيقيًا."
       },
       "status": "VERIFIED",
       "isDemo": true,
@@ -386,7 +410,13 @@
       "id": "00000000-0000-4000-8000-000000000300",
       "businessId": "00000000-0000-4000-8000-000000000100",
       "name": {
-        "en": "Demo Dates pack"
+        "en": "Demo Dates pack",
+        "ar": "علبة تمر تجريبية"
+      },
+      "category": "DATES",
+      "description": {
+        "en": "A boxed pack of dates for sharing or gifting — demo item with an invented price.",
+        "ar": "علبة تمر للمشاركة أو الإهداء — منتج تجريبي بسعر مختلق."
       },
       "status": "ACTIVE",
       "variant": {
@@ -408,7 +438,13 @@
       "id": "00000000-0000-4000-8000-000000000301",
       "businessId": "00000000-0000-4000-8000-000000000100",
       "name": {
-        "en": "Demo Honey jar"
+        "en": "Demo Honey jar",
+        "ar": "مرطبان عسل تجريبي"
+      },
+      "category": "HONEY",
+      "description": {
+        "en": "A glass jar of honey to take home — demo item with an invented price.",
+        "ar": "مرطبان زجاجي من العسل لأخذه إلى البيت — منتج تجريبي بسعر مختلق."
       },
       "status": "ACTIVE",
       "variant": {
@@ -430,7 +466,13 @@
       "id": "00000000-0000-4000-8000-000000000302",
       "businessId": "00000000-0000-4000-8000-000000000100",
       "name": {
-        "en": "Demo Coffee pack"
+        "en": "Demo Coffee pack",
+        "ar": "عبوة قهوة تجريبية"
+      },
+      "category": "COFFEE",
+      "description": {
+        "en": "A pack of ground coffee for brewing at home — demo item with an invented price.",
+        "ar": "عبوة قهوة مطحونة للتحضير في البيت — منتج تجريبي بسعر مختلق."
       },
       "status": "ACTIVE",
       "variant": {
@@ -452,7 +494,13 @@
       "id": "00000000-0000-4000-8000-000000000303",
       "businessId": "00000000-0000-4000-8000-000000000101",
       "name": {
-        "en": "Demo Woven coaster"
+        "en": "Demo Woven coaster",
+        "ar": "قاعدة أكواب منسوجة تجريبية"
+      },
+      "category": "CRAFTS",
+      "description": {
+        "en": "A woven coaster for cups and mugs — demo item with an invented price.",
+        "ar": "قاعدة منسوجة للأكواب والفناجين — منتج تجريبي بسعر مختلق."
       },
       "status": "ACTIVE",
       "variant": {
@@ -474,7 +522,13 @@
       "id": "00000000-0000-4000-8000-000000000304",
       "businessId": "00000000-0000-4000-8000-000000000101",
       "name": {
-        "en": "Demo Handmade soap"
+        "en": "Demo Handmade soap",
+        "ar": "صابون يدوي الصنع تجريبي"
+      },
+      "category": "SOAP",
+      "description": {
+        "en": "A bar of handmade soap wrapped as a small gift — demo item with an invented price.",
+        "ar": "قطعة صابون يدوي الصنع مغلفة كهدية صغيرة — منتج تجريبي بسعر مختلق."
       },
       "status": "ACTIVE",
       "variant": {
@@ -496,7 +550,13 @@
       "id": "00000000-0000-4000-8000-000000000305",
       "businessId": "00000000-0000-4000-8000-000000000101",
       "name": {
-        "en": "Demo Palm bookmark"
+        "en": "Demo Palm bookmark",
+        "ar": "فاصل كتاب من سعف النخيل تجريبي"
+      },
+      "category": "CRAFTS",
+      "description": {
+        "en": "A bookmark made from woven palm leaf — demo item with an invented price.",
+        "ar": "فاصل كتاب مصنوع من سعف النخيل المنسوج — منتج تجريبي بسعر مختلق."
       },
       "status": "ACTIVE",
       "variant": {
@@ -518,7 +578,13 @@
       "id": "00000000-0000-4000-8000-000000000306",
       "businessId": "00000000-0000-4000-8000-000000000102",
       "name": {
-        "en": "Demo Roasted coffee"
+        "en": "Demo Roasted coffee",
+        "ar": "قهوة محمصة تجريبية"
+      },
+      "category": "COFFEE",
+      "description": {
+        "en": "A pack of roasted coffee beans — demo item with an invented price.",
+        "ar": "عبوة حبوب قهوة محمصة — منتج تجريبي بسعر مختلق."
       },
       "status": "ACTIVE",
       "variant": {
@@ -540,7 +606,13 @@
       "id": "00000000-0000-4000-8000-000000000307",
       "businessId": "00000000-0000-4000-8000-000000000102",
       "name": {
-        "en": "Demo Spice pouch"
+        "en": "Demo Spice pouch",
+        "ar": "كيس بهارات تجريبي"
+      },
+      "category": "SPICES",
+      "description": {
+        "en": "A pouch of mixed cooking spices — demo item with an invented price.",
+        "ar": "كيس بهارات مشكلة للطبخ — منتج تجريبي بسعر مختلق."
       },
       "status": "ACTIVE",
       "variant": {
@@ -562,7 +634,13 @@
       "id": "00000000-0000-4000-8000-000000000308",
       "businessId": "00000000-0000-4000-8000-000000000102",
       "name": {
-        "en": "Demo Date syrup"
+        "en": "Demo Date syrup",
+        "ar": "دبس تمر تجريبي"
+      },
+      "category": "DATES",
+      "description": {
+        "en": "A bottle of date syrup for drizzling or baking — demo item with an invented price.",
+        "ar": "زجاجة دبس تمر للتحلية أو الخبز — منتج تجريبي بسعر مختلق."
       },
       "status": "ACTIVE",
       "variant": {
@@ -584,7 +662,13 @@
       "id": "00000000-0000-4000-8000-000000000309",
       "businessId": "00000000-0000-4000-8000-000000000103",
       "name": {
-        "en": "Demo Mini pottery"
+        "en": "Demo Mini pottery",
+        "ar": "فخارية صغيرة تجريبية"
+      },
+      "category": "POTTERY",
+      "description": {
+        "en": "A small decorative clay pot — demo item with an invented price.",
+        "ar": "فخارية زخرفية صغيرة — منتج تجريبي بسعر مختلق."
       },
       "status": "ACTIVE",
       "variant": {
@@ -606,7 +690,13 @@
       "id": "00000000-0000-4000-8000-000000000310",
       "businessId": "00000000-0000-4000-8000-000000000103",
       "name": {
-        "en": "Demo Heritage print"
+        "en": "Demo Heritage print",
+        "ar": "مطبوعة تراثية تجريبية"
+      },
+      "category": "ART",
+      "description": {
+        "en": "An art print with a heritage-inspired pattern — demo item with an invented price.",
+        "ar": "مطبوعة فنية بنقش مستوحى من التراث — منتج تجريبي بسعر مختلق."
       },
       "status": "ACTIVE",
       "variant": {
@@ -628,7 +718,13 @@
       "id": "00000000-0000-4000-8000-000000000311",
       "businessId": "00000000-0000-4000-8000-000000000103",
       "name": {
-        "en": "Demo Small woven pouch"
+        "en": "Demo Small woven pouch",
+        "ar": "حقيبة صغيرة منسوجة تجريبية"
+      },
+      "category": "CRAFTS",
+      "description": {
+        "en": "A small woven pouch for coins or keys — demo item with an invented price.",
+        "ar": "حقيبة صغيرة منسوجة للنقود المعدنية أو المفاتيح — منتج تجريبي بسعر مختلق."
       },
       "status": "ACTIVE",
       "variant": {
@@ -670,7 +766,8 @@
     "id": "00000000-0000-4000-8000-000000000500",
     "programId": "00000000-0000-4000-8000-000000000002",
     "title": {
-      "en": "Meet three local makers — demo"
+      "en": "Meet three local makers — demo",
+      "ar": "تعرّف على ثلاثة صنّاع محليين — تجريبي"
     },
     "rules": {
       "eligibleStampKinds": [
@@ -700,8 +797,10 @@
   "reward": {
     "id": "00000000-0000-4000-8000-000000000510",
     "title": {
-      "en": "Demo small coffee gift"
+      "en": "Demo small coffee gift",
+      "ar": "هدية قهوة صغيرة تجريبية"
     },
+    "challengeId": "00000000-0000-4000-8000-000000000500",
     "issuerBusinessId": "00000000-0000-4000-8000-000000000102",
     "kind": "PRODUCT",
     "quantityCap": 20,
@@ -722,7 +821,8 @@
     "regionId": "00000000-0000-4000-8000-000000000001",
     "version": 1,
     "name": {
-      "en": "Build your Liwa Box — demo"
+      "en": "Build your Liwa Box — demo",
+      "ar": "اصنع صندوق ليوا — تجريبي"
     },
     "kind": "BOX",
     "priceMinor": 20000,

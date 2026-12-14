@@ -10,8 +10,8 @@ import { CHANNELS, ListQuery, PURPOSES } from './model';
 
 /**
  * OpenAPI #ConsentInput. Exactly one sender: MERCHANT_MARKETING ⇒ businessId only; REGION_MARKETING ⇒
- * regionId only. `granted:false` records an explicit withdrawal (the published schema pins `granted` to
- * `true` through a shared YAML anchor; withdrawal through /me/consents is required by BE-026/FE-030).
+ * regionId only. `granted:false` records an explicit withdrawal (withdrawal through /me/consents is required by
+ * BE-026/FE-030).
  */
 const ConsentInput = z
   .strictObject({

@@ -353,6 +353,27 @@ describe('BE-029 community campaign proposals and merchant consent', () => {
       expect((await publish(w, c.id, 1)).status).toBe(201);
     });
 
+    it('counts the delivery charge the customer pays toward the worst case before requiring funding', async () => {
+      const plan = { mode: 'SPLIT_SHIPPING', operatorName: 'Each merchant ships (simulated)', customerInstructions: '2 parcels', coverage: ['Liwa'], deliveryMinor: 1500, isSimulated: true };
+      // price 20000 + delivery 1500 = 21500 collected per box: a 21000 worst case is covered without a sponsor
+      const covered = await createCampaign(w, campaignInput({ fulfillmentPlan: plan }));
+      await invite(w, covered.id);
+      await acceptAll(w, covered.id);
+      await simulateEconomicsValidation(t, covered.id, { costUpperBoundMinor: 21_000 });
+      expect((await publish(w, covered.id, 1)).status).toBe(201);
+
+      // 22000 exceeds price + delivery, so funding is still required
+      const short = await createCampaign(w, campaignInput({ fulfillmentPlan: plan }));
+      await invite(w, short.id);
+      await acceptAll(w, short.id);
+      await simulateEconomicsValidation(t, short.id, { costUpperBoundMinor: 22_000 });
+      const res = await publish(w, short.id, 1);
+      expect(errorOf(res)).toEqual({ status: 422, code: 'UNFUNDED_CAMPAIGN' });
+      expect(res.body.error.details).toEqual([
+        { gate: 'FUNDING', reason: 'REQUIRED', costUpperBoundMinor: 22_000, priceMinor: 20_000, deliveryMinor: 1500 },
+      ]);
+    });
+
     it('exposes canonical economics inputs and refuses a proof computed from changed inputs', async () => {
       const econ = t.app.get(CampaignEconomicsService);
       const c = await createCampaign(w);
