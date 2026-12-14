@@ -212,3 +212,132 @@ export const IconQr = (p: IconProps) => (
     <path d="M14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2" />
   </Svg>
 );
+
+/* ---------- Shared with @liwa/ui (same path data, design §2.4), for the shell, Account and sibling features ---------- */
+
+/** Global class name: mirror a directional icon (chevrons, back arrows, sign-out) in right-to-left (see ui.module.css). */
+export const ICON_FLIP_RTL = 'liwa-flip-rtl';
+
+export const IconWallet = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="6" width="17" height="13" rx="2.5" />
+    <path d="M3.5 10h17" />
+    <path d="M15.5 14.5h2" />
+  </Svg>
+);
+
+export const IconBell = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" />
+    <path d="M10 20.5a2 2 0 0 0 4 0" />
+  </Svg>
+);
+
+export const IconHeart = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 19.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7.1a4.2 4.2 0 0 1 7.5 2.4c0 5.6-7.5 10-7.5 10z" />
+  </Svg>
+);
+
+export const IconMegaphone = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 10v4a1 1 0 0 0 1 1h2l8 4.5v-15L7 9H5a1 1 0 0 0-1 1z" />
+    <path d="M18.5 9a4 4 0 0 1 0 6" />
+    <path d="M7.5 15v4.5" />
+  </Svg>
+);
+
+export const IconStore = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4.5 9 6 4h12l1.5 5" />
+    <path d="M4.5 9a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0" />
+    <path d="M5.5 11.5V20h13v-8.5" />
+    <path d="M10 20v-4.5h4V20" />
+  </Svg>
+);
+
+export const IconTag = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3.5 12V4.5a1 1 0 0 1 1-1H12l8.5 8.5a1.5 1.5 0 0 1 0 2.1l-6.4 6.4a1.5 1.5 0 0 1-2.1 0z" />
+    <circle cx="8" cy="8" r="1.4" />
+  </Svg>
+);
+
+export const IconStar = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="m12 3.8 2.5 5.1 5.6.8-4 4 1 5.6-5.1-2.7-5 2.7 1-5.6-4.1-4 5.6-.8z" />
+  </Svg>
+);
+
+export const IconCalendar = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+    <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+  </Svg>
+);
+
+export const IconTrophy = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M8 4.5h8v5a4 4 0 0 1-8 0z" />
+    <path d="M8 6.5H5.5a2.5 2.5 0 0 0 2.6 3.9M16 6.5h2.5a2.5 2.5 0 0 1-2.6 3.9" />
+    <path d="M12 13.5V17M8.5 20h7M10 17h4l.5 3h-5z" />
+  </Svg>
+);
+
+export const IconGift = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="9" width="16" height="11" rx="1.5" />
+    <path d="M3.5 9h17M12 9v11" />
+    <path d="M12 9C10.5 5.5 6.5 5 6.5 7.5S10 9 12 9zm0 0c1.5-3.5 5.5-4 5.5-1.5S14 9 12 9z" />
+  </Svg>
+);
+
+export const IconGlobe = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z" />
+  </Svg>
+);
+
+export const IconLogOut = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M14 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H14" />
+    <path d="M10.5 12h9.5M16.5 8.5 20 12l-3.5 3.5" />
+  </Svg>
+);
+
+export const IconAlert = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M10.7 4.8a1.5 1.5 0 0 1 2.6 0l7.4 13A1.5 1.5 0 0 1 19.4 20H4.6a1.5 1.5 0 0 1-1.3-2.2z" />
+    <path d="M12 9.5v4.5M12 16.8v.2" />
+  </Svg>
+);
+
+export const IconDownload = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5" />
+    <path d="M4.5 16.5v2A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-2" />
+  </Svg>
+);
+
+export const IconTrash = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4.5 7h15M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2" />
+    <path d="M6.5 7 7.4 19a1.5 1.5 0 0 0 1.5 1.4h6.2a1.5 1.5 0 0 0 1.5-1.4L17.5 7" />
+    <path d="M10.5 11v5.5M13.5 11v5.5" />
+  </Svg>
+);
+
+export const IconMail = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
+    <path d="m4 7 8 6 8-6" />
+  </Svg>
+);
+
+export const IconRefresh = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+    <path d="M19.5 4.5v4h-4" />
+  </Svg>
+);

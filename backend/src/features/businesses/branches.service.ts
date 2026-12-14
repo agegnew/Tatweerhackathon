@@ -117,6 +117,12 @@ export class BranchesService {
     return { items: await this.hydrate(items), nextCursor };
   }
 
+  /** Every branch of a business in any status, oldest first (bounded): region staff review. Callers authorize first. */
+  async listAllForBusiness(businessId: string, limit = 100): Promise<BranchDto[]> {
+    const rows = await this.db.query(`${branchSelect()} WHERE br.business_id = $1 ORDER BY br.created_at, br.id LIMIT $2`, [businessId, limit]);
+    return this.hydrate(rows);
+  }
+
   /** listManagedBranches: every status, limited to the member's branch scope. */
   async listManaged(actor: Actor, businessId: string, page: { cursor?: string; limit: number }) {
     const access = await this.access.requireBusiness(actor, businessId, 'branches.read');

@@ -93,7 +93,11 @@
         "region.campaigns.manage",
         "region.fulfillment.manage",
         "region.fulfillment.operate",
-        "region.analytics.read"
+        "region.analytics.read",
+        "region.campaigns.finance",
+        "region.fulfillment.read",
+        "region.support.manage",
+        "region.marketing.send"
       ]
     }
   ],

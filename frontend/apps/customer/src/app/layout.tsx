@@ -1,8 +1,13 @@
 import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
+import { LocaleRoot } from '@liwa/i18n';
+import { LocaleScript } from '@liwa/i18n/script';
+import { PwaRegister } from '@/core/pwa';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Liwa',
+  appleWebApp: { capable: true, title: 'Liwa', statusBarStyle: 'default' },
 };
 
 export const viewport: Viewport = {
@@ -12,10 +17,19 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+// The page is prerendered in English. LocaleScript sets <html lang dir> from the saved choice (the `liwa_locale` cookie
+// shared by the three apps) before the first paint, so Arabic never flashes left-to-right; LocaleRoot then keeps it in
+// sync and re-renders every useT() after a switch.
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-dvh antialiased">{children}</body>
+    <html lang="en" dir="ltr" suppressHydrationWarning>
+      <head>
+        <LocaleScript />
+      </head>
+      <body className="min-h-dvh antialiased">
+        <LocaleRoot>{children}</LocaleRoot>
+        <PwaRegister />
+      </body>
     </html>
   );
 }

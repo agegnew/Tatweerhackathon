@@ -42,7 +42,7 @@ export interface GuidePlaceDetails extends GuidePlace {
   publicAddress: string | null;
   products: Array<RouteCandidate['products'][number] & { description: string }>;
   offers: string[];
-  challenges: Array<{ id: string; title: string }>;
+  challenges: Array<{ id: string; title: string; titleAr: string | null }>;
 }
 
 /**
@@ -155,7 +155,7 @@ export class GuideCatalog {
         description: p.description_en,
       })),
       offers: offers.items.map((o) => o.title.en),
-      challenges: challenges.filter((c) => c !== null).map((c) => ({ id: c.id, title: c.title.en })),
+      challenges: challenges.filter((c) => c !== null).map((c) => ({ id: c.id, title: c.title.en, titleAr: c.title.ar ?? null })),
     };
   }
 

@@ -14,9 +14,10 @@ import {
 import { accept, createCampaign, createCampaignWorld, invite, participationId } from '../support/factories/campaigns';
 import { addMember, createRegion, createUser } from '../support/factories/identity';
 import { createOrder, createPassportProgram, createSaleWorld, refundOrder } from '../support/factories/orders-fixtures';
+import { contractProblems } from '../support/contract';
 import { createTestApp, TestApp } from '../support/harness';
 
-const REPORT_KEYS = ['currency', 'from', 'metrics', 'to', 'warnings'];
+const REPORT_KEYS = ['currency', 'from', 'metrics', 'to', 'warningCodes', 'warnings'];
 const METRIC_KEYS = ['assurance', 'channel', 'definition', 'denominator', 'name', 'value'];
 
 describe('BE-034 internal business and community reporting', () => {
@@ -45,6 +46,8 @@ describe('BE-034 internal business and community reporting', () => {
       expect(res.body.data).toMatchObject({ from: from.toISOString(), to: to.toISOString(), currency: 'AED' });
       for (const m of res.body.data.metrics) expect(METRIC_KEYS).toEqual(expect.arrayContaining(Object.keys(m)));
       expect(res.body.data.warnings).toEqual([WARNINGS.noSales]);
+      expect(res.body.data.warningCodes).toEqual(['NO_SALES']);
+      expect(contractProblems('AnalyticsReport', res.body.data)).toEqual([]);
       expect(res.headers['cache-control']).toContain('no-store');
     });
 
@@ -143,6 +146,7 @@ describe('BE-034 internal business and community reporting', () => {
 
       expect(metric(r, 'gross_sales_minor', 'IN_STORE', 'SIMULATED').value).toBe(4500);
       expect(r.warnings).toContain(WARNINGS.simulated);
+      expect(r.warningCodes).toContain('SIMULATED');
 
       // reconciliation: the gross rows add up to the raw completed orders of this business in the window
       const raw = await t.db.one<{ total: number }>(
@@ -188,6 +192,7 @@ describe('BE-034 internal business and community reporting', () => {
       expect(metric(r, 'distinct_customers', 'ALL', 'SIMULATED').value).toBe(1);
       expect(metric(r, 'returning_customers', 'ALL', 'SIMULATED')).toMatchObject({ value: 1, denominator: 1 });
       expect(r.warnings).toContain(WARNINGS.unclaimedGuests(1));
+      expect(r.warningCodes[r.warnings.indexOf(WARNINGS.unclaimedGuests(1))]).toBe('UNCLAIMED_GUESTS');
     });
 
     it('groups selling days by the region time zone, not UTC', async () => {

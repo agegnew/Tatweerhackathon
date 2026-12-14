@@ -1,0 +1,199 @@
+/* Business sign-in (design §4.7): the customer sign-in look, in a 480px column. */
+
+.page {
+  display: grid;
+  gap: 1rem;
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+.head {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  padding-top: 0.5rem;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 0.5rem;
+  border-radius: 18px;
+  background: var(--ink);
+  color: var(--surface);
+  font-family: var(--font-arabic), var(--font-sans), sans-serif;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+}
+
+.small {
+  font-size: var(--text-small);
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-l, 24px);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.form :is(input, button) {
+  scroll-margin-block: 120px;
+}
+
+.code {
+  height: 60px;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: 0.4em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.demoCode {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.85rem;
+  padding-inline: 1rem 0.85rem;
+  border-radius: 16px;
+  background: var(--green-soft);
+  color: var(--green);
+  animation: codeIn 0.45s var(--ease-out) both;
+}
+
+@keyframes codeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demoCode {
+    animation: none;
+  }
+}
+
+.demoCode > span {
+  display: grid;
+}
+
+.demoLabel {
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+
+.demoValue {
+  font-size: 1.35rem;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.textButton:disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
+}
+
+.demo {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: var(--radius-l, 24px);
+  border: 1.5px dashed var(--line-strong);
+}
+
+.demoTitle {
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: 600;
+}
+
+.demoList {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.demoAccount {
+  display: grid;
+  gap: 0.1rem;
+  min-height: 56px;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: box-shadow var(--dur-fade) var(--ease-out);
+}
+
+.demoAccount:hover {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.demoAccount:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.demoEmail {
+  font-size: 0.92rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.demoNote {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}

@@ -1,0 +1,290 @@
+/* Buttons and links. Geometry from the customer ui.module.css (.btn, .btnSecondary, .btnGreen, .btnSmall, .textButton,
+   .iconButton, orders .back). Fallbacks keep NEW tokens working where tokens.css is not imported. */
+
+.button {
+  --btn-bg: var(--ink);
+  --btn-fg: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--control-h, 52px);
+  padding: 0.6rem 1.4rem;
+  border: 0;
+  border-radius: var(--radius-button, 16px);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur-press, 180ms) var(--ease-out),
+    background-color var(--dur-fade, 200ms) var(--ease-out),
+    box-shadow var(--dur-fade, 200ms) var(--ease-out),
+    opacity var(--dur-fade, 200ms);
+}
+
+:global([dir='rtl']) .button {
+  letter-spacing: 0;
+}
+
+.button:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-color, var(--ink));
+  outline-offset: var(--focus-offset, 2px);
+}
+
+.button:active:not(:disabled, [aria-disabled='true']) {
+  transform: scale(0.98);
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.button[aria-busy='true'] {
+  opacity: 0.85;
+  cursor: progress;
+}
+
+.primary:hover:not(:disabled, [aria-disabled='true']) {
+  --btn-bg: var(--ink-2);
+  box-shadow: var(--shadow-hover, 0 6px 18px rgba(20, 21, 23, 0.18));
+}
+
+.secondary {
+  --btn-bg: var(--surface);
+  --btn-fg: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.secondary:hover:not(:disabled, [aria-disabled='true']) {
+  --btn-bg: #fff;
+  box-shadow:
+    inset 0 0 0 1px var(--ink),
+    0 4px 12px rgba(20, 21, 23, 0.06);
+}
+
+.green {
+  --btn-bg: var(--green);
+  --btn-fg: #fff;
+}
+
+.green:hover:not(:disabled, [aria-disabled='true']) {
+  --btn-bg: var(--green-hover, #195a42);
+}
+
+.danger {
+  --btn-bg: var(--danger);
+  --btn-fg: #fff;
+}
+
+.danger:hover:not(:disabled, [aria-disabled='true']) {
+  --btn-bg: var(--danger-hover, #8f2a24);
+}
+
+.ghost {
+  --btn-bg: transparent;
+  --btn-fg: var(--ink);
+  padding-inline: 0.25rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.ghost:hover:not(:disabled, [aria-disabled='true']) {
+  text-decoration-color: currentColor;
+}
+
+.s {
+  min-height: var(--control-h-s, 40px);
+  padding: 0.4rem 0.95rem;
+  border-radius: var(--radius-s, 12px);
+  font-size: 0.9rem;
+}
+
+.m {
+  min-height: var(--control-h, 52px);
+}
+
+.l {
+  min-height: var(--control-h-l, 56px);
+  padding: 0.7rem 1.6rem;
+  border-radius: var(--radius-m, 18px);
+  font-size: 1.05rem;
+}
+
+.ghost.s,
+.ghost.m,
+.ghost.l {
+  padding-inline: 0.25rem;
+}
+
+.block {
+  display: flex;
+  width: 100%;
+}
+
+/* ---------- Icon button ---------- */
+
+.iconButton {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur-press, 180ms) var(--ease-out),
+    background-color var(--dur-fade, 200ms) var(--ease-out),
+    color var(--dur-fade, 200ms) var(--ease-out);
+}
+
+.iconButton:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-color, var(--ink));
+  outline-offset: var(--focus-offset, 2px);
+}
+
+.iconButton:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.icon_plain {
+  color: var(--muted);
+}
+
+.icon_plain:hover:not(:disabled) {
+  background: var(--hover-wash, rgba(20, 21, 23, 0.04));
+  color: var(--ink);
+}
+
+.icon_frost {
+  background: var(--frost);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: var(--shadow-m);
+}
+
+.icon_secondary {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.icon_secondary:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.icon_ink {
+  --focus-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.icon_ink:hover:not(:disabled) {
+  background: var(--ink-2);
+}
+
+/* 36px visual, 44px target. */
+.iconSmall {
+  width: 36px;
+  height: 36px;
+}
+
+.iconSmall::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.dot {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--green);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* ---------- Links ---------- */
+
+.textLink {
+  position: relative;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--dur-fade, 200ms) var(--ease-out);
+}
+
+.textLink::after {
+  content: '';
+  position: absolute;
+  inset: -10px -4px;
+}
+
+.textLink:hover {
+  text-decoration-color: var(--ink);
+}
+
+.textLink:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-color, var(--ink));
+  outline-offset: var(--focus-offset, 2px);
+  border-radius: 4px;
+}
+
+.back {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 36px;
+  padding-block: 0;
+  padding-inline: 0.5rem 0.8rem;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--dur-fade, 200ms) var(--ease-out);
+}
+
+.back::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.back:hover {
+  background: #e2e2dc;
+}
+
+.back:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-color, var(--ink));
+  outline-offset: var(--focus-offset, 2px);
+}

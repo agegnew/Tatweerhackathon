@@ -118,6 +118,15 @@ export class AccessService {
     return access;
   }
 
+  /** Like requireRegion, for reads open to several duties: the member needs at least one of `permissions`. */
+  async requireRegionAny(actor: Actor, regionId: string, permissions: readonly RegionPermission[]): Promise<RegionAccess> {
+    const userId = requireUserId(actor);
+    const access = await this.loadRegionAccess(userId, regionId);
+    if (!access) throw Errors.notFound();
+    if (!permissions.some((p) => access.permissions.has(p))) throw Errors.forbidden();
+    return access;
+  }
+
   async loadRegionAccess(userId: string, regionId: string): Promise<RegionAccess | null> {
     if (!isUuid(regionId)) return null;
     const row = await this.db.maybeOne(

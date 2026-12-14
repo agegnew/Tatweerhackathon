@@ -4,7 +4,7 @@ import { Db, Row } from '../../core/database/db';
 import { Errors } from '../../core/http/errors';
 import { OutboxService } from '../../core/messaging/outbox.service';
 import { cursorAtSql, pageOf, readCursor } from '../memberships/keyset';
-import { BusinessDto, toVerificationDto, VerificationDto } from './business.dto';
+import { AdminBusinessDto, BusinessDto, BusinessStatus, toVerificationDto, VerificationDto } from './business.dto';
 import { BusinessesService } from './businesses.service';
 
 export type VerificationDecision = 'APPROVED' | 'REJECTED' | 'NEEDS_INFORMATION';
@@ -158,6 +158,64 @@ export class BusinessLifecycleService {
     return { items: items.map((r): VerificationDto => toVerificationDto(r, businesses.get(r.business_id))), nextCursor };
   }
 
+  /**
+   * Regional business directory for region staff: every business of the region in any status (newest first), with
+   * its latest verification submission. Filters: business status, latest submission status (e.g. DRAFT +
+   * NEEDS_INFORMATION = "changes requested") and a name search (English or Arabic name, or address slug).
+   */
+  async listForRegion(
+    regionId: string,
+    filter: { status?: BusinessStatus; verificationStatus?: VerificationDto['status']; q?: string },
+    page: { cursor?: string; limit: number },
+  ): Promise<{ items: AdminBusinessDto[]; nextCursor: string | null }> {
+    const after = readCursor(page.cursor);
+    const pattern = filter.q ? `%${filter.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
+    const rows = await this.db.query(
+      `SELECT b.id, b.created_at, ${cursorAtSql('b.created_at')} AS cursor_at,
+              lv.id AS lv_id, lv.status AS lv_status, lv.created_at AS lv_created_at, lv.reviewed_at AS lv_reviewed_at
+         FROM businesses b
+         LEFT JOIN LATERAL (
+           SELECT v.id, v.status, v.created_at, v.reviewed_at FROM business_verifications v
+            WHERE v.business_id = b.id ORDER BY v.created_at DESC, v.id DESC LIMIT 1
+         ) lv ON true
+        WHERE b.region_id = $1
+          AND ($2::text IS NULL OR b.status = $2)
+          AND ($3::text IS NULL OR lv.status = $3)
+          AND ($4::text IS NULL OR b.name_en ILIKE $4 OR b.name_ar ILIKE $4 OR b.slug ILIKE $4)
+          AND ($5::timestamptz IS NULL OR (b.created_at, b.id) < ($5::timestamptz, $6::uuid))
+        ORDER BY b.created_at DESC, b.id DESC LIMIT $7`,
+      [regionId, filter.status ?? null, filter.verificationStatus ?? null, pattern, after?.at ?? null, after?.id ?? null, page.limit + 1],
+    );
+    const { rows: items, nextCursor } = pageOf(rows as Array<Row & { id: string; cursor_at: string }>, page.limit);
+    const businesses = await this.businesses.loadMany(items.map((r) => r.id));
+    return { items: items.map((r) => toAdminBusinessDto(businesses.get(r.id)!, r)), nextCursor };
+  }
+
+  /** One business of the region (any status) in the admin projection; 404 outside the region. */
+  async getForRegion(regionId: string, businessId: string): Promise<AdminBusinessDto> {
+    const row = await this.db.maybeOne(
+      `SELECT b.id, b.created_at, lv.id AS lv_id, lv.status AS lv_status, lv.created_at AS lv_created_at, lv.reviewed_at AS lv_reviewed_at
+         FROM businesses b
+         LEFT JOIN LATERAL (
+           SELECT v.id, v.status, v.created_at, v.reviewed_at FROM business_verifications v
+            WHERE v.business_id = b.id ORDER BY v.created_at DESC, v.id DESC LIMIT 1
+         ) lv ON true
+        WHERE b.id = $1 AND b.region_id = $2`,
+      [businessId, regionId],
+    );
+    if (!row) throw Errors.notFound('Business not found');
+    return toAdminBusinessDto(await this.businesses.load(businessId), row);
+  }
+
+  /** Every verification submission of a business, newest first (bounded). Callers authorize the region first. */
+  async verificationsOf(businessId: string, limit = 50): Promise<VerificationDto[]> {
+    const rows = await this.db.query(
+      `SELECT v.* FROM business_verifications v WHERE v.business_id = $1 ORDER BY v.created_at DESC, v.id DESC LIMIT $2`,
+      [businessId, limit],
+    );
+    return rows.map((r) => toVerificationDto(r));
+  }
+
   /** One submission (any status) of a business in the region, with its private evidence references. */
   async getVerificationInRegion(regionId: string, verificationId: string): Promise<VerificationDto> {
     const row = await this.db.maybeOne(
@@ -167,4 +225,13 @@ export class BusinessLifecycleService {
     if (!row) throw Errors.notFound('Verification not found');
     return toVerificationDto(row, await this.businesses.load(row.business_id));
   }
+}
+
+function toAdminBusinessDto(business: BusinessDto, r: Row): AdminBusinessDto {
+  const dto: AdminBusinessDto = { ...business, createdAt: new Date(r.created_at).toISOString() };
+  if (r.lv_id) {
+    dto.latestVerification = { id: r.lv_id, status: r.lv_status, submittedAt: new Date(r.lv_created_at).toISOString() };
+    if (r.lv_reviewed_at) dto.latestVerification.reviewedAt = new Date(r.lv_reviewed_at).toISOString();
+  }
+  return dto;
 }

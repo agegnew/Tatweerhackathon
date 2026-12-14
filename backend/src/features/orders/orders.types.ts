@@ -1,6 +1,6 @@
 import type { Row } from '../../core/database/db';
 import type { BusinessDto } from '../businesses/business.dto';
-import { Assurance, lineName, MoneySummary, PricedLineDto, SaleChannel, SaleLineSnapshot } from './sale-snapshot';
+import { Assurance, lineName, MoneySummary, PaymentMethod, PricedLineDto, SaleChannel, SaleLineSnapshot } from './sale-snapshot';
 
 export type OrderStatus = 'CONFIRMED' | 'PREPARING' | 'READY' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED';
 export type FinancialStatus = 'PAID' | 'REFUND_PENDING' | 'PARTIALLY_REFUNDED' | 'REFUNDED' | 'DISPUTED';
@@ -39,9 +39,15 @@ export interface OrderDto {
   lines: PricedLineDto[];
   money: MoneySummary;
   completedAt?: string;
+  /** When the order was placed (paid). */
+  createdAt?: string;
+  /** How the order was paid, from the frozen receipt header (absent on orders without one). */
+  paymentMethod?: PaymentMethod;
   assurance: Assurance;
   stampStatus: StampStatus;
   canReview?: true;
+  /** The signed-in buyer's own review of this order (GET /reviews/{reviewId}); customer viewer only. */
+  reviewId?: string;
   version: number;
   fulfillment: FulfillmentViewDto;
 }

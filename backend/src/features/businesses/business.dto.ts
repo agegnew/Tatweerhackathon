@@ -42,6 +42,54 @@ export interface VerificationDto {
   business?: BusinessDto;
 }
 
+/** Latest verification submission of a business, as shown in the regional business list. */
+export interface VerificationSummaryDto {
+  id: string;
+  status: VerificationDto['status'];
+  submittedAt: string;
+  reviewedAt?: string;
+}
+
+/** OpenAPI `AdminBusiness`: a business of any status, as region staff see it in the business list (no owner identity). */
+export interface AdminBusinessDto extends BusinessDto {
+  createdAt: string;
+  latestVerification?: VerificationSummaryDto;
+}
+
+export type BusinessStatusEvent =
+  | 'CREATED'
+  | 'SUBMITTED'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'NEEDS_INFORMATION'
+  | 'SUSPENDED'
+  | 'REINSTATED'
+  | 'ARCHIVED';
+
+/** One regulated status change of a business, from the audit trail (newest first in AdminBusinessDetail). */
+export interface BusinessStatusChangeDto {
+  event: BusinessStatusEvent;
+  fromStatus?: BusinessStatus;
+  toStatus: BusinessStatus;
+  reason?: string;
+  at: string;
+  verificationId?: string;
+}
+
+/** OpenAPI `AdminBusinessDetail`: everything a reviewer or region admin needs to decide about one business. */
+export interface AdminBusinessDetailDto {
+  business: AdminBusinessDto;
+  /** Why the business is in its current state: the suspension, rejection, change-request or archive reason. */
+  statusReason?: string;
+  statusChangedAt?: string;
+  statusHistory: BusinessStatusChangeDto[];
+  /** Every submission, newest first (evidence ids are private references for verification review). */
+  verifications: VerificationDto[];
+  /** Every branch in any status (management projection). */
+  branches: BranchDto[];
+  counts: { activeProducts: number; openReports: number; openSupportCases: number };
+}
+
 export interface BranchDto {
   id: string;
   businessId: string;

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Response } from 'express';
 import { AuditService } from '../../core/audit/audit.service';
+import { AppConfig } from '../../core/config/app-config';
 import { Db } from '../../core/database/db';
 import { Errors } from '../../core/http/errors';
 import { OtpProvider } from '../../core/integrations/otp/otp-provider';
@@ -33,6 +34,7 @@ export class AuthService {
     private readonly otp: OtpProvider,
     private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
+    private readonly config: AppConfig,
   ) {}
 
   async csrf(actor: Actor, res: Response): Promise<{ csrfToken: string; expiresAt: string }> {
@@ -42,7 +44,7 @@ export class AuthService {
     if (actor.guestSession) {
       return { csrfToken: this.crypto.csrfTokenFor(actor.guestSession.rawToken), expiresAt: actor.guestSession.expiresAt.toISOString() };
     }
-    if (actor.ip) this.limiter.consume('guest-session', actor.ip, 120, 3600);
+    if (actor.ip) this.limiter.consume('guest-session', actor.ip, this.config.env.RATE_LIMIT_GUEST_SESSION_PER_IP, 3600);
     const { token, info } = await this.sessions.createGuestSession();
     this.sessions.setGuestCookie(res, token, info.expiresAt);
     actor.guestSession = info;
@@ -61,8 +63,8 @@ export class AuthService {
         }
       }
     }
-    this.limiter.consume('otp-request-id', identifierHash, 5, 900);
-    if (actor.ip) this.limiter.consume('otp-request-ip', actor.ip, 30, 900);
+    this.limiter.consume('otp-request-id', identifierHash, this.config.env.RATE_LIMIT_OTP_REQUEST_PER_IDENTIFIER, 900);
+    if (actor.ip) this.limiter.consume('otp-request-ip', actor.ip, this.config.env.RATE_LIMIT_OTP_REQUEST_PER_IP, 900);
 
     const recent = await this.db.maybeOne<{ age: number }>(
       `SELECT EXTRACT(EPOCH FROM now() - created_at)::int AS age FROM otp_challenges
@@ -105,7 +107,7 @@ export class AuthService {
     res: Response,
     input: { challengeId: string; code: string; termsVersion?: string; locale?: 'en' | 'ar' },
   ): Promise<string> {
-    if (actor.ip) this.limiter.consume('otp-verify-ip', actor.ip, 60, 900);
+    if (actor.ip) this.limiter.consume('otp-verify-ip', actor.ip, this.config.env.RATE_LIMIT_OTP_VERIFY_PER_IP, 900);
     type Outcome =
       | { ok: false; error: 'INVALID' | 'EXPIRED' | 'EXHAUSTED' }
       | { ok: true; purpose: OtpPurpose; kind: IdentifierKind; normalized: string };

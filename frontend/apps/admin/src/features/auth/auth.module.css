@@ -1,0 +1,175 @@
+.page {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.top {
+  display: flex;
+  justify-content: flex-end;
+  padding: calc(16px + var(--safe-top)) var(--gutter) 0;
+}
+
+.column {
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: 8px var(--gutter) 40px;
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+}
+
+.head {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  padding-block-start: 1rem;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-block-end: 0.5rem;
+  border-radius: 18px;
+  background: var(--ink);
+  color: var(--surface);
+  font-family: var(--font-arabic), sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.title {
+  font-size: var(--text-h1);
+  font-weight: 600;
+  letter-spacing: var(--tracking-h1);
+  line-height: 1.15;
+}
+
+.lede {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+}
+
+.code {
+  height: 60px;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: 0.4em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.demoCode {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.85rem;
+  padding-inline: 1rem 0.85rem;
+  border-radius: 16px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.demoCode > span {
+  display: grid;
+}
+
+.demoLabel {
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+
+.demoValue {
+  font-size: 1.35rem;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: var(--radius-l);
+  border: 1.5px dashed var(--line-strong);
+}
+
+.demoTitle {
+  font-size: var(--text-h3);
+  font-weight: 600;
+}
+
+.demoList {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 0.35rem;
+}
+
+.demoAccount {
+  display: grid;
+  gap: 0.15rem;
+  min-height: 56px;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: box-shadow var(--dur-fade) var(--ease-out);
+}
+
+.demoAccount:hover {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.demoAccount:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.demoEmail {
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.small {
+  font-size: var(--text-small);
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.textButton {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.textButton:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.footer {
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--gutter) calc(24px + var(--safe-bottom));
+}

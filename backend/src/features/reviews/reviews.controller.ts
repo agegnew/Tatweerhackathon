@@ -52,6 +52,13 @@ export class ReviewsController {
     return ok(await this.reviews.createReview(actor.user!.id, orderId, body));
   }
 
+  /** getMyReview — author only (any status, e.g. HIDDEN after moderation); anyone else gets 404. */
+  @Get('reviews/:reviewId')
+  @RequireUser()
+  async getMyReview(@CurrentActor() actor: Actor, @Param('reviewId', new ZodPipe(zUuid)) reviewId: string) {
+    return ok(await this.reviews.getMyReview(actor.user!.id, reviewId));
+  }
+
   /** editReview — author only; every version is retained in review_revisions. */
   @Patch('reviews/:reviewId')
   @RequireUser()

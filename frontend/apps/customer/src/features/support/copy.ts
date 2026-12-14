@@ -1,0 +1,38 @@
+import { defineMessages } from '@liwa/i18n';
+
+export const helpCopy = defineMessages({
+  en: {
+    trigger: 'Something wrong with this order? Get help',
+    title: 'Get help with this order',
+    description: 'The regional team reads every request and gets back to you.',
+    kind: 'What is it about?',
+    kinds: { ORDER_ITEMS: 'Missing or wrong item', PAYMENT_OR_REFUND: 'Payment or refund question', OTHER: 'Something else' },
+    details: 'What happened?',
+    hint: "Don't include card numbers.",
+    count: '{count} / 4000',
+    send: 'Send',
+    sending: 'Sending…',
+    sent: 'Sent. The {region} team will look into it. Reference {id}.',
+    sentGeneric: 'Sent. The regional team will look into it. Reference {id}.',
+    tooShort: 'Tell us a little more (at least 3 characters).',
+    notFound: "We couldn't find this order on your account.",
+    rateLimited: "You've sent several requests in the last hour. Please try again later.",
+  },
+  ar: {
+    trigger: 'هل هناك مشكلة في هذا الطلب؟ اطلب المساعدة',
+    title: 'المساعدة بخصوص هذا الطلب',
+    description: 'يقرأ الفريق الإقليمي كل طلب ويعود إليك.',
+    kind: 'بخصوص ماذا؟',
+    kinds: { ORDER_ITEMS: 'منتج ناقص أو خاطئ', PAYMENT_OR_REFUND: 'سؤال عن الدفع أو الاسترداد', OTHER: 'شيء آخر' },
+    details: 'ماذا حدث؟',
+    hint: 'لا تكتب أرقام البطاقات.',
+    count: '{count} / 4000',
+    send: 'إرسال',
+    sending: 'جارٍ الإرسال…',
+    sent: 'تم الإرسال. سيتابع فريق {region} الأمر. المرجع {id}.',
+    sentGeneric: 'تم الإرسال. سيتابع الفريق الإقليمي الأمر. المرجع {id}.',
+    tooShort: 'أخبرنا بالمزيد قليلًا (3 أحرف على الأقل).',
+    notFound: 'لم نعثر على هذا الطلب في حسابك.',
+    rateLimited: 'أرسلت عدة طلبات خلال الساعة الماضية. يُرجى المحاولة لاحقًا.',
+  },
+});

@@ -2,7 +2,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { RateLimiter } from '../../src/core/security/rate-limiter.service';
 import { GuideLlm, GuideLlmRequest, GuideLlmTurn } from '../../src/features/guide/guide-llm';
 import { createProduct } from '../support/factories/catalog';
-import { createStall, dubaiDate, dubaiTime, LIWA } from '../support/factories/discovery';
+import { createPassportChallenge, createStall, dubaiDate, dubaiTime, LIWA, setHours } from '../support/factories/discovery';
 import { createBusiness, createRegion, createUser } from '../support/factories/identity';
 import { createTestApp, TestApp } from '../support/harness';
 
@@ -71,6 +71,11 @@ describe('Liwa Guide (AI chat guide and AI route assistant)', () => {
     const suspended = await make('Closed Shop (synthetic)', 'FOOD', LIWA.festival, { category: 'DATES', priceMinor: 1000, nameEn: 'Hidden dates' });
     await t.db.exec(`UPDATE businesses SET status = 'SUSPENDED' WHERE id = $1`, [suspended.businessId]);
     return { region, dates, crafts, suspended };
+  }
+
+  /** Opens the visible stalls all day, so route plans have stops whatever the time of day the suite runs (they close at 21:00 otherwise). */
+  async function openAllDay(w: Awaited<ReturnType<typeof world>>) {
+    for (const b of [w.dates, w.crafts]) await setHours(t.db, b.branchId, [{ opensLocal: '00:00', closesLocal: '23:59' }]);
   }
 
   async function guest() {
@@ -142,6 +147,7 @@ describe('Liwa Guide (AI chat guide and AI route assistant)', () => {
 
     it('plans a route through the deterministic planner when asked and returns that preview', async () => {
       const w = await world();
+      await openAllDay(w);
       const requests = script(
         toolTurn(toolUse('r1', 'plan_route', { availableMinutes: 180, interests: ['dates', 'weaving'], budgetAed: 150, travelMode: 'DRIVING', maxStops: null, startInMinutes: null })),
         (req) => {
@@ -159,6 +165,40 @@ describe('Liwa Guide (AI chat guide and AI route assistant)', () => {
       expect(JSON.stringify(row)).not.toMatch(/latitude|longitude/);
       // No location shared: the context says routes start from the area centre.
       expect(requests[0].messages[1].content).toContain('not shared');
+    });
+
+    it('gives the model Arabic names for route stops, challenge places and challenges, so an Arabic reply can use them', async () => {
+      const w = await world();
+      const challenge = await createPassportChallenge(t.db, { regionId: w.region.id, businessIds: [w.dates.businessId, w.crafts.businessId] });
+      await t.db.exec(`UPDATE challenges SET title_ar = 'تعرّف على الحرفيين' WHERE id = $1`, [challenge.id]);
+      await openAllDay(w);
+      const requests = script(
+        toolTurn(
+          toolUse('r1', 'plan_route', { availableMinutes: 240, interests: ['dates', 'weaving'], budgetAed: 300, travelMode: 'DRIVING', maxStops: null, startInMinutes: null }),
+          toolUse('c1', 'list_passport_challenges', {}),
+          toolUse('d1', 'get_place_details', { businessId: w.dates.businessId }),
+        ),
+        answer({ reply: 'تفضل', places: [], routePreviewId: null, followUps: [] }),
+      );
+      const c = await guest();
+      const res = await c.post('/v1/guide/messages', { regionId: w.region.id, locale: 'ar', messages: [{ role: 'user', text: 'خطط لي جولة' }] });
+      expect(res.status).toBe(200);
+      const results = toolResults(requests[1]);
+      const route = JSON.parse(results.get('r1')!.content);
+      expect(route.stops.length).toBeGreaterThan(0);
+      for (const stop of route.stops) expect(stop.nameAr).toBe('كشك تمور تجريبي');
+      const challenges = JSON.parse(results.get('c1')!.content).challenges;
+      expect(challenges).toEqual([
+        expect.objectContaining({ title: 'Meet local makers (synthetic)', titleAr: 'تعرّف على الحرفيين' }),
+      ]);
+      expect(challenges[0].countsAt).toEqual(
+        expect.arrayContaining([
+          { name: 'Palm Pantry (synthetic)', nameAr: 'كشك تمور تجريبي' },
+          { name: 'Dune Crafts (synthetic)', nameAr: 'كشك تمور تجريبي' },
+        ]),
+      );
+      const details = JSON.parse(results.get('d1')!.content);
+      expect(details.passportChallenges).toEqual([{ title: 'Meet local makers (synthetic)', titleAr: 'تعرّف على الحرفيين' }]);
     });
 
     it('returns tool errors to the model instead of failing, and maps a refusal to 422 AI_GUIDE_DECLINED', async () => {
@@ -319,6 +359,7 @@ describe('Liwa Guide (AI chat guide and AI route assistant)', () => {
 
     it('keeps "nothing fits" honest: an explicit null shows no route but keeps the tried preferences; an unknown id falls back', async () => {
       const w = await world();
+      await openAllDay(w);
       const plan = () => toolTurn(toolUse('p1', 'plan_route', { availableMinutes: 60, interests: ['dates'], budgetAed: null, travelMode: 'DRIVING', maxStops: null, startInMinutes: null }));
       script(plan(), answer({ routePreviewId: null, summary: 'Nothing fits that window.', stopNotes: [{ branchId: w.dates.branchId, note: 'x' }], followUps: [] }));
       const c = await guest();

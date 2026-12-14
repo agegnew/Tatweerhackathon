@@ -73,6 +73,7 @@ const STAMP_STATUS: Record<string, string> = {
   PENDING_SYNC: 'Your passport is updating',
   AWARDED: 'Stamped in your passport',
   INELIGIBLE: 'No stamp for this order',
+  REVERSED: 'Stamp reversed after a refund',
 };
 
 export function stampStatus(status: string | undefined): string {

@@ -133,7 +133,8 @@ export class InvitationsService {
         destination: normalized,
         kind,
         token,
-        acceptPath: `/invitations/${token}`,
+        // Served by the business app (basePath /business); the page posts to POST /v1/invitations/{token}/accept.
+        acceptPath: `/business/invite/${token}`,
         expiresAt,
       };
       // Hand the token to the delivery adapter only once the invitation is durably committed.
@@ -155,6 +156,14 @@ export class InvitationsService {
     );
     const { rows: items, nextCursor } = pageOf(rows as Array<Row & { id: string; cursor_at: string }>, page.limit);
     return { items: items.map(toInvitationDto), nextCursor };
+  }
+
+  /** Current status of one invitation (dev inbox display only); null when it does not exist. */
+  async statusOf(invitationId: string): Promise<InvitationDto['status'] | null> {
+    const row = await this.db.maybeOne(`SELECT id, expires_at, accepted_at, revoked_at, delivery_status FROM membership_invitations WHERE id = $1`, [
+      invitationId,
+    ]);
+    return row ? toInvitationDto(row).status : null;
   }
 
   /** Revokes an unaccepted invitation. It never touches an accepted membership (use updateMembership). */

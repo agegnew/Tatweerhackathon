@@ -11,6 +11,8 @@ import { loadDotEnv } from './load-env';
  * Every row uses the fixture's fixed IDs, so seeding is idempotent (ON CONFLICT DO NOTHING). The one exception is the
  * descriptive catalog text (names, category, descriptions): re-seeding an existing database refreshes it on fixture
  * businesses still marked `is_demo` and on fixture products of those businesses, and never touches any other row.
+ * Region staff grants are merged too: the fixture's explicit permissions are added to an existing fixture region
+ * membership (never removed), so a re-seed picks up newly granted demo permissions.
  * Passport challenge, reward, demo wallet money and the Liwa Box campaign go through the real API instead:
  * `pnpm demo:content` (scripts/demo-content.mjs) against a running API.
  *
@@ -272,9 +274,13 @@ async function seed(client: Client, fx: Fixtures): Promise<{ businesses: number;
         }
       }
       if (u.roleIntent === 'COMMUNITY_ADMIN' && u.regionId) {
+        // Merge (union, sorted) so a re-seed adds grants that were added to the fixture later; nothing is revoked here.
         await client.query(
           `INSERT INTO region_memberships(region_id, user_id, role, permissions) VALUES ($1,$2,'COMMUNITY_ADMIN',$3)
-           ON CONFLICT (region_id, user_id) DO NOTHING`,
+           ON CONFLICT (region_id, user_id) DO UPDATE
+             SET permissions = ARRAY(SELECT DISTINCT p FROM unnest(region_memberships.permissions || EXCLUDED.permissions) AS p ORDER BY p),
+                 updated_at = now()
+           WHERE NOT (EXCLUDED.permissions <@ region_memberships.permissions)`,
           [u.regionId, u.id, u.permissions ?? []],
         );
       }

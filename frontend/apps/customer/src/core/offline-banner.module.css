@@ -1,0 +1,50 @@
+/* Compact status pill at the top, inside the safe area, above the chrome. Never covers totals or pay buttons. */
+.banner {
+  position: fixed;
+  z-index: var(--z-banner, 80);
+  top: calc(var(--safe-top, 0px) + 0.5rem);
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  padding-inline: 0.75rem;
+  pointer-events: none;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(36rem, 100%);
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  background: var(--ink, #141517);
+  color: var(--surface, #fcfcfb);
+  box-shadow: var(--shadow-m, 0 8px 24px rgba(20, 21, 23, 0.14));
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  /* Status only, nothing to tap: let taps reach the controls underneath (e.g. Explore's top corner buttons). */
+  pointer-events: none;
+  animation: enter 0.24s var(--ease-out, ease-out);
+}
+
+.online {
+  background: var(--green, #1f6b4f);
+}
+
+.icon {
+  flex: none;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill {
+    animation: none;
+  }
+}

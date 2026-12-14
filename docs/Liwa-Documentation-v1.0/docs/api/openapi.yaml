@@ -22,6 +22,7 @@ tags:
 - name: challenges
 - name: checkout-links
 - name: checkouts
+- name: dev
 - name: events
 - name: feed
 - name: guide
@@ -4091,7 +4092,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
-          description: Rate limit (per session 8/min and 60/h, per IP 30/min and 300/h)
+          description: Rate limit (defaults per session 8/min and 60/h, per IP 30/min and 300/h; configurable per deployment)
           content:
             application/json:
               schema:
@@ -4276,7 +4277,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
-          description: Rate limit (per session 8/min and 60/h, per IP 30/min and 300/h)
+          description: Rate limit (defaults per session 8/min and 60/h, per IP 30/min and 300/h; configurable per deployment)
           content:
             application/json:
               schema:
@@ -7805,6 +7806,59 @@ paths:
             schema:
               $ref: '#/components/schemas/ReviewInput'
   /reviews/{reviewId}:
+    get:
+      operationId: getMyReview
+      summary: Read own review in any status
+      tags:
+      - reviews
+      security: *id001
+      parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Success; authoritative server state
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MyReview'
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not the author, or no such review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: review author
+      x-phase: P0
+      x-idempotency-required: false
+      description: The author's own review in any status (PUBLISHED, HIDDEN after a moderation decision, REMOVED_BY_AUTHOR),
+        for showing and editing it after a reload. The buyer finds the id in Order.reviewId. Anyone else gets 404.
     patch:
       operationId: editReview
       summary: Edit own review with retained revision history
@@ -20464,6 +20518,342 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EventInput'
+  /admin/regions/{regionId}/impact:
+    get:
+      operationId: getRegionalImpact
+      summary: Read the regional impact summary (who took part, what they gained, the evidence)
+      tags:
+      - admin
+      security: *id001
+      parameters:
+      - name: regionId
+        in: path
+        required: true
+        schema: *id002
+      - name: from
+        in: query
+        required: true
+        schema: *id005
+      - name: to
+        in: query
+        required: true
+        schema: *id005
+      responses:
+        '200':
+          description: Success; authoritative server state
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RegionalImpact'
+                required:
+                - data
+        '400':
+          description: VALIDATION_ERROR (from/to not ISO-8601 with offset, to not after from, or a period over 366 days)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Region member without region.analytics.read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not a member of this region
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: region.analytics.read
+      x-phase: P2
+      x-idempotency-required: false
+      description: >-
+        The admin Impact page in one read, for the period [from, to): businesses taking part and earning, recorded
+        versus simulated sales, simulated Liwa Box money, customer evidence (repeat orders, several shops, online after a
+        visit), passport, reviews, follows, opt-ins, events and posts, plus a gap-filled daily series in the region time
+        zone. RECORDED = merchant-confirmed or provider-verified; SIMULATED (payment simulator, demo wallet, Liwa Box) is
+        always separate and never real sales. Every figure is defined in definitions (key = dotted path) and the
+        recorded totals equal the RECORDED rows of getRegionalReports. Aggregates only: the body never contains a
+        business, customer or owner identifier or name. One REPEATABLE READ snapshot.
+  /admin/regions/{regionId}/businesses:
+    get:
+      operationId: listRegionBusinesses
+      summary: List the region's businesses in any status (newest first)
+      tags:
+      - admin
+      security: *id001
+      parameters:
+      - name: regionId
+        in: path
+        required: true
+        schema: *id002
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - PENDING_REVIEW
+          - VERIFIED
+          - REJECTED
+          - SUSPENDED
+          - ARCHIVED
+      - name: verificationStatus
+        in: query
+        required: false
+        description: Status of the latest verification submission. DRAFT plus NEEDS_INFORMATION lists businesses asked for changes.
+        schema:
+          type: string
+          enum:
+          - SUBMITTED
+          - APPROVED
+          - REJECTED
+          - NEEDS_INFORMATION
+      - name: q
+        in: query
+        required: false
+        description: Case-insensitive search in the English and Arabic names and the address slug.
+        schema:
+          type: string
+          maxLength: 200
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 500
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Success; authoritative server state
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminBusiness'
+                  page:
+                    $ref: '#/components/schemas/Page'
+                required:
+                - data
+                - page
+        '400':
+          description: Malformed request (unknown filter value or parameter, invalid cursor)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Region member without region.businesses.verify or region.businesses.suspend
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not a member of this region
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: region.businesses.verify OR region.businesses.suspend
+      x-phase: P1
+      x-idempotency-required: false
+      description: >-
+        Every business of the region in any status (draft, waiting for review, verified, rejected, suspended,
+        archived), newest first, each with its latest verification submission. Read-only; no owner identity,
+        contacts or evidence. Suspend and reinstate stay separate audited commands.
+  /admin/regions/{regionId}/businesses/{businessId}:
+    get:
+      operationId: getRegionBusiness
+      summary: Read one business of the region in any status, for review and status decisions
+      tags:
+      - admin
+      security: *id001
+      parameters:
+      - name: regionId
+        in: path
+        required: true
+        schema: *id002
+      - name: businessId
+        in: path
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Success; authoritative server state
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AdminBusinessDetail'
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Region member without region.businesses.verify or region.businesses.suspend
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not a member of this region, or the business is not in this region
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: region.businesses.verify OR region.businesses.suspend
+      x-phase: P1
+      x-idempotency-required: false
+      description: >-
+        The business (any status) with why it is in that state (statusReason: the suspension, rejection,
+        change-request or archive reason), its status history from the audit trail, every verification submission
+        (newest first; evidence ids are private and open only through getMediaPrivateLink), every branch in any
+        status, and open-work counts (active products, open or appealed reports, unresolved help requests).
+        Read-only: admins cannot change prices, products, payouts or ownership.
+  /dev/invitation-inbox/latest:
+    get:
+      operationId: getDevInvitationInboxLatest
+      summary: Development and demo only - the latest team invitation sent to a destination
+      tags:
+      - dev
+      security: []
+      parameters:
+      - name: destination
+        in: query
+        required: true
+        description: Phone (E.164, or UAE 05XXXXXXXX) or email address the invitation was sent to.
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 320
+      responses:
+        '200':
+          description: The latest unexpired invitation message
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      destination:
+                        type: string
+                        maxLength: 320
+                      invitationId: *id002
+                      businessId: *id002
+                      businessName:
+                        type: string
+                        maxLength: 200
+                      status:
+                        type: string
+                        enum:
+                        - PENDING
+                        - ACCEPTED
+                        - REVOKED
+                      acceptPath:
+                        type: string
+                        maxLength: 600
+                        description: Business-app page the invitee opens, /business/invite/{token}
+                      token:
+                        type: string
+                        maxLength: 512
+                      expiresAt: *id005
+                    required:
+                    - destination
+                    - invitationId
+                    - businessId
+                    - businessName
+                    - status
+                    - acceptPath
+                    - token
+                    - expiresAt
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not available in this environment, or no unexpired invitation for this destination
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: public, development and demo environments only
+      x-phase: DEV
+      x-idempotency-required: false
+      description: >-
+        Reads the in-memory development invitation inbox (the twin of the OTP inbox), so a demo can open the link a new
+        team member would receive. Answers 404 unless the invitation delivery is the development inbox,
+        DEMO_FEATURES_ENABLED=true and APP_ENV is not staging or production (the same gating as the development OTP
+        inbox). The inbox is lost when the API restarts. Accepting still requires the invitee to sign in with the invited
+        phone or email (POST /invitations/{token}/accept).
 components:
   securitySchemes:
     sessionCookie:
@@ -22261,6 +22651,17 @@ components:
           - REVERSED
         canReview:
           type: boolean
+        reviewId: *id002
+        createdAt: *id005
+        paymentMethod:
+          type: string
+          enum:
+          - CASH
+          - EXTERNAL_CARD
+          - PROVIDER_CARD
+          - APPLE_PAY
+          - GOOGLE_PAY
+          - DEMO_WALLET
         version:
           type: integer
           minimum: 1
@@ -23627,15 +24028,28 @@ components:
             - definition
         warnings:
           type: array
+          description: English sentences, one per warning. Show them as is, or render your own copy from warningCodes.
           items:
             type: string
             maxLength: 1000
+        warningCodes:
+          type: array
+          maxItems: 10
+          description: Stable code of each warning, in the same order as warnings, so a client can show its own (e.g.
+            Arabic) copy and detect an empty period by NO_SALES. Codes carry no numbers.
+          items:
+            type: string
+            enum:
+            - NO_SALES
+            - SIMULATED
+            - UNCLAIMED_GUESTS
       required:
       - from
       - to
       - currency
       - metrics
       - warnings
+      - warningCodes
     CaseInput:
       type: object
       additionalProperties: false
@@ -24292,6 +24706,543 @@ components:
       - role
       - permissions
       - reason
+    RegionalImpact:
+      description: Aggregates only, never a business, customer or owner identifier or name. Money is AED fils.
+      type: object
+      additionalProperties: false
+      properties:
+        regionId: *id002
+        from: *id005
+        to: *id005
+        timezone:
+          type: string
+          maxLength: 64
+        currency:
+          type: string
+          enum:
+          - AED
+        generatedAt: *id005
+        includesDemoBusinesses:
+          type: boolean
+        who:
+          type: object
+          additionalProperties: false
+          properties:
+            verifiedBusinesses:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            pendingBusinesses:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            earningBusinesses:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            simulatedEarningBusinesses:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            newlyEarningBusinesses:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            campaignBusinesses:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            boxBusinesses:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            largestBusinessShareBp:
+              type:
+              - integer
+              - 'null'
+              minimum: 0
+              maximum: 10000
+          required:
+          - verifiedBusinesses
+          - pendingBusinesses
+          - earningBusinesses
+          - simulatedEarningBusinesses
+          - newlyEarningBusinesses
+          - campaignBusinesses
+          - boxBusinesses
+          - largestBusinessShareBp
+        gains:
+          type: object
+          additionalProperties: false
+          properties:
+            recorded:
+              type: object
+              additionalProperties: false
+              properties:
+                completedOrders:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+                grossMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                refundedMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                netMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                inStoreNetMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                onlineNetMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                averageNetPerEarningBusinessMinor:
+                  type:
+                  - integer
+                  - 'null'
+              required:
+              - completedOrders
+              - grossMinor
+              - refundedMinor
+              - netMinor
+              - inStoreNetMinor
+              - onlineNetMinor
+              - averageNetPerEarningBusinessMinor
+            simulated:
+              type: object
+              additionalProperties: false
+              properties:
+                completedOrders:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+                grossMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                refundedMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                netMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+              required:
+              - completedOrders
+              - grossMinor
+              - refundedMinor
+              - netMinor
+            liwaBox:
+              type: object
+              additionalProperties: false
+              properties:
+                isSimulated:
+                  type: boolean
+                  const: true
+                boxesSold:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+                boxSalesMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                merchantPayoutsAgreedMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                merchantPayoutsReleasedMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                sponsorCommittedMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                sponsorUsedMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+              required:
+              - isSimulated
+              - boxesSold
+              - boxSalesMinor
+              - merchantPayoutsAgreedMinor
+              - merchantPayoutsReleasedMinor
+              - sponsorCommittedMinor
+              - sponsorUsedMinor
+            rewardsRedeemed:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+          required:
+          - recorded
+          - simulated
+          - liwaBox
+          - rewardsRedeemed
+        proof:
+          type: object
+          additionalProperties: false
+          properties:
+            customers:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            customerOrders:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            repeatOrders:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            multiBusinessCustomers:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            continuedOnlineOrders:
+              type: object
+              additionalProperties: false
+              properties:
+                recorded:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+                simulated:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+              required:
+              - recorded
+              - simulated
+            guestOrders:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            passportsStarted:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            stampCollectors:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            stampsAwarded:
+              type: object
+              additionalProperties: false
+              properties:
+                recorded:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+                simulated:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+              required:
+              - recorded
+              - simulated
+            reviewsPublished:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            averageRating:
+              type:
+              - number
+              - 'null'
+              minimum: 1
+              maximum: 5
+            followsAdded:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            marketingOptIns:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            eventsPublished:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            postsPublished:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+          required:
+          - customers
+          - customerOrders
+          - repeatOrders
+          - multiBusinessCustomers
+          - continuedOnlineOrders
+          - guestOrders
+          - passportsStarted
+          - stampCollectors
+          - stampsAwarded
+          - reviewsPublished
+          - averageRating
+          - followsAdded
+          - marketingOptIns
+          - eventsPublished
+          - postsPublished
+        days:
+          type: array
+          maxItems: 367
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              date:
+                type: string
+                format: date
+              recordedOrders:
+                type: integer
+                minimum: 0
+                maximum: 1000000000
+              recordedNetMinor:
+                type: integer
+                minimum: -9000000000000
+                maximum: 9000000000000
+              simulatedOrders:
+                type: integer
+                minimum: 0
+                maximum: 1000000000
+              simulatedNetMinor:
+                type: integer
+                minimum: -9000000000000
+                maximum: 9000000000000
+              earningBusinesses:
+                type: integer
+                minimum: 0
+                maximum: 1000000000
+            required:
+            - date
+            - recordedOrders
+            - recordedNetMinor
+            - simulatedOrders
+            - simulatedNetMinor
+            - earningBusinesses
+        definitions:
+          type: object
+          description: Definition of each figure, keyed by its dotted path (e.g. who.earningBusinesses).
+          additionalProperties:
+            type: string
+            maxLength: 1000
+        warnings:
+          type: array
+          description: English sentences, one per warning. Show them as is, or render your own copy from warningCodes.
+          items:
+            type: string
+            maxLength: 1000
+        warningCodes:
+          type: array
+          maxItems: 10
+          description: Stable code of each warning, in the same order as warnings, so a client can show its own (e.g.
+            Arabic) copy and detect an empty period by NO_SALES. Codes carry no numbers; the UNCLAIMED_GUESTS count is
+            proof.guestOrders.
+          items:
+            type: string
+            enum:
+            - DEMO_BUSINESSES
+            - SIMULATED
+            - UNCLAIMED_GUESTS
+            - SMALL_NUMBERS
+            - NO_SALES
+      required:
+      - regionId
+      - from
+      - to
+      - timezone
+      - currency
+      - generatedAt
+      - includesDemoBusinesses
+      - who
+      - gains
+      - proof
+      - days
+      - definitions
+      - warnings
+      - warningCodes
+    AdminBusiness:
+      type: object
+      additionalProperties: false
+      description: A business of the region in any status, as region staff see it. No owner identity, contacts beyond the
+        public contact, or evidence.
+      properties:
+        id: *id002
+        regionId: *id002
+        slug:
+          type: string
+          maxLength: 100
+        name:
+          $ref: '#/components/schemas/LocalizedText'
+        description:
+          $ref: '#/components/schemas/LocalizedText'
+        category:
+          type: string
+          maxLength: 100
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PENDING_REVIEW
+          - VERIFIED
+          - REJECTED
+          - SUSPENDED
+          - ARCHIVED
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        publicContact: *id008
+        ratingAverage:
+          type:
+          - number
+          - 'null'
+          minimum: 1
+          maximum: 5
+        ratingCount:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        isDemo:
+          type: boolean
+        createdAt: *id005
+        latestVerification:
+          type: object
+          additionalProperties: false
+          properties:
+            id: *id002
+            status:
+              type: string
+              enum:
+              - SUBMITTED
+              - APPROVED
+              - REJECTED
+              - NEEDS_INFORMATION
+            submittedAt: *id005
+            reviewedAt: *id005
+          required:
+          - id
+          - status
+          - submittedAt
+      required:
+      - id
+      - regionId
+      - slug
+      - name
+      - category
+      - status
+      - version
+      - publicContact
+      - ratingAverage
+      - ratingCount
+      - createdAt
+    BusinessStatusChange:
+      type: object
+      additionalProperties: false
+      properties:
+        event:
+          type: string
+          enum:
+          - CREATED
+          - SUBMITTED
+          - APPROVED
+          - REJECTED
+          - NEEDS_INFORMATION
+          - SUSPENDED
+          - REINSTATED
+          - ARCHIVED
+        fromStatus:
+          type: string
+          enum:
+          - DRAFT
+          - PENDING_REVIEW
+          - VERIFIED
+          - REJECTED
+          - SUSPENDED
+          - ARCHIVED
+        toStatus:
+          type: string
+          enum:
+          - DRAFT
+          - PENDING_REVIEW
+          - VERIFIED
+          - REJECTED
+          - SUSPENDED
+          - ARCHIVED
+        reason:
+          type: string
+          maxLength: 2000
+        at: *id005
+        verificationId: *id002
+      required:
+      - event
+      - toStatus
+      - at
+    AdminBusinessDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        business:
+          $ref: '#/components/schemas/AdminBusiness'
+        statusReason:
+          type: string
+          maxLength: 2000
+          description: Why the business is in its current state (suspension, rejection, change-request or archive reason).
+        statusChangedAt: *id005
+        statusHistory:
+          type: array
+          maxItems: 50
+          description: Regulated status changes from the audit trail, newest first.
+          items:
+            $ref: '#/components/schemas/BusinessStatusChange'
+        verifications:
+          type: array
+          maxItems: 50
+          description: Every verification submission, newest first. Evidence references are private to reviewers,
+            so evidenceMediaIds is empty unless the caller holds region.businesses.verify.
+          items:
+            $ref: '#/components/schemas/Verification'
+        branches:
+          type: array
+          maxItems: 100
+          description: Every branch in any status.
+          items:
+            $ref: '#/components/schemas/Branch'
+        counts:
+          type: object
+          additionalProperties: false
+          properties:
+            activeProducts:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            openReports:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            openSupportCases:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+          required:
+          - activeProducts
+          - openReports
+          - openSupportCases
+      required:
+      - business
+      - statusHistory
+      - verifications
+      - branches
+      - counts
 x-contract-rules:
   money: All totals recomputed on server; AED integer fils; tax is inclusive subset, not double-added.
   offer-caps: Identity-limited, returning-customer, follower and passport offers require authenticated user. Guest

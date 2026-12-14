@@ -1,0 +1,246 @@
+/* Shared page layout for the business screens: content widths, cards, form grids and the sticky action bar.
+   Logical properties only (RTL-correct). Import as `p` from '@/core/page.module.css'. */
+
+.form {
+  display: grid;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: var(--content-form);
+  margin-inline: auto;
+}
+
+.list {
+  display: grid;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: var(--content-list);
+  margin-inline: auto;
+}
+
+.narrow {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: var(--content-narrow);
+  margin-inline: auto;
+}
+
+.stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.stackTight {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.card {
+  display: grid;
+  gap: 1rem;
+  padding: 1.1rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+@media (min-width: 640px) {
+  .card {
+    padding: 1.4rem;
+  }
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-h2);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+}
+
+.small {
+  font-size: var(--text-small);
+}
+
+.caption {
+  font-size: var(--text-caption);
+}
+
+.danger {
+  color: var(--danger);
+}
+
+.grid2 {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .grid2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rowBetween {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Sticky save bar: above the tab bar on phones, at the bottom of the column on desktop. The shell adds bottom
+   padding when one is on the page ([data-action-bar]). */
+.actionBar {
+  position: sticky;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
+  z-index: var(--z-actionbar);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-l);
+  background: var(--frost);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: var(--shadow-card);
+}
+
+@media (min-width: 1024px) {
+  .actionBar {
+    bottom: 16px;
+  }
+}
+
+.actionBarText {
+  flex: 1;
+  min-width: 10rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.dl {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.dl > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 35%) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.dl dt {
+  color: var(--muted);
+}
+
+.dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.plainList {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bullets {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding-inline-start: 1.2rem;
+}
+
+.radioList {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.radio {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 0.6rem 0.9rem;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+}
+
+.radio:has(input:checked) {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.radio input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-weight: 500;
+}
+
+.skeletonCard {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.2rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+}
+
+.fieldset:disabled {
+  opacity: 0.85;
+}

@@ -1,3 +1,5 @@
+/* Tailwind first: its preflight sits in @layer base, so the unlayered @liwa/ui tokens and base (imported right after
+   this file in app/layout.tsx) and the CSS Modules always win. New admin code uses CSS Modules, not Tailwind utilities. */
 @import 'tailwindcss';
 
 /* Let Tailwind see classes used inside the shared UI package. */

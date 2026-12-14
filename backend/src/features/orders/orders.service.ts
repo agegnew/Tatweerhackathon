@@ -26,6 +26,8 @@ import {
 } from './orders.types';
 import { Assurance, MoneySummary, PaymentMethod, RemoteFulfillmentSnapshot, SaleLineSnapshot } from './sale-snapshot';
 
+const PAYMENT_METHODS: ReadonlySet<string> = new Set<PaymentMethod>(['CASH', 'EXTERNAL_CARD', 'PROVIDER_CARD', 'APPLE_PAY', 'GOOGLE_PAY', 'DEMO_WALLET']);
+
 /** Everything the finalization transaction knows about a paid sale; orders never reads the checkout tables. */
 export interface PaidSaleInput {
   checkoutId: string;
@@ -424,10 +426,16 @@ export class OrdersService {
     const lines = await this.db.query(`SELECT * FROM order_lines WHERE order_id = ANY($1::uuid[]) ORDER BY created_at, id`, [ids]);
     const fulfillments = await this.db.query(`SELECT * FROM fulfillments WHERE order_id = ANY($1::uuid[])`, [ids]);
     const stamps = await this.stampStatuses(ids);
-    const reviewed =
+    // order_id -> review id. Any review blocks a second one; only the author's own review id is ever exposed.
+    const reviews =
       viewer.kind === 'CUSTOMER'
-        ? new Set((await this.db.query(`SELECT order_id FROM reviews WHERE order_id = ANY($1::uuid[])`, [ids])).map((r) => r.order_id as string))
-        : new Set<string>();
+        ? new Map(
+            (await this.db.query(`SELECT order_id, id, user_id FROM reviews WHERE order_id = ANY($1::uuid[])`, [ids])).map((r) => [
+              r.order_id as string,
+              { id: r.id as string, userId: r.user_id as string },
+            ]),
+          )
+        : new Map<string, { id: string; userId: string }>();
     return rows.map((o) => {
       const own = lines.filter((l) => l.order_id === o.id).map((l) => toOrderLineDto(l, o.business_id, locale));
       const discount = own.reduce((s, l) => s + l.discountMinor, 0);
@@ -462,8 +470,13 @@ export class OrdersService {
       };
       if (o.order_group_id) dto.orderGroupId = o.order_group_id;
       if (o.completed_at) dto.completedAt = new Date(o.completed_at).toISOString();
-      if (viewer.kind === 'CUSTOMER' && o.customer_user_id === viewer.userId && o.status === 'COMPLETED' && !reviewed.has(o.id)) {
-        dto.canReview = true;
+      if (o.created_at) dto.createdAt = new Date(o.created_at).toISOString();
+      const method = (o.terms_snapshot as Partial<OrderTermsSnapshot> | null | undefined)?.payment?.method;
+      if (typeof method === 'string' && PAYMENT_METHODS.has(method)) dto.paymentMethod = method as PaymentMethod;
+      if (viewer.kind === 'CUSTOMER' && o.customer_user_id === viewer.userId) {
+        const review = reviews.get(o.id);
+        if (review && review.userId === viewer.userId) dto.reviewId = review.id;
+        else if (!review && o.status === 'COMPLETED') dto.canReview = true;
       }
       return dto;
     });

@@ -88,6 +88,24 @@ export const EnvSchema = z.object({
   AI_GUIDE_TIMEOUT_SECONDS: z.coerce.number().int().min(5).max(120).default(45),
   /** Guide requests per API process per 24 hours (cost control); 0 turns the guide off. */
   AI_GUIDE_DAILY_LIMIT: z.coerce.number().int().min(0).max(1_000_000).default(2000),
+  /**
+   * Abuse limits that count per client IP or per session (fixed windows, in-process). Defaults suit the open internet;
+   * raise them for a venue where every judge or tester shares one NAT address. They are never business authorization.
+   */
+  /** Sign-in code requests per identifier (phone or email) per 15 minutes. */
+  RATE_LIMIT_OTP_REQUEST_PER_IDENTIFIER: z.coerce.number().int().min(1).max(1_000_000).default(5),
+  /** Sign-in code requests per IP per 15 minutes. */
+  RATE_LIMIT_OTP_REQUEST_PER_IP: z.coerce.number().int().min(1).max(1_000_000).default(30),
+  /** Sign-in code checks per IP per 15 minutes. */
+  RATE_LIMIT_OTP_VERIFY_PER_IP: z.coerce.number().int().min(1).max(1_000_000).default(60),
+  /** New guest sessions (GET /auth/csrf without a session) per IP per hour. */
+  RATE_LIMIT_GUEST_SESSION_PER_IP: z.coerce.number().int().min(1).max(1_000_000).default(120),
+  /** Liwa Guide requests per session (signed-in or guest) per minute and per hour. */
+  RATE_LIMIT_AI_GUIDE_PER_SESSION_MINUTE: z.coerce.number().int().min(1).max(1_000_000).default(8),
+  RATE_LIMIT_AI_GUIDE_PER_SESSION_HOUR: z.coerce.number().int().min(1).max(1_000_000).default(60),
+  /** Liwa Guide requests per IP per minute and per hour. */
+  RATE_LIMIT_AI_GUIDE_PER_IP_MINUTE: z.coerce.number().int().min(1).max(1_000_000).default(30),
+  RATE_LIMIT_AI_GUIDE_PER_IP_HOUR: z.coerce.number().int().min(1).max(1_000_000).default(300),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

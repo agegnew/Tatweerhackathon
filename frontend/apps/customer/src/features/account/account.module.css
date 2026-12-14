@@ -1,0 +1,347 @@
+/* Account page. Profile, menu, demo and code classes are Nati's (features/auth/auth.module.css), copied unchanged
+   except for logical properties so the page mirrors in Arabic. */
+
+.profile {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.group {
+  display: grid;
+  gap: 0.6rem;
+  scroll-margin-top: calc(var(--safe-top) + 88px);
+}
+
+.groupTitle {
+  padding-inline: 0.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.menu {
+  display: grid;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-s);
+  overflow: hidden;
+}
+
+.menuItem {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 56px;
+  padding: 1rem 1.15rem;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+  transition: background-color 0.2s var(--ease-out);
+}
+
+.menuItem + .menuItem {
+  border-block-start: 1px solid var(--line);
+}
+
+.menuItem:hover {
+  background: rgba(20, 21, 23, 0.03);
+}
+
+.menuItem:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  border-radius: var(--radius-l);
+}
+
+.menuItem svg:last-child {
+  color: var(--faint);
+}
+
+.menuText {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.menuText > span:last-child {
+  font-weight: 400;
+}
+
+/* ---------- Language ---------- */
+
+.languageCard {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface-sunk);
+}
+
+.segment {
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
+}
+
+.segment[lang='ar'] {
+  font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+}
+
+.segment:hover:not([aria-checked='true']) {
+  color: var(--ink);
+}
+
+.segment[aria-checked='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-s);
+}
+
+.segment:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+/* ---------- Your data ---------- */
+
+.dataActions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.live {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--green);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.live:empty {
+  display: none;
+}
+
+.requests {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.subTitle {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.requestList {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.request {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  border-radius: 16px;
+  background: var(--canvas);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.requestHighlight {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.requestHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.requestKind {
+  font-weight: 600;
+}
+
+.statusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 26px;
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.toneGreen {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.toneAmber {
+  background: var(--amber-soft, #fbf0d6);
+  color: var(--amber, #7a5300);
+}
+
+.toneDanger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.requestAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-block-start: 0.25rem;
+}
+
+.fromNotification {
+  font-weight: 600;
+}
+
+.reference {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dangerText {
+  min-height: 44px;
+  color: var(--danger);
+  text-decoration-color: rgba(168, 50, 43, 0.35);
+}
+
+.effects {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding-inline-start: 1.15rem;
+  color: var(--ink-2);
+  font-size: 0.92rem;
+}
+
+.blockedTitle {
+  font-weight: 600;
+}
+
+.blockers {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.4rem 0;
+  padding-inline-start: 1.15rem;
+  font-weight: 400;
+}
+
+.deleted {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-l);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.deletedText {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--ink);
+}
+
+/* ---------- Step-up demo code (sign-in page pattern) ---------- */
+
+.code {
+  height: 60px;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: 0.4em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.demoCode {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.85rem;
+  padding-inline: 1rem 0.85rem;
+  border-radius: 16px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.demoCode > span {
+  display: grid;
+}
+
+.demoLabel {
+  font-weight: 500;
+}
+
+.demoValue {
+  font-size: 1.35rem;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- About this demo ---------- */
+
+.demo {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: var(--radius-l);
+  border: 1.5px dashed var(--line-strong);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-block-start: 0.25rem;
+  font-size: 0.9rem;
+}
