@@ -12,7 +12,7 @@ import {
   setCompletedAt,
 } from '../support/factories/analytics';
 import { accept, createCampaign, createCampaignWorld, invite, participationId } from '../support/factories/campaigns';
-import { createRegion, createUser } from '../support/factories/identity';
+import { addMember, createRegion, createUser } from '../support/factories/identity';
 import { createOrder, createPassportProgram, createSaleWorld, refundOrder } from '../support/factories/orders-fixtures';
 import { createTestApp, TestApp } from '../support/harness';
 
@@ -62,6 +62,18 @@ describe('BE-034 internal business and community reporting', () => {
       expect((await manager.get(path)).status).toBe(200);
       const other = await createSaleWorld(t);
       expect((await (await t.client().actAs(other.owner.id)).get(path)).status).toBe(404);
+    });
+
+    it('refuses a branch-restricted member, because the report covers every branch of the business', async () => {
+      const w = await createSaleWorld(t);
+      await createOrder(t, w, { lines: one(4000) });
+      const { from, to } = recentWindow();
+      const u = await createUser(t.db, { displayName: 'Branch manager (synthetic)' });
+      await addMember(t.db, { businessId: w.businessId, userId: u.id, role: 'MANAGER', permissions: ['analytics.read'], branchIds: [w.branchId] });
+      const res = await (await t.client().actAs(u.id)).get(merchantReportPath(w.businessId, from, to));
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('PERMISSION_DENIED');
+      expect(JSON.stringify(res.body)).not.toContain('4000');
     });
 
     it('limits the regional report to region members with region.analytics.read', async () => {

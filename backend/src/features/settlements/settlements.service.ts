@@ -300,6 +300,10 @@ export class SettlementsService {
       }
       await this.db.query(`SELECT id FROM orders WHERE id = $1 FOR SHARE`, [peek.order_id]);
       await this.db.one(`SELECT id FROM settlement_allocations WHERE id = $1 FOR UPDATE`, [settlementId]);
+      // A refund can be SUCCEEDED before its refund.succeeded consumer has posted the reversal (outbox lag). Post any
+      // outstanding reversal of this child now (idempotent per refund line; the allocation lock serializes it with
+      // the consumer), so the frozen release amount never includes merchandise that was already refunded.
+      await this.postRefundReversals(peek.order_id);
       const [row] = await this.db.query<FactsRow>(FACTS_SQL('sa.id = $1'), [settlementId]);
       const { status, holds } = this.statusOf(row);
       this.assertReleasable(status, holds);
@@ -354,7 +358,11 @@ export class SettlementsService {
     await this.db.query(`SELECT id FROM settlement_allocations WHERE order_group_id = $1 ORDER BY id FOR UPDATE`, [orderGroupId]);
   }
 
-  /** Posts the not-yet-posted refund-line reversals of one child order. Caller holds the box lock. */
+  /**
+   * Posts the not-yet-posted refund-line reversals of one child order. Caller holds the box lock or, for a release,
+   * this child's allocation lock: only this allocation's adjustments are written, and every other writer
+   * (applyRefunds, recordBoxStatements) takes the box lock, which includes this allocation.
+   */
   private async postRefundReversals(orderId: string): Promise<number> {
     const sa = await this.db.maybeOne(`SELECT id, released_at, terms_snapshot FROM settlement_allocations WHERE order_id = $1`, [orderId]);
     if (!sa) return 0;
