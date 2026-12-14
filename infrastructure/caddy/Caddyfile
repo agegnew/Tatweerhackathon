@@ -1,6 +1,11 @@
 # Public edge for staging/demo (16-DEPLOYMENT §2). TLS certificates are obtained automatically for LIWA_SITE_ADDRESS.
 {
 	email {$LIWA_ACME_EMAIL}
+	# Behind a front proxy (docker-compose.behind-proxy.yml) the peer is a private address: read the client from its
+	# X-Forwarded-For. As the public edge, clients are public addresses, so their own X-Forwarded-For is ignored.
+	servers {
+		trusted_proxies static private_ranges
+	}
 }
 
 {$LIWA_SITE_ADDRESS} {
@@ -15,16 +20,23 @@
 	@internal path /internal/*
 	respond @internal 404
 
+	# One client address for the API (TRUST_PROXY=1): the real client, whether or not a front proxy is in between.
 	handle /v1/* {
-		reverse_proxy api:4000
+		reverse_proxy api:4000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 	handle /health/* {
-		reverse_proxy api:4000
+		reverse_proxy api:4000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
-	# Customer, business and admin Next.js apps are added here when FE-001 ships (same-origin /v1 API).
+	# Customer app (FE-001); its /api/v1 rewrite reaches the API server-side. Business and admin apps follow.
 	handle {
-		respond "Liwa API" 404
+		reverse_proxy customer:3000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	log {

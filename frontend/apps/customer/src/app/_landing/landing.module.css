@@ -1,0 +1,511 @@
+/* Landing page for the Tatweer check-in: an open Liwa passport, stamped where the work is done. */
+
+.root {
+  --paper: #eef3ee;
+  --page: #e2ebe3;
+  --ink: #17392f;
+  --ink-soft: #46655a;
+  --stamp: #4a3c8c;
+  --pending: #7c9688;
+  --dune: #c7862f;
+  --line: rgba(23, 57, 47, 0.18);
+
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-readex), system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.root a:focus-visible {
+  outline: 3px solid var(--dune);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ---------- header */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1.25rem 0;
+}
+
+.mark {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-family: var(--font-kufi), serif;
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.markLatin {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.headerLinks {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  font-size: 0.9rem;
+}
+
+.headerLinks > a:last-child {
+  color: var(--ink);
+  text-underline-offset: 4px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.statusDot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--dune);
+}
+
+.status[data-state='ready'] .statusDot {
+  background: #2e7d57;
+}
+
+.status[data-state='down'] .statusDot {
+  background: #a33b2b;
+}
+
+/* ---------- hero */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 2rem;
+  padding: 3rem 0 3.5rem;
+}
+
+.heroText {
+  max-width: 38rem;
+}
+
+.title {
+  font-family: var(--font-kufi), serif;
+  font-weight: 700;
+  font-size: clamp(2rem, 4.4vw, 3.1rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  margin: 0 0 1.25rem;
+}
+
+.lede {
+  max-width: 60ch;
+  font-size: 1.125rem;
+  color: var(--ink-soft);
+  margin: 0 0 2rem;
+}
+
+.arabic {
+  font-family: var(--font-kufi), serif;
+  font-weight: 700;
+  font-size: clamp(6rem, 17vw, 13rem);
+  line-height: 0.9;
+  color: var(--ink);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.primary {
+  display: inline-block;
+  padding: 0.75rem 1.2rem;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.primary:hover {
+  background: #0f2a22;
+}
+
+.secondary {
+  color: var(--ink);
+  font-weight: 500;
+  text-underline-offset: 4px;
+}
+
+/* ---------- the passport spread */
+
+.passport {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 12px solid var(--ink);
+  border-radius: 28px;
+  background-color: var(--page);
+  /* Security-paper guilloche: two offset ring fields that interfere. */
+  background-image:
+    repeating-radial-gradient(circle at 0 0, transparent 0 13px, rgba(23, 57, 47, 0.055) 13px 14px),
+    repeating-radial-gradient(circle at 100% 100%, transparent 0 13px, rgba(74, 60, 140, 0.05) 13px 14px);
+}
+
+.dataPage,
+.stampPage {
+  padding: 2rem;
+  min-width: 0;
+}
+
+.dataPage {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  border-right: 1px solid var(--line);
+  box-shadow: inset -14px 0 18px -16px rgba(23, 57, 47, 0.35);
+}
+
+.pageTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  font-family: var(--font-kufi), serif;
+  font-weight: 500;
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.pageTitleArabic {
+  font-weight: 700;
+}
+
+.holder {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: rgba(238, 243, 238, 0.7);
+  font-family: var(--font-kufi), serif;
+  font-weight: 700;
+  font-size: 2.6rem;
+  color: var(--stamp);
+}
+
+.fields {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+}
+
+.fields dt {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.fields dd {
+  margin: 0;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.mrz {
+  margin: auto 0 0;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--line);
+  font-family: var(--font-mrz), ui-monospace, monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  line-height: 1.7;
+  color: var(--ink);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.stampsHeading {
+  font-family: var(--font-kufi), serif;
+  font-weight: 500;
+  font-size: 1.05rem;
+  margin: 0 0 1.5rem;
+}
+
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stamp {
+  --tilt: 0deg;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 14px;
+  line-height: 1.25;
+}
+
+.stampDone {
+  border: 4px double var(--stamp);
+  color: var(--stamp);
+  mix-blend-mode: multiply;
+  transform: rotate(var(--tilt));
+  animation: press 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 140ms + 250ms);
+}
+
+.stampPending {
+  border: 2px dashed var(--pending);
+  color: var(--ink-soft);
+}
+
+.stampTitle {
+  font-family: var(--font-kufi), serif;
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+
+.stampValue {
+  font-family: var(--font-kufi), serif;
+  font-weight: 700;
+  font-size: 1.45rem;
+}
+
+.stampDetail {
+  font-size: 0.8rem;
+}
+
+@keyframes press {
+  from {
+    opacity: 0;
+    transform: rotate(var(--tilt)) scale(1.35);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(var(--tilt)) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--tilt)) scale(1);
+  }
+}
+
+/* ---------- sections below the passport */
+
+.section {
+  padding: 4rem 0 0;
+}
+
+.sectionTitle {
+  font-family: var(--font-kufi), serif;
+  font-weight: 700;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  line-height: 1.2;
+  margin: 0 0 1.75rem;
+}
+
+.gains {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  margin: 0;
+}
+
+.gains > div {
+  padding-top: 1rem;
+  border-top: 2px solid var(--ink);
+}
+
+.gains dt {
+  font-family: var(--font-kufi), serif;
+  font-weight: 500;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  margin-bottom: 0.5rem;
+}
+
+.gains dd {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.road {
+  display: grid;
+  gap: 0;
+  max-width: 48rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.road li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0 1rem;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.road li::before {
+  content: counter(step);
+  grid-row: span 2;
+  font-family: var(--font-kufi), serif;
+  font-weight: 700;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  color: var(--pending);
+}
+
+.road li[data-done='true']::before {
+  color: var(--stamp);
+}
+
+.roadStep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.roadState {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.road li[data-done='true'] .roadState {
+  color: var(--stamp);
+}
+
+.roadDetail {
+  color: var(--ink-soft);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 4rem;
+  padding: 1.5rem 0 2.5rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.footer a {
+  color: var(--ink);
+  text-underline-offset: 4px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- small screens */
+
+@media (max-width: 860px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 1.5rem;
+  }
+
+  .arabic {
+    order: -1;
+    font-size: clamp(5rem, 28vw, 8rem);
+  }
+
+  .passport {
+    grid-template-columns: minmax(0, 1fr);
+    border-width: 8px;
+  }
+
+  .dataPage {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    box-shadow: inset 0 -14px 18px -16px rgba(23, 57, 47, 0.35);
+  }
+
+  .gains {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .dataPage,
+  .stampPage {
+    padding: 1.25rem;
+  }
+
+  .holder {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .photo {
+    font-size: 1.9rem;
+  }
+
+  .stamps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mrz {
+    font-size: 0.56rem;
+    letter-spacing: 0.03em;
+  }
+
+  .headerLinks > a:last-child {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stampDone {
+    animation: none;
+  }
+}

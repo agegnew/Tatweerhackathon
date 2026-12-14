@@ -1,0 +1,11 @@
+# Override for a host where another reverse proxy already owns ports 80/443 and terminates TLS for the Liwa hostname
+# (for example tatweer.42studio.fit behind the 42 Studio Caddy). Liwa's proxy then serves plain HTTP on
+# LIWA_HTTP_PORT, bound only to loopback (release.sh checks) and to LIWA_EDGE_BIND_IP, the address the front proxy
+# reaches (for a front proxy in a container: the gateway of its Docker network). Nothing is published publicly.
+#   COMPOSE_OVERRIDE=infrastructure/compose/docker-compose.behind-proxy.yml LIWA_IMAGE=... infrastructure/scripts/release.sh
+# staging.env needs LIWA_SITE_ADDRESS=:80, LIWA_HTTP_PORT=<port> and LIWA_EDGE_BIND_IP=<address>.
+services:
+  proxy:
+    ports: !override
+      - "127.0.0.1:${LIWA_HTTP_PORT:?set LIWA_HTTP_PORT}:80"
+      - "${LIWA_EDGE_BIND_IP:?set LIWA_EDGE_BIND_IP}:${LIWA_HTTP_PORT:?set LIWA_HTTP_PORT}:80"

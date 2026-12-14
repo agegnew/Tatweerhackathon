@@ -17,7 +17,11 @@ env_value() {
   sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1
 }
 
+# COMPOSE_OVERRIDE (optional): one extra compose file layered on top, e.g. docker-compose.behind-proxy.yml.
 compose() {
+  if [ -n "${COMPOSE_OVERRIDE:-}" ]; then
+    set -- -f "$COMPOSE_OVERRIDE" "$@"
+  fi
   POSTGRES_PASSWORD=$(env_value POSTGRES_PASSWORD) LIWA_APP_DB_PASSWORD=$(env_value LIWA_APP_DB_PASSWORD) \
     docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"
 }
