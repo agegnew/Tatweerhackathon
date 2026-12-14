@@ -1,12 +1,13 @@
 import type { CSSProperties } from 'react';
+import Link from 'next/link';
 import type { Metadata } from 'next';
-import { BENEFICIARIES, HOLDER_FIELDS, MRZ, REPOSITORY_URL, ROADMAP, SNAPSHOT_DATE, STAMPS } from './_landing/content';
-import { kufi, plexMono, readex } from './_landing/fonts';
-import { LiveStatus } from './_landing/live-status';
-import styles from './_landing/landing.module.css';
+import { BENEFICIARIES, HOLDER_FIELDS, MRZ, REPOSITORY_URL, ROADMAP, SNAPSHOT_DATE, STAMPS } from '../_landing/content';
+import { kufi, plexMono, readex } from '@/core/fonts';
+import { LiveStatus } from '../_landing/live-status';
+import styles from '../_landing/landing.module.css';
 
 export const metadata: Metadata = {
-  title: 'Liwa — a community passport for Al Dhafra',
+  title: 'Liwa build progress, Tatweer Hackathon',
   description:
     'Liwa helps visitors discover local family businesses in Al Dhafra, pay at the stall, collect passport stamps and come back after the festival. Tatweer Hackathon, Track 2: Community.',
 };
@@ -22,12 +23,12 @@ export default function Home() {
     <div className={`${styles.root} ${kufi.variable} ${readex.variable} ${plexMono.variable}`}>
       <div className={styles.wrap}>
         <header className={styles.header}>
-          <span className={styles.mark}>
+          <Link href="/" className={styles.mark} style={{ color: 'inherit', textDecoration: 'none' }}>
             <span lang="ar" dir="rtl">
               ليوا
             </span>
             <span className={styles.markLatin}>Liwa</span>
-          </span>
+          </Link>
           <nav className={styles.headerLinks} aria-label="Project links">
             <LiveStatus />
             <a href={REPOSITORY_URL}>Source on GitHub</a>
@@ -45,11 +46,11 @@ export default function Home() {
                 purchase, and reorder from home once the festival is over. Merchants keep the customers they met.
               </p>
               <div className={styles.actions}>
-                <a className={styles.primary} href={REPOSITORY_URL}>
+                <Link className={styles.primary} href="/">
+                  Try the live app
+                </Link>
+                <a className={styles.secondary} href={REPOSITORY_URL}>
                   View the code on GitHub
-                </a>
-                <a className={styles.secondary} href="#progress">
-                  See our progress
                 </a>
               </div>
             </div>

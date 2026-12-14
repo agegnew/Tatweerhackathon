@@ -21,7 +21,12 @@ const nextConfig: NextConfig = {
   // Same-origin API proxy (09-SYSTEM-ARCHITECTURE §2): /api/v1/* -> backend /v1/*.
   // It only forwards requests; prices, payments and stamps are decided by the backend.
   async rewrites() {
-    return [{ source: '/api/v1/:path*', destination: `${apiOrigin}/v1/:path*` }];
+    return [
+      { source: '/api/v1/:path*', destination: `${apiOrigin}/v1/:path*` },
+      // Behind the edge proxy /v1 and /health never reach Next; these keep `next dev` on the same paths.
+      { source: '/v1/:path*', destination: `${apiOrigin}/v1/:path*` },
+      { source: '/health/:path*', destination: `${apiOrigin}/health/:path*` },
+    ];
   },
 };
 

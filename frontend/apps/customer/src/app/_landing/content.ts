@@ -12,7 +12,8 @@ export const STAMPS: Stamp[] = [
   { title: 'Tests', value: '600+', detail: 'automated tests passing', done: true },
   { title: 'Live demo', value: 'Online', detail: 'running on this server', done: true },
   { title: 'Frontend', value: '3 apps', detail: 'customer, business and admin set up', done: true },
-  { title: 'Screens', value: 'Next', detail: 'discovery, checkout and the passport', done: false },
+  { title: 'Customer app', value: 'Live', detail: 'map, stores, checkout and the passport', done: true },
+  { title: 'Merchant app', value: 'Next', detail: 'the sell screen and the QR checkout', done: false },
   { title: 'Journeys', value: '0 of 7', detail: 'end-to-end flows tested together', done: false },
   { title: 'Finals', value: '25–27 Dec', detail: 'Wedding Hall, Mezaira’a', done: false },
 ];
@@ -49,7 +50,8 @@ export const BENEFICIARIES: { who: string; gain: string }[] = [
 
 export const ROADMAP: { step: string; detail: string; done: boolean }[] = [
   { step: 'Backend and live demo', detail: 'Every API operation, payments in simulation, the passport, campaigns and reports.', done: true },
-  { step: 'Customer and merchant screens', detail: 'Discovery, AirPay checkout, the passport book, and the merchant’s sell screen.', done: false },
+  { step: 'Customer app', detail: 'The map of Liwa’s businesses, stores, order-ahead checkout with AirPay, orders and the passport.', done: true },
+  { step: 'Merchant screens', detail: 'The merchant’s sell screen, QR checkout at the stall, and order pickup.', done: false },
   { step: 'Integration journeys', detail: 'Seven end-to-end flows, from first visit to repeat order, tested through the real apps.', done: false },
   { step: 'Finals in Liwa', detail: '25–27 December 2026, Wedding Hall, Mezaira’a.', done: false },
 ];
