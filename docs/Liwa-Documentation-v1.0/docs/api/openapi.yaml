@@ -22032,7 +22032,6 @@ components:
           - SIMULATED
         purchaseRefunded:
           type: boolean
-          const: true
         reply:
           type: string
           maxLength: 3000
@@ -23564,7 +23563,6 @@ components:
           - SIMULATED
         purchaseRefunded:
           type: boolean
-          const: true
         reply:
           type: string
           maxLength: 3000
