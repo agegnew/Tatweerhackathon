@@ -1,1 +1,2 @@
-export { SignInPage } from './sign-in-page';
+export { DEMO_VISITORS, SignInPage } from './sign-in-page';
+export { AccountPage } from './account-page';

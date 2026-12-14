@@ -1,10 +1,17 @@
-import { IBM_Plex_Mono, Readex_Pro, Reem_Kufi } from 'next/font/google';
+import { Instrument_Sans, Noto_Sans_Arabic } from 'next/font/google';
 
-/** Kufi display for the Arabic mark and headings. */
-export const kufi = Reem_Kufi({ subsets: ['arabic', 'latin'], weight: ['500', '700'], variable: '--font-kufi', display: 'swap' });
+/** Interface and display type (approved Clean premium direction). */
+export const instrument = Instrument_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans',
+  display: 'swap',
+});
 
-/** Body text; also covers Arabic. */
-export const readex = Readex_Pro({ subsets: ['arabic', 'latin'], variable: '--font-readex', display: 'swap' });
-
-/** Only for the passport's machine-readable zone. */
-export const plexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['500'], variable: '--font-mrz', display: 'swap' });
+/** Arabic names and titles, set beside the English. */
+export const notoArabic = Noto_Sans_Arabic({
+  subsets: ['arabic'],
+  weight: ['400', '500', '600'],
+  variable: '--font-arabic',
+  display: 'swap',
+});

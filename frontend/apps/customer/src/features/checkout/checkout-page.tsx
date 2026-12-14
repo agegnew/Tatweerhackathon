@@ -5,9 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { api, errorMessage, newIdempotencyKey } from '@/core/api';
 import { cart, cartEstimateMinor, useCart } from '@/core/cart';
-import { money, time } from '@/core/format';
+import { cleanName, clock, money } from '@/core/format';
+import { photoUrl, productPhoto } from '@/core/photos';
 import { useSession } from '@/core/session';
-import s from '@/core/ui/site.module.css';
+import { IconBag, IconCheck, IconChevronLeft, IconClose } from '@/core/ui/icons';
+import u from '@/core/ui/ui.module.css';
+import c from './checkout.module.css';
 
 interface CheckoutLine {
   id: string;
@@ -36,7 +39,27 @@ interface Attempt {
 
 type Step = 'review' | 'pay' | 'provider' | 'confirming';
 
+const STEPS = [
+  { key: 'order', label: 'Order' },
+  { key: 'pay', label: 'Pay' },
+  { key: 'collect', label: 'Collect' },
+];
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function Progress({ step }: { step: Step }) {
+  const at = step === 'review' ? 0 : step === 'confirming' ? 2 : 1;
+  return (
+    <ol className={c.progress} aria-label="Checkout steps">
+      {STEPS.map((s, i) => (
+        <li key={s.key} className={i < at ? c.done : i === at ? c.current : undefined} aria-current={i === at ? 'step' : undefined}>
+          <span className={c.dot}>{i < at ? <IconCheck size={14} /> : i + 1}</span>
+          {s.label}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export function CheckoutPage() {
   const router = useRouter();
@@ -102,14 +125,14 @@ export function CheckoutPage() {
       setStep('confirming');
       for (let i = 0; i < 20; i++) {
         const res = await api.get<{ data: Checkout }>(`/checkouts/${checkout.id}`);
-        const c = res.data;
-        if (c.status === 'PAID' && c.orderIds?.[0]) {
+        const latest = res.data;
+        if (latest.status === 'PAID' && latest.orderIds?.[0]) {
           cart.clear();
-          router.push(`/orders/${c.orderIds[0]}?placed=1`);
+          router.push(`/orders/${latest.orderIds[0]}?placed=1`);
           return;
         }
-        if (outcome === 'FAILED' && c.version !== checkout.version) {
-          setCheckout(c);
+        if (outcome === 'FAILED' && latest.version !== checkout.version) {
+          setCheckout(latest);
           setAttempt(null);
           setStep('pay');
           throw new Error('The test payment was declined. Nothing was charged. You can try again.');
@@ -121,149 +144,160 @@ export function CheckoutPage() {
     }).catch(() => undefined);
 
   if (!basket || basket.lines.length === 0) {
-    if (step === 'confirming') return <div className={s.wrap}><div className={s.narrow}><p className={s.muted}>Confirming your payment…</p></div></div>;
+    if (step === 'confirming') {
+      return (
+        <div className={u.narrow}>
+          <p className={u.notice} role="status">
+            <span className={c.spinner} aria-hidden="true" />
+            Confirming your payment with the merchant…
+          </p>
+        </div>
+      );
+    }
     return (
-      <div className={s.wrap}>
-        <div className={s.narrow}>
-          <h1 className={s.h1}>Your order is empty</h1>
-          <p className={s.muted} style={{ margin: 0 }}>
-            Pick a family business on the map and add what you would like to collect.
-          </p>
-          <p style={{ margin: 0 }}>
-            <Link className={s.btn} href="/explore">
-              Explore the map
-            </Link>
-          </p>
+      <div className={u.narrow}>
+        <div className={c.empty}>
+          <span className={c.emptyIcon}>
+            <IconBag size={28} />
+          </span>
+          <h1 className={u.title}>Your order is empty</h1>
+          <p className={u.muted}>Pick a family business on the map and add what you would like to collect.</p>
+          <Link className={u.btn} href="/">
+            Explore the map
+          </Link>
         </div>
       </div>
     );
   }
 
-  const lines = checkout?.lines ?? null;
+  const lines = checkout
+    ? checkout.lines.map((l) => ({ key: l.id, name: cleanName(l.name), quantity: l.quantity, totalMinor: l.unitPriceMinor * l.quantity, line: null }))
+    : basket.lines.map((l) => ({ key: l.variantId, name: l.productName, quantity: l.quantity, totalMinor: l.unitPriceMinor * l.quantity, line: l }));
 
   return (
-    <div className={s.wrap}>
-      <div className={s.narrow}>
-        <div style={{ display: 'grid', gap: '0.35rem' }}>
-          <h1 className={s.h1}>Check out</h1>
-          <p className={s.muted} style={{ margin: 0 }}>
-            Pickup from <Link href={`/businesses/${basket.businessId}`}>{basket.businessName}</Link>, {basket.branchName}
-          </p>
-        </div>
-
-        <section className={s.panel} aria-labelledby="summary-title">
-          <h2 id="summary-title" className={s.h3}>
-            {checkout ? 'Your order, priced by the merchant' : 'Your order'}
-          </h2>
-          <ul className={s.lines}>
-            {lines
-              ? lines.map((l) => (
-                  <li key={l.id}>
-                    <span>
-                      {l.quantity} × {l.name}
-                    </span>
-                    <span>{money(l.unitPriceMinor * l.quantity)}</span>
-                  </li>
-                ))
-              : basket.lines.map((l) => (
-                  <li key={l.variantId}>
-                    <span>
-                      {l.quantity} × {l.productName}
-                    </span>
-                    <span style={{ display: 'flex', gap: '0.75rem' }}>
-                      {money(l.unitPriceMinor * l.quantity)}
-                      {step === 'review' && (
-                        <button
-                          type="button"
-                          className={`${s.linkButton} ${s.small}`}
-                          onClick={() => cart.setQuantity(basket, { ...l }, 0)}
-                          aria-label={`Remove ${l.productName}`}
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </span>
-                  </li>
-                ))}
-          </ul>
-          <div className={s.total}>
-            <span>{checkout ? 'Total to pay' : 'Estimated total'}</span>
-            <span>{money(checkout ? checkout.money.totalMinor : cartEstimateMinor(basket))}</span>
-          </div>
-          {checkout?.reservationExpiresAt && step !== 'confirming' && (
-            <span className={s.hint}>The merchant is holding these items for you until {time(checkout.reservationExpiresAt)}.</span>
-          )}
-        </section>
-
-        {error && (
-          <p className={s.error} role="alert">
-            {error}
-          </p>
-        )}
-
-        {step === 'review' &&
-          (checking ? null : !me ? (
-            <section className={s.panel}>
-              <p style={{ margin: 0 }}>Sign in to place your order. Your passport stamp is added to your account when you collect it.</p>
-              <Link className={`${s.btn} ${s.btnBlock}`} href="/sign-in?next=/checkout">
-                Sign in to continue
-              </Link>
-            </section>
-          ) : (
-            <form
-              className={s.panel}
-              onSubmit={(e) => {
-                e.preventDefault();
-                void placeOrder();
-              }}
-            >
-              <label className={s.field}>
-                <span className={s.label}>Phone for the merchant (optional)</span>
-                <input className={s.input} type="tel" inputMode="tel" autoComplete="tel" placeholder="05X XXX XXXX" value={phone} onChange={(e) => setPhone(e.target.value)} />
-                <span className={s.hint}>Only shared with this business, so they can reach you about the pickup.</span>
-              </label>
-              <button className={`${s.btn} ${s.btnBlock}`} type="submit" disabled={busy}>
-                {busy ? 'Placing your order…' : 'Place order'}
-              </button>
-            </form>
-          ))}
-
-        {step === 'pay' && checkout && (
-          <section className={s.panel}>
-            <p style={{ margin: 0 }}>Pay securely with AirPay. The order is confirmed with the merchant as soon as the payment goes through.</p>
-            <button type="button" className={`${s.btn} ${s.btnBlock}`} disabled={busy} onClick={() => void startPayment()}>
-              {busy ? 'Starting payment…' : `Pay ${money(checkout.money.totalMinor)}`}
-            </button>
-          </section>
-        )}
-
-        {step === 'provider' && attempt && (
-          <section className={s.simulator} aria-labelledby="sim-title">
-            <div className={s.simulatorHead}>
-              <span id="sim-title">AirPay test payment</span>
-              <span>{money(attempt.amountMinor)}</span>
-            </div>
-            <p style={{ margin: 0 }}>
-              This demo uses the AirPay payment simulator in place of a card page. Approve to complete the payment, or decline
-              to see what happens when a card is refused. No card is charged.
-            </p>
-            <div className={s.actions}>
-              <button type="button" className={s.btn} disabled={busy} onClick={() => void finishPayment('SUCCEEDED')}>
-                Approve payment
-              </button>
-              <button type="button" className={`${s.btn} ${s.btnGhost}`} disabled={busy} onClick={() => void finishPayment('FAILED')}>
-                Decline
-              </button>
-            </div>
-          </section>
-        )}
-
-        {step === 'confirming' && (
-          <p className={s.notice} role="status">
-            Confirming your payment with the merchant…
-          </p>
-        )}
+    <div className={u.narrow}>
+      <Link href={`/businesses/${basket.businessId}`} className={c.back}>
+        <IconChevronLeft size={18} />
+        {basket.businessName}
+      </Link>
+      <div className={u.stack} style={{ gap: '0.25rem' }}>
+        <h1 className={u.title}>{checkout ? 'Pay for your order' : 'Your order'}</h1>
+        <p className={u.muted}>
+          Pickup at {basket.businessName}, {basket.branchName}
+        </p>
       </div>
+
+      <Progress step={step} />
+
+      <section className={`${u.card} ${u.cardPad}`} aria-labelledby="summary-title">
+        <h2 id="summary-title" className={u.srOnly}>
+          {checkout ? 'Your order, priced by the merchant' : 'Your order'}
+        </h2>
+        <ul className={u.lines}>
+          {lines.map((l) => {
+            const line = l.line;
+            return (
+            <li key={l.key} className={u.lineItem}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- placeholder photo until merchants upload their own */}
+              <img className={u.thumb} src={photoUrl(productPhoto(l.name), 'sm')} alt="" />
+              <span className={u.stack} style={{ gap: 0 }}>
+                <span style={{ fontWeight: 500 }}>{l.name}</span>
+                <span className={`${u.caption} ${u.muted}`}>Quantity {l.quantity}</span>
+              </span>
+              <span className={c.lineEnd}>
+                <span className={u.tabular}>{money(l.totalMinor)}</span>
+                {step === 'review' && line && (
+                  <button type="button" className={c.remove} onClick={() => cart.setQuantity(basket, line, 0)} aria-label={`Remove ${l.name}`}>
+                    <IconClose size={16} />
+                  </button>
+                )}
+              </span>
+            </li>
+            );
+          })}
+        </ul>
+        <div className={u.total}>
+          <span>{checkout ? 'Total to pay' : 'Estimated total'}</span>
+          <span className={u.totalAmount}>{money(checkout ? checkout.money.totalMinor : cartEstimateMinor(basket))}</span>
+        </div>
+        {checkout?.reservationExpiresAt && step !== 'confirming' && (
+          <span className={u.hint}>The merchant is holding these items for you until {clock(checkout.reservationExpiresAt)}.</span>
+        )}
+        {!checkout && <span className={u.hint}>The merchant confirms the price when you place the order.</span>}
+      </section>
+
+      {error && (
+        <p className={u.error} role="alert">
+          {error}
+        </p>
+      )}
+
+      {step === 'review' &&
+        (checking ? null : !me ? (
+          <section className={`${u.card} ${u.cardPad}`}>
+            <p>Sign in to place your order. Your passport stamp is added to your account when you collect it.</p>
+            <Link className={`${u.btn} ${u.btnBlock}`} href="/sign-in?next=/checkout">
+              Sign in to continue
+            </Link>
+          </section>
+        ) : (
+          <form
+            className={`${u.card} ${u.cardPad}`}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void placeOrder();
+            }}
+          >
+            <label className={u.field}>
+              <span className={u.label}>Phone for the merchant (optional)</span>
+              <input className={u.input} type="tel" inputMode="tel" autoComplete="tel" placeholder="05X XXX XXXX" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <span className={u.hint}>Only shared with this business, so they can reach you about the pickup.</span>
+            </label>
+            <button className={`${u.btn} ${u.btnBlock}`} type="submit" disabled={busy}>
+              {busy ? 'Placing your order…' : 'Place order'}
+            </button>
+          </form>
+        ))}
+
+      {step === 'pay' && checkout && (
+        <section className={`${u.card} ${u.cardPad}`}>
+          <p>Pay with AirPay. The merchant confirms your order as soon as the payment goes through.</p>
+          <button type="button" className={`${u.btn} ${u.btnBlock}`} disabled={busy} onClick={() => void startPayment()}>
+            {busy ? 'Starting payment…' : `Pay ${money(checkout.money.totalMinor)}`}
+          </button>
+        </section>
+      )}
+
+      {step === 'provider' && attempt && (
+        <section className={c.payment} aria-labelledby="sim-title">
+          <div className={c.paymentHead}>
+            <span id="sim-title" className={c.airpay}>
+              AirPay
+            </span>
+            <span className={c.testPill}>Test payment</span>
+          </div>
+          <div className={c.amount}>
+            <span className={c.amountLabel}>{basket.businessName}</span>
+            <span className={c.amountValue}>{money(attempt.amountMinor)}</span>
+          </div>
+          <p className={c.paymentNote}>This demo uses the AirPay simulator in place of a card page. Approve to pay, or decline to see what happens when a card is refused. No card is charged.</p>
+          <div className={c.paymentActions}>
+            <button type="button" className={c.approve} disabled={busy} onClick={() => void finishPayment('SUCCEEDED')}>
+              Approve payment
+            </button>
+            <button type="button" className={c.decline} disabled={busy} onClick={() => void finishPayment('FAILED')}>
+              Decline
+            </button>
+          </div>
+        </section>
+      )}
+
+      {step === 'confirming' && (
+        <p className={u.notice} role="status">
+          <span className={c.spinner} aria-hidden="true" />
+          Confirming your payment with the merchant…
+        </p>
+      )}
     </div>
   );
 }

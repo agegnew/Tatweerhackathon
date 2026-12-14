@@ -11,3 +11,6 @@ AGENTS.md
 
 # Local certificates
 *.pem
+
+# Copied from node_modules by apps/customer/scripts/copy-map-worker.mjs
+apps/customer/public/vendor/

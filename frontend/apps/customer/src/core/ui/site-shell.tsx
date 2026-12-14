@@ -1,122 +1,129 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { Suspense, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import { Suspense, type ComponentType, type ReactNode } from 'react';
 import { cartCount, useCart } from '../cart';
-import { kufi, readex } from '../fonts';
+import { instrument, notoArabic } from '../fonts';
 import { firstName, SessionProvider, useSession } from '../session';
-import s from './site.module.css';
+import { IconBag, IconExplore, IconPassport, IconReceipt, IconRoute, IconUser } from './icons';
+import s from './ui.module.css';
 
 export const REPOSITORY_URL = 'https://github.com/agegnew/Tatweerhackathon';
 
-const NAV = [
-  { href: '/explore', label: 'Explore' },
-  { href: '/passport', label: 'Passport' },
-  { href: '/orders', label: 'Orders', hideSmall: true },
+interface NavItem {
+  href: string;
+  label: string;
+  Icon: ComponentType<{ size?: number }>;
+  match: (path: string) => boolean;
+}
+
+const NAV: NavItem[] = [
+  { href: '/', label: 'Explore', Icon: IconExplore, match: (p) => p === '/' || p.startsWith('/explore') || p.startsWith('/businesses') },
+  { href: '/plan', label: 'Plan my day', Icon: IconRoute, match: (p) => p.startsWith('/plan') },
+  { href: '/passport', label: 'Passport', Icon: IconPassport, match: (p) => p.startsWith('/passport') },
+  { href: '/orders', label: 'Orders', Icon: IconReceipt, match: (p) => p.startsWith('/orders') || p.startsWith('/checkout') },
+  { href: '/account', label: 'Account', Icon: IconUser, match: (p) => p.startsWith('/account') || p.startsWith('/sign-in') },
 ];
 
-function Header() {
-  const pathname = usePathname();
-  const router = useRouter();
-  const { me, checking, signOut } = useSession();
+/** Full-screen map pages: the map runs under the chrome, so the main area has no padding. */
+export function isImmersive(path: string): boolean {
+  return path === '/' || path.startsWith('/explore') || path.startsWith('/plan');
+}
+
+function Brand() {
+  return (
+    <Link href="/" className={s.brand} aria-label="Liwa, home">
+      <span className={s.brandArabic} lang="ar" dir="rtl">
+        ليوا
+      </span>
+      <span>Liwa</span>
+    </Link>
+  );
+}
+
+function TopBar() {
+  const path = usePathname();
+  const { me, checking } = useSession();
   const count = cartCount(useCart());
-
   return (
-    <header className={s.header}>
-      <div className={`${s.wrap} ${s.headerInner}`}>
-        <Link href="/" className={s.brand} aria-label="Liwa home">
-          <span lang="ar" dir="rtl">
-            ليوا
-          </span>
-          <span className={s.brandEn}>Liwa</span>
-        </Link>
-        <nav className={s.nav} aria-label="Main">
-          {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              className={`${s.navLink} ${n.hideSmall ? s.hideSmall : ''}`}
-              aria-current={pathname === n.href || pathname.startsWith(`${n.href}/`) ? 'page' : undefined}
-            >
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-        <div className={s.headerRight}>
-          {count > 0 && (
-            <Link href="/checkout" className={s.cartLink}>
-              <span className={s.hideSmall}>Your order</span>
-              <span className={s.cartCount} aria-label={`${count} items in your order`}>
-                {count}
-              </span>
-            </Link>
-          )}
-          {checking ? null : me ? (
-            <>
-              <span className={`${s.muted} ${s.hideSmall}`}>{firstName(me)}</span>
-              <button
-                type="button"
-                className={`${s.btn} ${s.btnGhost} ${s.btnSmall}`}
-                onClick={async () => {
-                  await signOut();
-                  router.push('/');
-                }}
-              >
-                Sign out
-              </button>
-            </>
-          ) : (
-            <Link href={`/sign-in?next=${encodeURIComponent(pathname)}`} className={`${s.btn} ${s.btnSmall}`}>
-              Sign in
-            </Link>
-          )}
-        </div>
-      </div>
-    </header>
-  );
-}
-
-/** Shown while the URL-aware header resolves (dynamic routes): the same bar, without the links that depend on the URL. */
-function HeaderFallback() {
-  return (
-    <header className={s.header}>
-      <div className={`${s.wrap} ${s.headerInner}`}>
-        <Link href="/" className={s.brand} aria-label="Liwa home">
-          <span lang="ar" dir="rtl">
-            ليوا
-          </span>
-          <span className={s.brandEn}>Liwa</span>
-        </Link>
-      </div>
-    </header>
-  );
-}
-
-function Footer() {
-  return (
-    <footer className={s.footer}>
-      <div className={`${s.wrap} ${s.footerInner}`}>
-        <span>Liwa connects visitors with the family businesses of Al Dhafra. Tatweer Hackathon, Track 2: Community.</span>
-        <span className={s.footerLinks}>
-          <Link href="/progress">Build progress</Link>
-          <a href={REPOSITORY_URL}>Source on GitHub</a>
-          <a href="/health/ready">API status</a>
+    <header className={s.topbar}>
+      <div className={s.topbarLeft}>
+        <Brand />
+        <span className={s.demoBadge} title="The businesses, products and payments in this demo are synthetic">
+          Demo data
         </span>
       </div>
-    </footer>
+      <nav className={s.nav} aria-label="Main">
+        {NAV.slice(0, 4).map(({ href, label, match }) => (
+          <Link key={href} href={href} className={s.navLink} aria-current={match(path) ? 'page' : undefined}>
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <div className={s.topbarRight}>
+        {count > 0 && (
+          <Link href="/checkout" className={`${s.btn} ${s.btnSecondary} ${s.btnSmall}`}>
+            <IconBag size={18} />
+            Your order, {count}
+          </Link>
+        )}
+        {checking ? null : me ? (
+          <Link href="/account" className={s.avatar} aria-label={`Account, signed in as ${firstName(me)}`}>
+            {firstName(me).charAt(0).toUpperCase()}
+          </Link>
+        ) : (
+          <Link href={`/sign-in?next=${encodeURIComponent(path)}`} className={`${s.btn} ${s.btnSmall}`}>
+            Sign in
+          </Link>
+        )}
+      </div>
+    </header>
+  );
+}
+
+function TabBar() {
+  const path = usePathname();
+  const count = cartCount(useCart());
+  return (
+    <nav className={s.tabbar} aria-label="Main">
+      {NAV.map(({ href, label, Icon, match }) => {
+        const active = match(path);
+        const showCart = href === '/orders' && count > 0;
+        return (
+          <Link key={href} href={showCart && !active ? '/checkout' : href} className={s.tab} aria-current={active ? 'page' : undefined}>
+            <Icon size={24} />
+            <span>{label === 'Plan my day' ? 'Plan' : label}</span>
+            {showCart && (
+              <span className={s.tabBadge} aria-label={`${count} items in your order`}>
+                {count}
+              </span>
+            )}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function Chrome({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  return (
+    <>
+      <TopBar />
+      <main className={isImmersive(path) ? s.mainImmersive : s.main}>{children}</main>
+      <TabBar />
+    </>
   );
 }
 
 export function SiteShell({ children }: { children: ReactNode }) {
   return (
     <SessionProvider>
-      <div className={`${s.root} ${kufi.variable} ${readex.variable}`}>
-        <Suspense fallback={<HeaderFallback />}>
-          <Header />
+      <div className={`${s.shell} ${instrument.variable} ${notoArabic.variable}`}>
+        <Suspense fallback={<main className={s.main}>{children}</main>}>
+          <Chrome>{children}</Chrome>
         </Suspense>
-        <main className={s.main}>{children}</main>
-        <Footer />
       </div>
     </SessionProvider>
   );
