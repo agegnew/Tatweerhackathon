@@ -20,6 +20,7 @@ import { MoneySummary, SaleLineSnapshot } from '../orders/sale-snapshot';
 import { ProductsService, SellableVariant } from '../products/products.service';
 import { BoxFulfillmentMode, BoxQuoteLine, BoxQuoteSnapshot, BoxQuoteSnapshotSchema, boxLinePricing, boxSelectionHash } from './box-quote.contract';
 import { BoxOrderInput, BoxOrderIntentDto } from './liwa-box.schemas';
+import { boxRuleIssues } from './box-rules';
 
 /** Box terms frozen into `checkout_lines.snapshot.box` (and copied into the child order line snapshot). */
 export interface BoxLineTerms {
@@ -507,19 +508,14 @@ export class BoxReservationsService implements OnModuleInit, CheckoutSourceHandl
     }
   }
 
-  /** Exact item count, per-SKU cap and distinct-shop bounds of the published rules (defense in depth over BE-030). */
+  /** Exact item count, per-SKU (variant) cap and distinct-shop bounds of the published rules (defense in depth over BE-030). */
   private assertBoxRules(q: BoxQuoteSnapshot, rules: NonNullable<ReturnType<typeof termsFromRow>['rules']>, v: Row): void {
-    const count = q.lines.reduce((s, l) => s + l.quantity, 0);
-    const shops = new Set(q.lines.map((l) => l.businessId)).size;
-    const issues: Array<Record<string, unknown>> = [];
-    const itemCount = Number(v.item_count ?? rules.itemCount);
-    if (count !== itemCount) issues.push({ field: 'items', code: 'ITEM_COUNT', selected: count, required: itemCount });
-    if (shops < rules.minimumDistinctBusinesses || shops > rules.maximumDistinctBusinesses) {
-      issues.push({ field: 'items', code: 'DISTINCT_BUSINESSES', selected: shops, minimum: rules.minimumDistinctBusinesses, maximum: rules.maximumDistinctBusinesses });
-    }
-    for (const l of q.lines) {
-      if (l.quantity > rules.maximumPerSku) issues.push({ field: 'items', code: 'MAXIMUM_PER_SKU', campaignProductId: l.campaignProductId, maximum: rules.maximumPerSku });
-    }
+    const issues = boxRuleIssues(q.lines, {
+      itemCount: Number(v.item_count ?? rules.itemCount),
+      minimumDistinctBusinesses: rules.minimumDistinctBusinesses,
+      maximumDistinctBusinesses: rules.maximumDistinctBusinesses,
+      maximumPerSku: rules.maximumPerSku,
+    });
     if (issues.length) throw Errors.unprocessable('BOX_SELECTION_INVALID', 'This selection does not meet the box rules', issues);
   }
 
