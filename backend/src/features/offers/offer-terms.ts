@@ -14,8 +14,7 @@ import { MAX_MINOR } from '../orders/sale-snapshot';
  *  - RETURNING_CUSTOMER   percentBps XOR fixedMinor, audience RETURNING_CUSTOMER.
  * `eligibleVariantIds` empty = every variant of the business. `minimumSpendMinor` applies to the basket subtotal.
  *
- * `stackable`: the contract renders it as `const: true` (a YAML anchor artefact shared with boolean query flags);
- * BR-015 makes no-stacking the explicit default, so a boolean is accepted and stored. A checkout accepts at most one
+ * `stackable` is a real boolean; BR-015 makes no-stacking the explicit default. A checkout accepts at most one
  * offer and checkout rewards use their own redemption flow, so at most one economic promotion applies per line.
  */
 

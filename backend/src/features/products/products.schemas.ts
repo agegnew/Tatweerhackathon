@@ -30,9 +30,8 @@ export const ProductInput = z.strictObject({
 export type ProductInputDto = z.infer<typeof ProductInput>;
 
 /**
- * OpenAPI VariantInput. `active` is typed `const: true` in openapi.yaml only because the generator reused
- * the `openNow` query anchor; updateVariant is documented as "change future SKU pricing and availability",
- * so `false` (deactivate) is accepted here.
+ * OpenAPI VariantInput. `active` is a real boolean: updateVariant is documented as "change future SKU pricing
+ * and availability", so `false` (deactivate) is accepted.
  */
 export const VariantInput = z.strictObject({
   sku: z.string().trim().min(1).max(100),

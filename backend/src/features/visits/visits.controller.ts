@@ -11,8 +11,8 @@ const ProofToken = z.string().min(32).max(256);
 const VisitProofInput = z.strictObject({ purpose: z.enum(['VISIT', 'EXPERIENCE']) });
 const CheckinInput = z.strictObject({ challengeToken: ProofToken });
 /**
- * OpenAPI renders `confirmed` as `const: true` through a shared YAML anchor; the operation is "confirm or reject
- * observed presence" and Checkin has a REJECTED state, so `false` records a rejection.
+ * `confirmed` is a real boolean: the operation is "confirm or reject observed presence" and Checkin has a
+ * REJECTED state, so `false` records a rejection.
  */
 const ConfirmInput = z.strictObject({ confirmed: z.boolean(), reason: z.string().max(1000).optional() });
 const StaffVisitInput = z.strictObject({ branchId: zUuid, visitorProof: ProofToken });
