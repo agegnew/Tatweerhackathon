@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { BENEFICIARIES, HOLDER_FIELDS, MRZ, REPOSITORY_URL, ROADMAP, SNAPSHOT_DATE, STAMPS } from '../_landing/content';
-import { kufi, plexMono, readex } from '@/core/fonts';
+import { kufi, plexMono, readex } from '../_landing/fonts';
 import { LiveStatus } from '../_landing/live-status';
 import styles from '../_landing/landing.module.css';
 

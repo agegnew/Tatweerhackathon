@@ -1,0 +1,208 @@
+.frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #e9d6bd;
+  isolation: isolate;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+.poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 1;
+  transition:
+    opacity 1.1s var(--ease-out),
+    transform 1.6s var(--ease-out);
+}
+
+.posterGone {
+  opacity: 0;
+  transform: scale(1.04);
+}
+
+.fallbackNote {
+  position: absolute;
+  z-index: 2;
+  left: 16px;
+  top: calc(16px + var(--safe-top));
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: 12px;
+  background: var(--frost);
+  font-size: 0.85rem;
+}
+
+/* ---------- Photo pins ---------- */
+
+.pinWrap {
+  line-height: 0;
+}
+
+.pin {
+  --pin-size: 46px;
+  position: relative;
+  display: block;
+  width: var(--pin-size);
+  height: calc(var(--pin-size) + 10px);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  animation: pinDrop 0.7s var(--ease-spring) both;
+  animation-delay: var(--pin-delay, 0ms);
+  transform-origin: 50% 100%;
+}
+
+.pin img {
+  display: block;
+  width: var(--pin-size);
+  height: var(--pin-size);
+  border-radius: 999px;
+  object-fit: cover;
+  border: 3px solid #fff;
+  box-shadow:
+    0 2px 6px rgba(20, 21, 23, 0.25),
+    0 10px 24px rgba(20, 21, 23, 0.25);
+  transition:
+    transform 0.35s var(--ease-spring),
+    box-shadow 0.3s var(--ease-out);
+  background: #e9d6bd;
+}
+
+/* The point where the pin touches the ground. */
+.pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 1px 4px rgba(20, 21, 23, 0.35);
+}
+
+.pin:hover img {
+  transform: scale(1.08);
+}
+
+.pin:focus-visible {
+  outline: none;
+}
+
+.pin:focus-visible img {
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 10px 24px rgba(20, 21, 23, 0.25);
+}
+
+.pinNumber {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  border: 2px solid #fff;
+  font: 600 0.75rem/18px var(--font-sans), system-ui, sans-serif;
+  text-align: center;
+}
+
+.pinActive {
+  --pin-size: 60px;
+  z-index: 3;
+}
+
+.pinActive img {
+  border-color: #fff;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 14px 30px rgba(20, 21, 23, 0.35);
+}
+
+.pinDim img {
+  filter: grayscale(0.85) brightness(0.9);
+  opacity: 0.75;
+}
+
+@keyframes pinDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- MapLibre attribution, quieter but always present ---------- */
+
+.frame :global(.maplibregl-ctrl-attrib) {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 10px;
+  background: rgba(252, 252, 251, 0.7);
+  border-radius: 10px;
+}
+
+.frame :global(.maplibregl-ctrl-attrib.maplibregl-compact) {
+  min-height: 22px;
+}
+
+.frame :global(.maplibregl-ctrl-top-right) {
+  z-index: 1;
+  /* Screens with floating buttons in that corner push the credits below them. */
+  top: var(--map-credits-top, 0px);
+}
+
+.frame :global(.maplibregl-canvas:focus-visible) {
+  outline: none;
+}
+
+/* ---------- Route start ---------- */
+
+.startPin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: default;
+}
+
+.startDot {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  border: 4px solid #fff;
+  box-shadow: 0 2px 8px rgba(20, 21, 23, 0.4);
+}
+
+.startLabel {
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  background: var(--frost);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--ink);
+  font: 600 0.78rem/1.2 var(--font-sans), system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: var(--shadow-s);
+}

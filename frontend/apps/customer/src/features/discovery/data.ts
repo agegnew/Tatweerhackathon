@@ -1,10 +1,11 @@
 'use client';
 
-import { useMemo } from 'react';
-import type { Page } from '@/core/api';
-import { initial, text, type LocalizedText, type OpeningHours } from '@/core/format';
+import { useEffect, useMemo, useState } from 'react';
+import { api, type Page } from '@/core/api';
+import { cleanName, text, type LocalizedText, type OpeningHours } from '@/core/format';
+import { businessPhoto, photoUrl } from '@/core/photos';
 import { useApi } from '@/core/use-api';
-import type { MapPin } from './liwa-map';
+import type { MapPlace } from '@/features/map';
 
 export interface Region {
   id: string;
@@ -31,6 +32,7 @@ export interface Branch {
   publicAddress: string;
   coordinates: { latitude: number; longitude: number };
   hours: OpeningHours[];
+  isOpenNow?: boolean;
 }
 
 export interface Variant {
@@ -75,8 +77,13 @@ export function useLocations() {
   };
 }
 
+/** The business name as visitors read it (without the demo prefix). */
 export function businessName(b: Business | undefined): string {
-  return text(b?.name).trim();
+  return cleanName(text(b?.name));
+}
+
+export function productName(p: Product | undefined): string {
+  return cleanName(text(p?.name));
 }
 
 export function lowestPrice(products: Product[] | undefined): number | undefined {
@@ -84,20 +91,49 @@ export function lowestPrice(products: Product[] | undefined): number | undefined
   return prices.length ? Math.min(...prices) : undefined;
 }
 
-export function usePins(locations: Location[] | undefined, meta: (l: Location) => string): MapPin[] {
-  return useMemo(
-    () =>
-      (locations ?? []).map((l) => ({
-        id: l.business.id,
-        lat: l.branch.coordinates.latitude,
-        lng: l.branch.coordinates.longitude,
-        title: businessName(l.business),
-        meta: meta(l),
-        href: `/businesses/${l.business.id}`,
-        letter: initial(businessName(l.business)),
-      })),
-    // `meta` is a formatter; the pins only need to change with the data.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [locations],
-  );
+/** One entry per business (a business can have several branches). */
+export function uniqueBusinesses(locations: Location[] | undefined): Location[] {
+  const seen = new Set<string>();
+  return (locations ?? []).filter((l) => !seen.has(l.business.id) && seen.add(l.business.id));
+}
+
+/** Products of every business on the map, fetched together, so the list can search and filter by what is sold. */
+export function useCatalog(locations: Location[] | undefined): Map<string, Product[]> | undefined {
+  const ids = useMemo(() => uniqueBusinesses(locations).map((l) => l.business.id), [locations]);
+  const key = ids.join(',');
+  const [catalog, setCatalog] = useState<{ key: string; map: Map<string, Product[]> }>();
+
+  useEffect(() => {
+    if (!key) return;
+    const controller = new AbortController();
+    Promise.all(
+      key.split(',').map((id) =>
+        api
+          .get<Page<Product>>(`/businesses/${id}/products?limit=50`, { signal: controller.signal })
+          .then((res) => [id, res.data] as const)
+          .catch(() => [id, [] as Product[]] as const),
+      ),
+    ).then((entries) => {
+      if (!controller.signal.aborted) setCatalog({ key, map: new Map(entries) });
+    });
+    return () => controller.abort();
+  }, [key]);
+
+  return catalog?.key === key ? catalog.map : undefined;
+}
+
+export function toPlace(l: Location, extra: Partial<MapPlace> = {}): MapPlace {
+  return {
+    id: l.business.id,
+    lng: l.branch.coordinates.longitude,
+    lat: l.branch.coordinates.latitude,
+    title: businessName(l.business),
+    photo: photoUrl(businessPhoto(l.business), 'sm'),
+    ...extra,
+  };
+}
+
+/** Google Maps directions to a place: Liwa visitors already know it, and it works offline once loaded. */
+export function directionsUrl(lat: number, lng: number): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
 }

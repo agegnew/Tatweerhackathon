@@ -91,3 +91,48 @@ export function initial(name: string): string {
   const words = name.replace(/^Demo\s+/i, '').trim();
   return (words.charAt(0) || '?').toUpperCase();
 }
+
+/** Seeded demo merchants and products carry a "Demo" prefix; the interface shows the name and marks demo data once, in the shell. */
+export function cleanName(name: string): string {
+  const plain = name.replace(/^Demo\s+/i, '').trim();
+  // Order lines read "Product — Variant"; when the variant only repeats the product, show it once.
+  const [product, variant] = plain.split(/\s+[—–-]\s+/);
+  return variant && variant.toLowerCase() === product.toLowerCase() ? product : plain;
+}
+
+/** "13 Dec" in Liwa time. */
+export function shortDate(iso: string | undefined): string {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Dubai' }).format(new Date(iso));
+}
+
+/** Day of the month in Liwa time, for the LIWA date seal on a stamp. */
+export function dayOfMonth(iso: string | undefined): string {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: 'Asia/Dubai' }).format(new Date(iso));
+}
+
+/** "2:05 PM" in Liwa time. */
+export function clock(iso: string | Date | undefined): string {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dubai' }).format(new Date(iso));
+}
+
+/** "8 min", "1 h 20 min". */
+export function duration(seconds: number | undefined): string {
+  if (seconds === undefined) return '';
+  const m = Math.max(1, Math.round(seconds / 60));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const rest = m % 60;
+  return rest ? `${h} h ${rest} min` : `${h} h`;
+}
+
+/** Closing time today, for "Open until 9:00 PM". */
+export function closesToday(hours: OpeningHours[] | undefined): string | undefined {
+  const today = hours?.find((h) => h.weekday === liwaWeekday());
+  if (!today) return undefined;
+  const [hh, mm] = today.closesLocal.split(':').map(Number);
+  const d = new Date(Date.UTC(2000, 0, 1, hh, mm));
+  return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(d);
+}

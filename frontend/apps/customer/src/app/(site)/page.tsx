@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
-import { HomePage } from '@/features/discovery';
+import { ExplorePage } from '@/features/discovery';
 
 export const metadata: Metadata = {
-  title: 'Liwa: buy from the family businesses of Liwa',
+  title: 'Liwa: the family businesses of Liwa on a 3D map',
   description:
-    'Find honey, dates, coffee and crafts from Liwa’s family businesses on the map, order ahead for pickup or pay at the stall, and collect stamps in your Liwa passport.',
+    'Find honey, dates, coffee and crafts from Liwa’s family businesses on a 3D map, plan your day through places that are open, order ahead for pickup and collect stamps in your Liwa passport.',
 };
 
 export default function Page() {
-  return <HomePage />;
+  return <ExplorePage />;
 }
