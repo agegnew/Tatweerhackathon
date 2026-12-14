@@ -37,6 +37,7 @@ import { VisitsModule } from './features/visits/visits.module';
 import { LiwaBoxModule } from './features/liwa-box/liwa-box.module';
 import { BoxEconomicsModule } from './features/box-economics/box-economics.module';
 import { SettlementsModule } from './features/settlements/settlements.module';
+import { GuideModule } from './features/guide/guide.module';
 
 /**
  * Modular monolith root. Each feature module owns its tables and exposes application services;
@@ -101,6 +102,8 @@ import { SettlementsModule } from './features/settlements/settlements.module';
     BoxEconomicsModule,
     // P2 - settlement statements and payout simulation (BE-032)
     SettlementsModule,
+    // Liwa Guide: AI chat guide and AI route assistant (optional, off by default)
+    GuideModule,
   ],
 })
 export class AppModule {}

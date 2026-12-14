@@ -77,6 +77,17 @@ export const EnvSchema = z.object({
   AI_DRAFT_MODEL: z.string().min(1).max(100).default('claude-opus-5-5'),
   /** Upper bound per provider call; the request holds one DB connection meanwhile (idempotency transaction). */
   AI_DRAFT_TIMEOUT_SECONDS: z.coerce.number().int().min(5).max(30).default(30),
+  /**
+   * Liwa Guide (AI chat guide and AI route assistant). `disabled` answers 503 AI_GUIDE_UNAVAILABLE; `anthropic` reads
+   * ANTHROPIC_API_KEY (or an `ant auth login` profile). Effort trades answer depth for latency and cost.
+   */
+  AI_GUIDE_PROVIDER: z.enum(['disabled', 'anthropic']).default('disabled'),
+  AI_GUIDE_MODEL: z.string().min(1).max(100).default('claude-opus-5-5'),
+  AI_GUIDE_EFFORT: z.enum(['low', 'medium', 'high']).default('low'),
+  /** Upper bound per model call (a guide answer takes up to 5 calls). No DB connection is held meanwhile. */
+  AI_GUIDE_TIMEOUT_SECONDS: z.coerce.number().int().min(5).max(120).default(45),
+  /** Guide requests per API process per 24 hours (cost control); 0 turns the guide off. */
+  AI_GUIDE_DAILY_LIMIT: z.coerce.number().int().min(0).max(1_000_000).default(2000),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
