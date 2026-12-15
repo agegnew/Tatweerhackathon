@@ -62,6 +62,17 @@ function newest<T extends { version: number }>(a: T | null | undefined, b: T | n
   return b.version >= a.version ? b : a;
 }
 
+/**
+ * The polled order unless an action returned a newer version. On a tie the poll wins: the stamp status is read from
+ * the passport, not stored on the order, so the stamp landing does not bump the version, and the handover answer
+ * ("Stamp is being added") used to stay on screen after the stamp was added.
+ */
+function latestOrder(polled: Order | null | undefined, fromAction: Order | null | undefined): Order | null {
+  if (!polled) return fromAction ?? null;
+  if (!fromAction) return polled;
+  return fromAction.version > polled.version ? fromAction : polled;
+}
+
 export function SalePage({ checkoutId }: { checkoutId: string }) {
   const biz = useBusiness();
   if (!biz.canAny('checkout.read', 'checkout.create')) return <NoAccess kind="section" section="sell" />;
@@ -133,7 +144,7 @@ function SaleMonitor({ checkoutId }: { checkoutId: string }) {
     maxMs: 5 * 60_000,
     until: (o) => (o.status === 'COMPLETED' || o.status === 'CANCELLED') && o.stampStatus !== 'PENDING_SYNC',
   });
-  const order = newest(orderPoll.data, orderOverride);
+  const order = latestOrder(orderPoll.data, orderOverride);
 
   const now = nowTick ?? 0;
   const derived: SaleState = deriveSaleState(

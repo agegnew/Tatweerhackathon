@@ -96,7 +96,8 @@ export function OrdersBoard({ branchId }: { branchId: string | null }) {
 
   const orders = (q.data ?? []).map((o) => {
     const f = fresh[o.id];
-    return f && f.version >= o.version ? f : o;
+    // On a tie the reloaded list wins: fields read live (the stamp status) change without a new version.
+    return f && f.version > o.version ? f : o;
   });
   for (const f of Object.values(fresh)) if (!orders.some((o) => o.id === f.id)) orders.push(f);
   const byColumn = new Map<BoardColumn, Order[]>(BOARD_COLUMNS.map((c) => [c, []]));
