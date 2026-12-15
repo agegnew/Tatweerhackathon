@@ -19,6 +19,7 @@ const TOP = 24; // room for the peak label
 const AXIS_BAND = 30; // x-axis labels (inside the container height, so the card never scrolls vertically)
 const MIN_GROUP = 16; // px per day before the plot starts to scroll
 const PAIR_GAP = 2; // surface gap between the two columns of a day
+const X_LABEL_HALF = 26; // about half the width of a day label ("16 Nov", "16 نوفمبر")
 
 type View = 'chart' | 'table';
 
@@ -232,13 +233,19 @@ function Plot({ days }: { days: RegionalImpactDay[] }) {
                 {f.money(days[peak].recordedNetMinor)}
               </text>
             )}
-            {days.map((d, i) =>
-              i % every === 0 ? (
-                <text key={d.date} x={i * groupW + groupW / 2} y={base + 19} textAnchor="middle" className={s.xLabel}>
+            {days.map((d, i) => {
+              if (i % every !== 0) return null;
+              // A label centred on a narrow edge column ran past the plot and lost its first digit ("16 Nov" read
+              // "6 Nov"): edge labels are pinned inside the plot instead.
+              const center = i * groupW + groupW / 2;
+              const edge = center < X_LABEL_HALF ? 'start' : center > plotW - X_LABEL_HALF ? 'end' : 'middle';
+              const x = edge === 'start' ? 0 : edge === 'end' ? plotW : center;
+              return (
+                <text key={d.date} x={x} y={base + 19} textAnchor={edge} className={s.xLabel}>
                   {label.short(d.date)}
                 </text>
-              ) : null,
-            )}
+              );
+            })}
           </svg>
           {a && (
             <div className={s.tooltip} style={{ left: tipLeft }} role="presentation">
