@@ -1,10 +1,16 @@
 import type { SkySpecification, StyleSpecification } from 'maplibre-gl';
 
-// Satellite imagery draped over real terrain, lit like late afternoon in the Empty Quarter.
-// Imagery: Esri World Imagery. Elevation: AWS Terrain Tiles (Terrarium encoding). Neither needs an API key;
-// both require the attribution shown on the map.
+import { DEM_MAX_ZOOM } from '@/core/dem-tiles';
 
-const DEM_TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+// Satellite imagery draped over real terrain, lit like late afternoon in the Empty Quarter.
+// Imagery: Esri World Imagery. Elevation: AWS Terrain Tiles (Terrarium encoding), passed through this origin
+// (dem-tiles.ts explains why). Neither needs an API key; both require the attribution shown on the map.
+
+/** Absolute: MapLibre fetches tiles from its worker. */
+function demTiles(): string {
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
+  return `${origin}/map-tiles/dem/{z}/{x}/{y}`;
+}
 const SATELLITE_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 
 export const ATTRIBUTION = 'Imagery © Esri, Maxar, Earthstar Geographics. Terrain © Mapzen, AWS Terrain Tiles.';
@@ -32,8 +38,10 @@ export function liwaStyle(): StyleSpecification {
     version: 8,
     sources: {
       satellite: { type: 'raster', tiles: [SATELLITE_TILES], tileSize: 256, maxzoom: 18, attribution: ATTRIBUTION },
-      dem: { type: 'raster-dem', tiles: [DEM_TILES], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
-      hillshadeDem: { type: 'raster-dem', tiles: [DEM_TILES], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
+      // Two sources with the same tiles: MapLibre draws hillshade badly from the terrain's own source. The browser and
+      // the server fetch each tile once.
+      dem: { type: 'raster-dem', tiles: [demTiles()], encoding: 'terrarium', tileSize: 256, maxzoom: DEM_MAX_ZOOM },
+      hillshadeDem: { type: 'raster-dem', tiles: [demTiles()], encoding: 'terrarium', tileSize: 256, maxzoom: DEM_MAX_ZOOM },
       [ROUTE_SOURCE]: {
         type: 'geojson',
         lineMetrics: true,
