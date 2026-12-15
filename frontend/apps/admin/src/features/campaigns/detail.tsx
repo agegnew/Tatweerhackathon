@@ -311,7 +311,8 @@ function CampaignDetail({ campaignId }: { campaignId: string }) {
         {t('detail.viewLive')}
       </ButtonLink>
     );
-  else if (c.status === 'READY' || currentProof?.valid)
+  // Publish only when the server says READY; a session proof counts only for a published box's waiting successor.
+  else if (c.status === 'READY' || (!!successor && c.status === 'PUBLISHED' && currentProof?.valid))
     primary = (
       <Button variant="primary" size="l" block onClick={() => setSheet('publish')}>
         {successor ? t('detail.publishVersion', { version: latest }) : t('detail.publish')}
@@ -442,7 +443,8 @@ function CampaignDetail({ campaignId }: { campaignId: string }) {
 
       {(primary || secondary) && (
         <div className={u.actionBar} data-action-bar>
-          {c.status === 'PUBLISHED' && !successor ? secondary : null}
+          {/* Pause stays reachable on phones even while a newer version waits for merchants. */}
+          {c.status === 'PUBLISHED' ? secondary : null}
           {primary}
         </div>
       )}

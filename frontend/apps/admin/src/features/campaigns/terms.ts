@@ -47,6 +47,9 @@ export function otherCosts(c: Pick<Campaign, 'costPolicy'>): number | null {
 // ---------------------------------------------------------------------------------------------------------------
 
 export interface TermsForm {
+  /** The server instants the form was loaded from: kept as-is while their date and HH:MM fields are untouched, so an
+   *  edit never moves a :59:59 end by 59 s (which would count as a material change and force a new version). */
+  loadedIso?: { start?: string; end?: string; cutoff?: string };
   nameEn: string;
   nameAr: string;
   startDate: string;
@@ -155,6 +158,15 @@ export function emptyForm(zone: string): TermsForm {
 
 const money = (minor: number | undefined) => (minor === undefined ? '' : filsToInput(minor).replace(/\.00$/, ''));
 
+/** The loaded instant when the date and HH:MM still match it; otherwise the instant the fields describe. */
+function keepIso(date: string, time: string, loaded: string | undefined, zone: string): string | null {
+  if (loaded) {
+    const p = zonedParts(loaded, zone);
+    if (p.date === date && p.time === time) return loaded;
+  }
+  return toZonedIso(date, time, zone);
+}
+
 export function formFromCampaign(c: Campaign, zone: string): TermsForm {
   const s = zonedParts(c.startsAt, zone);
   const e = zonedParts(c.endsAt, zone);
@@ -163,6 +175,7 @@ export function formFromCampaign(c: Campaign, zone: string): TermsForm {
   const p = c.fulfillmentPlan;
   const k = c.costPolicy;
   return {
+    loadedIso: { start: c.startsAt, end: c.endsAt, cutoff: c.fulfillmentPlan?.cutoffAt ?? undefined },
     nameEn: c.name.en ?? '',
     nameAr: c.name.ar ?? '',
     startDate: s.date,
@@ -232,8 +245,8 @@ export function buildInput(f: TermsForm, zone: string, t: CheckT): { input: Camp
   if (!nameEn || nameEn.length > 4000) errors.nameEn = t('builder.check.nameEn');
   else if (CONTROL.test(nameEn) || CONTROL.test(f.nameAr)) errors.nameEn = t('builder.check.control');
 
-  const startsAt = toZonedIso(f.startDate, f.startTime, zone);
-  const endsAt = toZonedIso(f.endDate, f.endTime, zone);
+  const startsAt = keepIso(f.startDate, f.startTime, f.loadedIso?.start, zone);
+  const endsAt = keepIso(f.endDate, f.endTime, f.loadedIso?.end, zone);
   if (!startsAt) errors.start = t('builder.check.dates');
   if (!endsAt) errors.end = t('builder.check.dates');
   if (startsAt && endsAt) {
@@ -294,7 +307,7 @@ export function buildInput(f: TermsForm, zone: string, t: CheckT): { input: Camp
     if (deliveryMinor === null) errors.delivery = t('builder.check.money');
     let cutoffAt: string | undefined;
     if (!blank(f.cutoffDate)) {
-      const iso = toZonedIso(f.cutoffDate, f.cutoffTime || '23:59', zone);
+      const iso = keepIso(f.cutoffDate, f.cutoffTime || '23:59', f.loadedIso?.cutoff, zone);
       if (!iso || !startsAt || !endsAt || Date.parse(iso) < Date.parse(startsAt) || Date.parse(iso) > Date.parse(endsAt)) errors.cutoff = t('builder.check.cutoff');
       else cutoffAt = iso;
     }

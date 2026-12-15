@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { brief } from '../brief';
 import { cx } from '../cx';
 import { IconAlert, IconCheckCircle, IconClock, IconInfo } from '../icons';
 import s from './feedback.module.css';
@@ -86,7 +87,7 @@ export function EmptyState({ icon, title, body, action, secondaryAction, as: Hea
         </span>
       )}
       <Heading className={s.emptyTitle}>{title}</Heading>
-      {body && <p className={s.emptyBody}>{body}</p>}
+      {brief(body, 70) && <p className={s.emptyBody}>{body}</p>}
       {(action || secondaryAction) && (
         <div className={s.emptyActions}>
           {action}

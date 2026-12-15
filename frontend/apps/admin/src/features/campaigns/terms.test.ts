@@ -84,3 +84,18 @@ describe('materialChange', () => {
     expect(missingTerms(campaign)).toEqual(['fulfillmentPlan', 'costPolicy']);
   });
 });
+
+describe('editing a loaded campaign', () => {
+  it('keeps :59:59 instants when the date and time fields are untouched', () => {
+    const loaded = buildInput(form({ price: '200' }), ZONE, t).input!;
+    const campaign = { ...loaded, startsAt: '2026-12-25T06:00:00.000Z', endsAt: '2026-12-27T19:59:59.000Z' } as unknown as Campaign;
+    const edited = buildInput({ ...form({ price: '200', endTime: '23:59' }), loadedIso: { start: campaign.startsAt, end: campaign.endsAt } }, ZONE, t);
+    expect(edited.input?.endsAt).toBe('2026-12-27T19:59:59.000Z');
+    expect(edited.input?.startsAt).toBe('2026-12-25T06:00:00.000Z');
+  });
+
+  it('uses the new wall time once the merchant changes it', () => {
+    const edited = buildInput({ ...form({ price: '200', endTime: '21:00' }), loadedIso: { end: '2026-12-27T19:59:59.000Z' } }, ZONE, t);
+    expect(edited.input?.endsAt).toBe('2026-12-27T21:00:00+04:00');
+  });
+});

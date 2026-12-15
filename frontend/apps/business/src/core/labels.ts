@@ -42,6 +42,12 @@ const PRODUCT_CATEGORY: Record<string, { en: string; ar: string }> = {
   POTTERY: { en: 'Pottery', ar: 'فخار' },
   SOAP: { en: 'Soap', ar: 'صابون' },
   SPICES: { en: 'Spices', ar: 'بهارات' },
+  RIDE: { en: 'Rides', ar: 'جولات' },
+  FALCONRY: { en: 'Falconry', ar: 'صقارة' },
+  NIGHT: { en: 'Nights', ar: 'ليالي' },
+  MEAL: { en: 'Meals', ar: 'وجبات' },
+  SWEETS: { en: 'Sweets', ar: 'حلويات' },
+  DRINKS: { en: 'Drinks', ar: 'مشروبات' },
 };
 
 /** Category label: a business category, a known product category, or a free-text code shown as words. */

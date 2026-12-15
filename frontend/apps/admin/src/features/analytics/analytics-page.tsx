@@ -4,7 +4,7 @@
 // confirmed. Merchant-confirmed and provider-verified stay apart; simulated activity has its own dashed card and is
 // never summed in. A missing (channel, assurance) row means zero; a ratio with a 0 denominator shows "—".
 import { useState, type ReactNode } from 'react';
-import type { AnalyticsReport } from '@liwa/api-client';
+import { getRegionalImpact, type AnalyticsReport } from '@liwa/api-client';
 import { useFormat, useT } from '@liwa/i18n';
 import { Button, EmptyState, ErrorState, LoadingArea, MetricCard, MetricGrid, PageHeader, SkeletonRows } from '@liwa/ui';
 import { IconChart, IconInfo } from '@liwa/ui/icons';
@@ -13,7 +13,7 @@ import { coreCopy } from '@/core/copy';
 import { useRegion, useRegionName } from '@/core/region';
 import u from '@/core/ui/admin.module.css';
 import { useQuery } from '@/core/use-query';
-import { NoAccess, PeriodPicker, SimulatedBadge, WarningNotices, isForbidden, programsStyles as ps, usePeriod } from '@/features/programs';
+import { DemoDataBanner, NoAccess, PeriodPicker, SimulatedBadge, WarningNotices, isForbidden, programsStyles as ps, usePeriod } from '@/features/programs';
 import { analyticsCopy } from './copy';
 import s from './analytics.module.css';
 
@@ -48,6 +48,11 @@ export function AnalyticsPage() {
     return res.data;
   });
 
+  // Demo label (FE-039): the analytics report has no demo flag; one cheap impact read (same permission) carries it.
+  const demo = useQuery<boolean>(`analytics-demo:${regionId}:${period.from}:${period.to}`, async (signal) =>
+    (await getRegionalImpact(regionId, { from: period.from, to: period.to }, { signal })).data.includesDemoBusinesses === true,
+  );
+
   if (q.error && isForbidden(q.error)) return <NoAccess section="nav.insights" needs={['region.analytics.read']} />;
 
   const data = q.data;
@@ -55,6 +60,7 @@ export function AnalyticsPage() {
 
   return (
     <div className={`${u.page} ${u.pageWide}`}>
+      {demo.data && <DemoDataBanner />}
       <PageHeader title={core('nav.insights')} subtitle={t('subtitle', { region: regionName })} />
       <PeriodPicker state={periodState} />
       {q.error && !data ? (

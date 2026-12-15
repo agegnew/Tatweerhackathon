@@ -54,10 +54,10 @@ type Start = PlanStart;
 const LIWA_CITY: Start = { lat: 23.1386, lng: 53.7872, label: 'Liwa City', mine: false, place: 'city' };
 
 const WARNINGS: Record<string, string> = {
-  TRAVEL_ESTIMATE_STRAIGHT_LINE: 'Travel times are estimates from the distance between places, not live traffic.',
-  OPENING_HOURS_CHECKED: 'Opening hours were checked just now, and each visit plans about 20 minutes. Check again before you set off.',
-  SPEND_ESTIMATE: 'Spend is estimated from the lowest listed price that matches what you asked for. It is not a price promise.',
-  ROUTE_ESTIMATE_UNAVAILABLE: 'The map service did not answer, so travel times are not shown. Check directions before you set off.',
+  TRAVEL_ESTIMATE_STRAIGHT_LINE: 'Travel times are estimates.',
+  OPENING_HOURS_CHECKED: 'Hours checked just now.',
+  SPEND_ESTIMATE: 'Spend is an estimate.',
+  ROUTE_ESTIMATE_UNAVAILABLE: 'Travel times unavailable.',
   STOP_UNAVAILABLE: 'A stop is no longer open at that time.',
 };
 
@@ -140,6 +140,45 @@ function spoken(minutes: number): string {
   const hours = h ? `${h} ${h === 1 ? 'hour' : 'hours'}` : '';
   const mins = m ? `${m} minutes` : '';
   return [hours, mins].filter(Boolean).join(' ');
+}
+
+/** Tap-to-pick choices. Each adds its words to the plan text, so the AI and the offline planner both read it. */
+const PICKS: { title: string; items: [label: string, phrase: string][] }[] = [
+  { title: 'Eat', items: [['Meals', 'local food'], ['Sweets', 'sweets'], ['Karak', 'karak'], ['Coffee', 'coffee']] },
+  { title: 'Do', items: [['Camels', 'camels'], ['Dune rides', 'dune rides'], ['Falcons', 'falcons'], ['Stars', 'stargazing']] },
+  { title: 'Shop', items: [['Dates', 'dates'], ['Honey', 'honey'], ['Crafts', 'crafts']] },
+];
+
+function phraseRe(phrase: string): RegExp {
+  return new RegExp(`(^|[\\s,])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[\\s,.])`, 'i');
+}
+
+function InterestPicker({ text, setText }: { text: string; setText: (t: string) => void }) {
+  const toggle = (phrase: string) => {
+    const re = phraseRe(phrase);
+    if (re.test(text)) {
+      setText(text.replace(re, '$1').replace(/\s*,(\s*,)+/g, ',').replace(/^[\s,]+|[\s,]+$/g, '').replace(/\s{2,}/g, ' '));
+    } else {
+      const base = text.trim().replace(/[\s,.]+$/, '');
+      setText(base ? `${base}, ${phrase}` : phrase);
+    }
+  };
+  return (
+    <div className={p.picks}>
+      {PICKS.map((g) => (
+        <div key={g.title} className={p.pickRow} role="group" aria-label={g.title}>
+          <span className={`${u.caption} ${u.muted} ${p.pickTitle}`}>{g.title}</span>
+          <div className={u.chips}>
+            {g.items.map(([label, phrase]) => (
+              <button key={label} type="button" className={u.chip} aria-pressed={phraseRe(phrase).test(text)} onClick={() => toggle(phrase)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function UnderstoodChips({ u: und, text }: { u: Understood; text: string }) {
@@ -383,7 +422,7 @@ export function PlanPage() {
       },
       () => {
         setLocating(false);
-        setError('Your location is not available. The route starts from Liwa City instead.');
+        setError('Location unavailable. Starting from Liwa City.');
       },
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
     );
@@ -749,6 +788,8 @@ export function PlanPage() {
         </div>
       </div>
 
+      <InterestPicker text={text} setText={setText} />
+
       {!text.trim() && (
         <div className={p.examples}>
           <span className={`${u.caption} ${u.muted}`}>Try one</span>
@@ -970,14 +1011,14 @@ export function PlanPage() {
       {missing.length > 0 && (
         <p className={u.notice}>
           <IconInfo size={18} />
-          <span>Not on Liwa yet: {missing.map((m) => m.label.toLowerCase()).join(' and ')}. We left that out of this route.</span>
+          <span>Not on Liwa yet: {missing.map((m) => m.label.toLowerCase()).join(' and ')}.</span>
         </p>
       )}
 
       <details className={p.how}>
         <summary>How we planned this</summary>
         <ul>
-          <li>Every stop is a verified Liwa business that is open for your whole visit.</li>
+          <li>Every stop is open for your visit.</li>
           {preview.warnings.map((w) => (
             <li key={w}>{friendlyWarning(w)}</li>
           ))}

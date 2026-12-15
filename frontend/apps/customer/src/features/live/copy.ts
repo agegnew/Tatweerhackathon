@@ -5,7 +5,7 @@ export const liveCopy = defineMessages({
   en: {
     title: 'Live Liwa',
     titleAr: 'ليوا الآن',
-    intro: 'What family businesses are sharing today. Newest first. Nobody pays to be higher up.',
+    intro: 'Today in Liwa. Newest first.',
     audience: {
       label: 'Whose posts',
       everyone: 'Everyone',
@@ -57,22 +57,22 @@ export const liveCopy = defineMessages({
     loading: 'Loading Live Liwa…',
     empty: {
       title: 'Nothing is live right now',
-      body: 'Family businesses post offers, new products and short videos here during the season.',
+      body: 'Shops post offers and news here.',
       explore: 'Explore the map',
       events: 'See upcoming events',
     },
     following: {
       emptyTitle: 'Nothing new from shops you follow',
-      emptyBody: 'Follow a shop from its page to see its posts here. Following never sends you messages.',
+      emptyBody: 'Follow shops to see their posts.',
       showEveryone: 'Show everyone',
       signInTitle: 'See posts from shops you follow',
-      signInBody: 'Sign in to see only the shops you follow. Following never sends you messages.',
+      signInBody: 'Sign in to see shops you follow.',
       signIn: 'Sign in',
     },
     error: 'Live Liwa could not be loaded.',
     deepLink: {
       ended: 'This post has ended. Here is what is live now.',
-      missing: 'That post has ended or was removed. Here is what is live now.',
+      missing: 'That post ended. Here is what is live.',
     },
     store: {
       latest: 'Latest from {shop}',
@@ -82,7 +82,7 @@ export const liveCopy = defineMessages({
   ar: {
     title: 'ليوا الآن',
     titleAr: 'ليوا الآن',
-    intro: 'ما تشاركه الأنشطة العائلية اليوم. الأحدث أولًا. لا أحد يدفع ليظهر في الأعلى.',
+    intro: 'اليوم في ليوا. الأحدث أولًا.',
     audience: {
       label: 'منشورات من',
       everyone: 'الجميع',
@@ -134,22 +134,22 @@ export const liveCopy = defineMessages({
     loading: 'جارٍ تحميل ليوا الآن…',
     empty: {
       title: 'لا جديد الآن',
-      body: 'تنشر الأنشطة العائلية هنا العروض والمنتجات الجديدة ومقاطع فيديو قصيرة خلال الموسم.',
+      body: 'تنشر المتاجر عروضها وأخبارها هنا.',
       explore: 'استكشف الخريطة',
       events: 'شاهد الفعاليات القادمة',
     },
     following: {
       emptyTitle: 'لا جديد من المتاجر التي تتابعها',
-      emptyBody: 'تابع متجرًا من صفحته لترى منشوراته هنا. المتابعة لا ترسل إليك أي رسائل.',
+      emptyBody: 'تابع المتاجر لترى منشوراتها.',
       showEveryone: 'اعرض الجميع',
       signInTitle: 'شاهد منشورات المتاجر التي تتابعها',
-      signInBody: 'سجّل الدخول لترى المتاجر التي تتابعها فقط. المتابعة لا ترسل إليك أي رسائل.',
+      signInBody: 'سجّل الدخول لترى المتاجر التي تتابعها.',
       signIn: 'تسجيل الدخول',
     },
     error: 'تعذّر تحميل ليوا الآن.',
     deepLink: {
       ended: 'انتهى هذا المنشور. إليك ما هو متاح الآن.',
-      missing: 'انتهى ذلك المنشور أو أُزيل. إليك ما هو متاح الآن.',
+      missing: 'انتهى المنشور. هذا ما هو مباشر الآن.',
     },
     store: {
       latest: 'أحدث ما نشره {shop}',

@@ -4,7 +4,7 @@
 // (opened through a 5-minute link, never stored), the history, and the decision: Approve / Ask for changes / Reject,
 // each with a required reason. After a decision the next waiting application opens, or the queue says "All caught up".
 import { useRouter } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import type { AuditEvent, Business, MediaAsset, Verification } from '@liwa/api-client';
 import { pickText, useLocale, useT } from '@liwa/i18n';
 import { BackLink, Button, Card, ErrorState, LoadingArea, Notice, PageHeader, Sheet, SkeletonRows, StatusChip } from '@liwa/ui';
@@ -307,6 +307,9 @@ function DecidedCard({ v }: { v: Verification }) {
 
 function DecisionPanel({ v, onDecided, bare }: { v: Verification; onDecided: () => void; bare?: boolean }) {
   const t = useT(verifyCopy);
+  // The desktop panel stays mounted (CSS-hidden) while the phone sheet mounts a second one: unique radio names keep
+  // the two groups apart, so the sheet shows the picked option.
+  const uid = useId();
   const { locale } = useLocale();
   const router = useRouter();
   const { regionId } = useRegion();
@@ -342,7 +345,7 @@ function DecisionPanel({ v, onDecided, bare }: { v: Verification; onDecided: () 
         <div className={u.choiceList}>
           {DECISIONS.map((d) => (
             <label key={d} className={u.radioRow}>
-              <input type="radio" name={`decision-${v.id}`} value={d} checked={choice === d} onChange={() => setChoice(d)} />
+              <input type="radio" name={`decision-${v.id}-${uid}`} value={d} checked={choice === d} onChange={() => setChoice(d)} />
               <span className={u.radioText}>
                 <span>{t(`choice.${d}`)}</span>
                 <span className={u.radioHint}>{t(`choiceHint.${d}`)}</span>

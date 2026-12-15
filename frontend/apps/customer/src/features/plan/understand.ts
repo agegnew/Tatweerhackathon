@@ -27,12 +27,16 @@ const INTERESTS: { label: string; re: RegExp; terms: string[] }[] = [
   { label: 'Dates', re: /\bdates?\b|\btamr\b|تمر|رطب/i, terms: ['date'] },
   { label: 'Coffee', re: /coffee|gahwa|qahwa|kahwa|قهوة/i, terms: ['coffee'] },
   { label: 'Spices', re: /spice|cardamom|saffron|بهار/i, terms: ['spice'] },
-  { label: 'Crafts', re: /craft|handmade|hand-made|weav|woven|sadu|pottery|souvenir|gift|حرف|هدية/i, terms: ['woven', 'pottery', 'print', 'bookmark', 'coaster', 'pouch'] },
+  { label: 'Crafts', re: /craft|handmade|hand-made|weav|woven|sadu|pottery|souvenir|gift|حرف|هدية/i, terms: ['woven', 'pottery', 'sadu', 'coaster', 'pouch'] },
   { label: 'Soap', re: /soap|صابون/i, terms: ['soap'] },
-  { label: 'Camels', re: /camel|جمل|إبل|ابل/i, terms: [] },
-  { label: 'Sunset in the dunes', re: /sunset|moreeb|dunes?\b|غروب|مرعب/i, terms: [] },
-  { label: 'Falcons', re: /falcon|صقر/i, terms: [] },
-  { label: 'A meal', re: /\blunch\b|\bdinner\b|\bbreakfast\b|restaurant|\beat\b|غداء|عشاء/i, terms: [] },
+  { label: 'Camels', re: /camel|جمل|إبل|ابل|هجن/i, terms: ['camel'] },
+  { label: 'Rides', re: /\brides?\b|quad|4x4|dune bash|adventure|جولة|مغامرة|دراجة/i, terms: ['ride'] },
+  { label: 'Dunes', re: /sunset|moreeb|dunes?\b|sandboard|غروب|مرعب|المريب|كثبان/i, terms: ['dune', 'sandboard'] },
+  { label: 'Falcons', re: /falcon|صقر|صقور/i, terms: ['falcon'] },
+  { label: 'Stars', re: /\bstars?\b|stargaz|\bcamp\b|نجوم|مخيم/i, terms: ['night'] },
+  { label: 'Food', re: /\blunch\b|\bdinner\b|\bbreakfast\b|restaurant|\beat\b|\bfood\b|\bmeals?\b|machboos|harees|غداء|عشاء|أكل|وجبة/i, terms: ['meal'] },
+  { label: 'Sweets', re: /sweets?|luqaimat|dessert|chebab|حلو|لقيمات/i, terms: ['sweets'] },
+  { label: 'Karak', re: /karak|\btea\b|كرك|شاي/i, terms: ['drinks'] },
 ];
 
 const WORDS: Record<string, number> = {
@@ -157,7 +161,7 @@ export function plannerInterests(u: Understood): string[] {
 }
 
 export const EXAMPLES = [
-  'Family of six, 4 hours, kids like camels, we want honey',
-  'Two of us from 4 pm, coffee and crafts',
-  'Just me, 2 hours, dates and honey under AED 100',
+  'Family of six, 4 hours, kids like camels and sweets',
+  'Two of us from 4 pm, dune rides and dinner',
+  'Just me, 2 hours, karak and crafts',
 ];

@@ -34,6 +34,8 @@ export function ChipChoice({ label, options, value, onChange, otherChip, otherLa
   const id = useId().replace(/:/g, '');
   const known = options.some((o) => o.value === value);
   const [otherOpen, setOtherOpen] = useState(!known && value.trim() !== '');
+  // Focus the "Other" field only when the merchant taps Other, never on load (it would pop the phone keyboard).
+  const [focusOther, setFocusOther] = useState(false);
   const showOther = !!otherChip && !known && (otherOpen || value.trim() !== '');
   return (
     <div className={c.chipField}>
@@ -67,6 +69,7 @@ export function ChipChoice({ label, options, value, onChange, otherChip, otherLa
             disabled={disabled}
             onClick={() => {
               setOtherOpen(true);
+              setFocusOther(true);
               if (known) onChange('');
             }}
           >
@@ -81,7 +84,7 @@ export function ChipChoice({ label, options, value, onChange, otherChip, otherLa
       )}
       {showOther ? (
         <Field label={otherLabel ?? otherChip} error={error}>
-          <Input value={known ? '' : value} onChange={(e) => onChange(e.target.value)} maxLength={otherMaxLength} disabled={disabled} autoComplete="off" enterKeyHint="next" autoFocus={otherOpen} />
+          <Input value={known ? '' : value} onChange={(e) => onChange(e.target.value)} maxLength={otherMaxLength} disabled={disabled} autoComplete="off" enterKeyHint="next" autoFocus={focusOther} />
         </Field>
       ) : (
         error && (
