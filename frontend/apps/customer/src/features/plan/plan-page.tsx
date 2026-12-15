@@ -54,10 +54,10 @@ type Start = PlanStart;
 const LIWA_CITY: Start = { lat: 23.1386, lng: 53.7872, label: 'Liwa City', mine: false, place: 'city' };
 
 const WARNINGS: Record<string, string> = {
-  TRAVEL_ESTIMATE_STRAIGHT_LINE: 'Travel times are estimates from the distance between places, not live traffic.',
-  OPENING_HOURS_CHECKED: 'Opening hours were checked just now, and each visit plans about 20 minutes. Check again before you set off.',
-  SPEND_ESTIMATE: 'Spend is estimated from the lowest listed price that matches what you asked for. It is not a price promise.',
-  ROUTE_ESTIMATE_UNAVAILABLE: 'The map service did not answer, so travel times are not shown. Check directions before you set off.',
+  TRAVEL_ESTIMATE_STRAIGHT_LINE: 'Travel times are estimates.',
+  OPENING_HOURS_CHECKED: 'Hours checked just now.',
+  SPEND_ESTIMATE: 'Spend is an estimate.',
+  ROUTE_ESTIMATE_UNAVAILABLE: 'Travel times unavailable.',
   STOP_UNAVAILABLE: 'A stop is no longer open at that time.',
 };
 
@@ -422,7 +422,7 @@ export function PlanPage() {
       },
       () => {
         setLocating(false);
-        setError('Your location is not available. The route starts from Liwa City instead.');
+        setError('Location unavailable. Starting from Liwa City.');
       },
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
     );
@@ -1011,14 +1011,14 @@ export function PlanPage() {
       {missing.length > 0 && (
         <p className={u.notice}>
           <IconInfo size={18} />
-          <span>Not on Liwa yet: {missing.map((m) => m.label.toLowerCase()).join(' and ')}. We left that out of this route.</span>
+          <span>Not on Liwa yet: {missing.map((m) => m.label.toLowerCase()).join(' and ')}.</span>
         </p>
       )}
 
       <details className={p.how}>
         <summary>How we planned this</summary>
         <ul>
-          <li>Every stop is a verified Liwa business that is open for your whole visit.</li>
+          <li>Every stop is open for your visit.</li>
           {preview.warnings.map((w) => (
             <li key={w}>{friendlyWarning(w)}</li>
           ))}

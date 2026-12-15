@@ -8,7 +8,7 @@ import s from './offline.module.css';
 const copy = defineMessages({
   en: {
     title: "You're offline",
-    body: 'Liwa needs a connection for payments, stamps and rewards. Nothing is charged while you are offline.',
+    body: 'You are offline. Nothing is charged.',
     retry: 'Try again',
     back: "You're back online. Opening the page…",
   },
