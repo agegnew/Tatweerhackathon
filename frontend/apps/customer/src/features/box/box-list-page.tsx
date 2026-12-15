@@ -4,9 +4,9 @@
 // "Build your box". Real loading, empty and error states; no box is ever invented.
 import Link from 'next/link';
 import { useFormat, useLocale, useT } from '@liwa/i18n';
-import { photoUrl, productPhoto, type PhotoKey } from '@/core/photos';
 import { ICON_FLIP_RTL, IconBag, IconCalendar, IconChevronLeft, IconPin, IconStore } from '@/core/ui/icons';
 import u from '@/core/ui/ui.module.css';
+import { boxArtFor, boxArtSrc, type BoxArt } from './box-art';
 import { boxCopy } from './copy';
 import { localName, useBoxCampaigns } from './data';
 import type { Campaign } from './types';
@@ -39,18 +39,18 @@ function CampaignCard({ campaign, index }: { campaign: Campaign; index: number }
   const { locale } = useLocale();
   const plan = campaign.fulfillmentPlan;
   const delivery = plan.deliveryMinor ?? 0;
-  const fallback: PhotoKey[] = ['dates', 'honey', 'weaving'];
-  const photos = [...campaign.eligibleProducts.map((p) => productPhoto(p.variant.label, 'dunes')), ...fallback]
-    .filter((key, i, all) => key !== 'dunes' && all.indexOf(key) === i)
-    .slice(0, 3);
+  // The gift box, with three of this box's own products floating round it.
+  const arts = [...new Set(campaign.eligibleProducts.map((p) => boxArtFor(p.variant.label)).filter((x): x is BoxArt => x !== null))].slice(0, 3);
   const operator = plan.operatorName ?? '';
   const name = localName(campaign.name, locale);
   return (
     <article className={b.campaign} style={{ animationDelay: `${index * 60}ms` }} aria-labelledby={`box-${campaign.id}`}>
-      <div className={b.collage} aria-hidden="true">
-        {photos.map((key, i) => (
-          // eslint-disable-next-line @next/next/no-img-element -- placeholder photos until merchants upload their own
-          <img key={`${key}-${i}`} src={photoUrl(key, i === 0 ? 'lg' : 'sm')} alt="" />
+      <div className={b.boxHero} aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element -- the 3D gift box */}
+        <img className={b.boxHeroBox} src="/box/box-closed.webp" alt="" />
+        {arts.map((art, i) => (
+          // eslint-disable-next-line @next/next/no-img-element -- 3D product cutouts
+          <img key={art} className={b.boxHeroItem} style={{ ['--i' as string]: i }} src={boxArtSrc(art)} alt="" />
         ))}
       </div>
       <div className={b.campaignBody}>

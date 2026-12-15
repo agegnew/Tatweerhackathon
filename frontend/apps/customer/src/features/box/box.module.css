@@ -7,6 +7,8 @@
   margin: 0 auto;
   padding: calc(1.25rem + var(--safe-top)) 1.25rem 0;
   display: grid;
+  /* one track that may shrink: a long chip row must scroll, not widen the page past the phone */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
@@ -1020,4 +1022,301 @@
   display: inline-flex;
   align-items: center;
   font-weight: 600;
+}
+
+/* ---------- the 3D box ---------- */
+
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  justify-self: center;
+  margin-block: -0.5rem -0.75rem;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.stage::before {
+  /* a warm pool of light under the box */
+  content: '';
+  position: absolute;
+  inset: 18% 8% 6%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(224, 186, 120, 0.28), transparent);
+  pointer-events: none;
+}
+
+.stageLayer,
+.stageItem {
+  position: absolute;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.stageLayer {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stageFront {
+  z-index: 40;
+}
+
+.stageItem {
+  width: auto;
+  transform: translate(-50%, -100%);
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 4px 6px rgba(60, 40, 20, 0.25));
+  transition: opacity 0.35s var(--ease-out);
+}
+
+.stageItemHidden {
+  opacity: 0;
+  transition: none;
+}
+
+.stageItemLand {
+  animation: itemLand 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes itemLand {
+  0% {
+    transform: translate(-50%, -100%) scale(1.06, 0.88);
+  }
+  45% {
+    transform: translate(-50%, -100%) translateY(-6%) scale(0.97, 1.05);
+  }
+  100% {
+    transform: translate(-50%, -100%) scale(1, 1);
+  }
+}
+
+.stageLid {
+  z-index: 50;
+  opacity: 0;
+  transform: translateY(-34%) rotate(-5deg);
+  transition:
+    opacity 0.25s var(--ease-out),
+    transform 0.45s var(--ease-out);
+}
+
+.stageClosed .stageLid {
+  opacity: 1;
+  transform: none;
+  animation: lidDrop 0.75s cubic-bezier(0.34, 1.45, 0.55, 1) both;
+}
+
+@keyframes lidDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-38%) rotate(-6deg);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* the items settle under the lid */
+.stageClosed .stageItem {
+  opacity: 0;
+  transition: opacity 0.3s 0.35s var(--ease-out);
+}
+
+.sparkles {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.sparkles span {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  background: #e8c46a;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+}
+
+.stageClosed .sparkles span {
+  animation: sparkle 0.9s 0.45s var(--ease-out) both;
+}
+
+@keyframes sparkle {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--k) * 45deg)) translateY(0) scale(0.4);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--k) * 45deg)) translateY(-90px) scale(1);
+  }
+}
+
+.stageHint,
+.stageReady {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  z-index: 70;
+  transform: translateX(-50%);
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stageHint {
+  background: var(--surface);
+  color: var(--ink-2);
+  box-shadow: var(--shadow-m);
+}
+
+.stageReady {
+  background: var(--green);
+  color: #fff;
+  animation: readyIn 0.4s 0.6s var(--ease-out) both;
+}
+
+@keyframes readyIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+/* a product cutout on its card: on a soft warm plate, not cropped */
+.itemArt {
+  object-fit: contain;
+  padding: 12%;
+  background: radial-gradient(circle at 50% 42%, #fffdf8 0%, #f4efe4 62%, #ece4d4 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stageItemLand,
+  .stageClosed .stageLid,
+  .stageClosed .sparkles span,
+  .stageReady {
+    animation: none;
+  }
+  .stageLid,
+  .stageItem {
+    transition: none;
+  }
+}
+
+.filterRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.filterRow > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* the small box in the sticky shop bar */
+.stageMini {
+  flex: none;
+  width: 84px;
+  max-width: none;
+  margin: -10px 0 -12px;
+  transition:
+    width 0.3s var(--ease-out),
+    opacity 0.25s var(--ease-out),
+    transform 0.3s var(--ease-out);
+}
+
+.stageMini::before {
+  display: none;
+}
+
+.stageMiniHidden {
+  width: 0;
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.ruleMore summary {
+  width: fit-content;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  color: var(--green);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ruleMore[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+/* the list card's hero: the gift box with products floating round it */
+.boxHero {
+  position: relative;
+  height: 190px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 60%, #fffaf0 0%, #f3ead8 55%, #e6dac2 100%);
+}
+
+.boxHeroBox {
+  width: min(78%, 360px);
+  margin-top: 10px;
+}
+
+.boxHeroItem {
+  position: absolute;
+  height: 64px;
+  width: auto;
+  filter: drop-shadow(0 8px 10px rgba(60, 40, 20, 0.22));
+  animation: heroFloat 3.6s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -1.2s);
+}
+
+.boxHeroItem:nth-of-type(2) {
+  left: 9%;
+  top: 22%;
+  transform: rotate(-10deg);
+}
+
+.boxHeroItem:nth-of-type(3) {
+  right: 9%;
+  top: 16%;
+}
+
+.boxHeroItem:nth-of-type(4) {
+  right: 20%;
+  bottom: 8%;
+  height: 52px;
+}
+
+@keyframes heroFloat {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boxHeroItem {
+    animation: none;
+  }
 }
