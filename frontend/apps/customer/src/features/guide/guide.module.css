@@ -946,3 +946,34 @@
   background: rgba(255, 255, 255, 0.95);
   box-shadow: 0 1px 6px rgba(20, 21, 23, 0.18);
 }
+
+/* An answer reads like a chat message: Liwa's avatar and name, then the reply in a bubble. */
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+}
+
+.replyBubble {
+  justify-self: start;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.7rem 0.95rem;
+  border-radius: 20px;
+  border-start-start-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 5%, var(--surface));
+}

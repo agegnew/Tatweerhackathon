@@ -246,13 +246,15 @@ function Answer({ entry, latest, blocked, byBusiness, locations, myPosition }: A
     <>
       <span className={u.srOnly}>{t('guideSaid')}</span>
       <span className={s.answerHead}>
-        <span className={s.aiLabel}>
-          <IconSparkle size={14} />
+        <span className={s.who}>
+          <span className={s.avatar} aria-hidden="true">
+            <IconSparkle size={15} />
+          </span>
           {t('aiLabel')}
         </span>
         <SpeakButton id={entry.id} text={entry.text} lang={entry.locale} />
       </span>
-      <p className={s.replyText} lang={entry.locale} dir={dirFor(entry.locale)}>
+      <p className={`${s.replyText} ${s.replyBubble}`} lang={entry.locale} dir={dirFor(entry.locale)}>
         {displayText(entry.text)}
       </p>
       {reply && reply.places.length > 0 && (
