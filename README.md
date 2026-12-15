@@ -36,6 +36,9 @@ Every sign-in page also shows these role cards. "Use email instead" keeps the no
   orders". When a visitor orders online, the owner's phone rings with an Arabic Fish Audio message;
   pressing **1** moves the order to Preparing, and the visitor sees it change. "Test call" rings right away.
   (Twilio trial accounts only call verified numbers and add a short English preamble.)
+- **Plan my day** (visitor): tap **Eat / Do / Shop** picks (camels, dune rides, falcons, stargazing,
+  Emirati meals, karak, dates, honey, crafts) or type "family of six, 4 hours". Liwa builds a route
+  through places that are open while you are there. Explore has **Fun** and **Food** filters.
 - **Sell at the stall** (merchant): Sell › counter QR; the visitor scans, pays and gets a passport stamp.
 - **Liwa passport, rewards and challenges** (visitor), and **Liwa Box** campaigns across several shops.
 - **Impact** (admin): sales kept in the region, family businesses served, verification queue, campaigns.
@@ -52,7 +55,9 @@ Every sign-in page also shows these role cards. "Use email instead" keeps the no
 
 ### What is simulated
 
-Everything is demo data: shops, products, people and sales are invented. Payments go through the
+Everything is demo data: 12 Liwa businesses (dates, honey, coffee, crafts, camel treks, dune rides,
+falconry, a star camp, home kitchens), their products, people and sales are invented. Photos are
+openly licensed; credits in [docs/PHOTO-CREDITS.md](docs/PHOTO-CREDITS.md). Payments go through the
 AirPay **simulator** (no card is ever charged). Phone calls and voice are real (Twilio, Fish Audio).
 
 ### Using the API directly
