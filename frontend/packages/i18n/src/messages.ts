@@ -98,11 +98,30 @@ declare const process: { env: Record<string, string | undefined> };
  * Translate one key. Search order: the feature dictionaries in order, Arabic first when the locale is Arabic, then
  * English (a missing Arabic string falls back to English, with a dev warning), then the key itself.
  */
+/** First-strong isolate … pop directional isolate: the value keeps its own direction inside the sentence. */
+const FSI = '\u2068';
+const PDI = '\u2069';
+
+/**
+ * In an Arabic sentence, a value with Latin letters (a shop, branch or offer name entered in English) is isolated, so
+ * it cannot pull its neighbours into its own direction: "الاستلام من Festival stall" stays in order, and
+ * "10% off everything" keeps its number on the left. Numbers and Arabic values are left as they are.
+ */
+function isolateLatin(vars: MessageVars | undefined): MessageVars | undefined {
+  if (!vars) return vars;
+  let out: Record<string, unknown> | undefined;
+  for (const [k, v] of Object.entries(vars)) {
+    if (typeof v === 'string' && /[A-Za-z]/.test(v) && !v.startsWith(FSI)) (out ??= { ...vars })[k] = `${FSI}${v}${PDI}`;
+  }
+  return (out as MessageVars | undefined) ?? vars;
+}
+
 export function translate(dicts: ReadonlyArray<{ en: unknown; ar: unknown }>, locale: Locale, key: string, vars?: MessageVars): string {
   let leaf: MessageLeaf | undefined;
   if (locale === 'ar') {
     for (const d of dicts) if ((leaf = lookup(d.ar, key))) break;
     if (!leaf) warnOnce(`Missing Arabic text for "${key}"; showing English.`);
+    else vars = isolateLatin(vars);
   }
   if (!leaf) for (const d of dicts) if ((leaf = lookup(d.en, key))) break;
   if (!leaf) {
