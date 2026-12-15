@@ -1,5 +1,60 @@
 # Liwa: submission-day plan (15 Dec 2026)
 
+## Revised scope — 3-hour cut (owner decision, 15 Dec morning)
+
+The owner set a hard budget: **3 hours of build, then the owner tests before submitting.** Everything below this
+section is the full plan; this section decides what is done today and in which order.
+
+### Order of work
+
+| # | Step | Status |
+|---|---|---|
+| 0 | Push `feat/liwa-complete`, merge to `main`, deploy that state live so Nati can test | first |
+| 1 | One-tap demo logins (`POST /v1/dev/demo-sessions`) + `/demo` hub | P0 |
+| 2 | Voice guide "Talk to Liwa" — **Fish Audio only** | P0 |
+| 3 | New-order phone call (Twilio) — **Fish Audio clip only** | P0 (owner tests the call) |
+| 4 | Wire in the built screens (`_requests/*`), finish biz-engage, the 18 major fixes on the demo path | P0 |
+| 5 | Realistic demo names (Al Hamra Dates, Moreeb Weaves, Liwa Gahwa, Mezaira Pottery; Mariam, Omar, Saeed, Fatima) | P1 |
+| 6 | Copy diet + phone pass on the demo path | P1 |
+| 7 | Final deploy + live smoke, README submission kit | P0, ends the 3 h |
+
+Cut first if late: customer Arabic retrofit (hide the switch), minor review findings, copy diet outside the demo path.
+
+### Voice rule: Fish Audio only, never the default voice (owner decision)
+
+The owner does not want the browser's default voice or Twilio's robot voice to ever be heard. This **replaces** Review
+Focus #3 and the `speechSynthesis` / `<Say>` fallbacks in Tasks 3.1 and 3.2.
+
+- **Guide (web):** the reply text shows at once. Audio is Fish Audio only: the reply is split into sentences, the first
+  clip is requested immediately and the next ones are prefetched while the current one plays. While a clip loads, the
+  speaker shows a small "loading" state. If Fish fails or takes longer than the timeout, that reply stays **text only**
+  (silent) — no `speechSynthesis`, ever.
+- **Phone call:** the Fish Audio clip is generated and cached **before** Twilio is asked to call. The TwiML only
+  `<Play>`s cached clips — no `<Say>`. If the clip cannot be made, the call is not placed (it is logged and retried by
+  the next order event), so a call never sounds robotic.
+- Twilio trial accounts add their own short English preamble before our audio; only an upgraded account removes it.
+
+### Features in the submission
+
+**Already built on `feat/liwa-complete` (commits 64f4212, eb14188):**
+- Shared packages: `@liwa/ui` (design kit from Nati's tokens), `@liwa/i18n` (EN/AR, RTL), `@liwa/api-client`.
+- **Business app** (`/business`): sign-in, workspace home, sell at the counter (QR), orders and order detail, catalog
+  (products, options, stock), campaigns and Liwa Box participation, money (settlements), team, engage (posts,
+  reviews, offers — partly built).
+- **Admin app** (`/admin`): regional home, verification queue, moderation, campaigns and programs, analytics, impact.
+- **Customer app** (`/`, Nati's redesign kept): map and explore, storefront, basket and checkout, AirPay sandbox,
+  passport and stamps, rewards, social, AI Liwa Guide panel.
+- Backend: impact endpoint, admin businesses, dev invitation inbox, per-env rate limits, extra feature endpoints.
+- Infra: one origin for all three apps (Caddy `/business`, `/admin`), `web.Dockerfile`, `release.sh`, frontend CI.
+
+**Added today:**
+1. **One-tap demo logins** for visitor, new visitor, shop owner, cashier and region admin, and a `/demo` hub page.
+2. **Talk to Liwa:** mic button in the guide (Web Speech API, `ar-AE`/`en-US`), answers spoken with Fish Audio.
+3. **New-order call:** shop owners opt in with a phone number; a new order rings them with an Arabic Fish Audio
+   message; pressing 1 moves the order to Preparing. Includes a "Test call" button.
+4. **Realistic demo data** in EN/AR with photos and AED prices.
+5. **Clean UI pass:** short labels only, phone layout fixes on the demo path.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Run it natively in one session. **No Workflow tool and no agent fan-out** (owner's rule). Steps use `- [ ]` boxes.
 
 **Goal:** submit today a finished, clean, phone-first Liwa covering all three apps (visitor, business, admin):
