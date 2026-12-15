@@ -110,6 +110,18 @@ export class PaymentsController {
     return ok(checkout);
   }
 
+  /**
+   * issuePayerReceiptClaim — the bound guest payer of a PAID checkout gets the one-time receipt-claim proof (B3), to
+   * save a card/wallet purchase to a passport. The replay body (claim secret) is stored encrypted.
+   */
+  @Post('checkouts/:checkoutId/receipt-claim')
+  @HttpCode(201)
+  @RequireActor()
+  @Idempotent('issuePayerReceiptClaim', { sensitive: true })
+  async issuePayerReceiptClaim(@CurrentActor() actor: Actor, @Param('checkoutId') checkoutId: string) {
+    return ok(await this.attempts.issuePayerReceiptClaim(actor, checkoutId));
+  }
+
   /** ingestPaymentWebhook — verified provider signature over the raw body; never a client confirmation API. */
   @Post('webhooks/payments/:provider')
   @HttpCode(200)

@@ -278,7 +278,15 @@ export interface CampaignDto {
   eligibleProducts: EligibleProductDto[];
 }
 
-export type PublicCampaignDto = Omit<CampaignDto, 'costPolicy'>;
+export type PublicCampaignDto = Omit<CampaignDto, 'costPolicy'> & {
+  /**
+   * Public reads of BOX campaigns with a box cap (cust-commerce G4): boxes still available on the served version
+   * (cap − reserved − sold, never negative) and whether none is left. Indicative only (public responses are briefly
+   * cached); reserving a box stays the authority (409 CAMPAIGN_SOLD_OUT).
+   */
+  remainingBoxes?: number;
+  soldOut?: boolean;
+};
 
 export interface ParticipationProductDto {
   variantId: string;
@@ -296,6 +304,19 @@ export interface ParticipationDto {
   status: ParticipationStatus;
   termsHash?: string;
   products: ParticipationProductDto[];
+  /** Participation lists only (B12): enough campaign context to render an invitation row without another call. */
+  campaign?: ParticipationCampaignDto;
+  /** Participation lists only: the participating business's public name (admin rows need no extra join). */
+  businessName?: { en: string; ar?: string };
+}
+
+/** Campaign summary on a participation (B12): name, kind, observed status and the participation version's window. */
+export interface ParticipationCampaignDto {
+  name: { en: string; ar?: string };
+  kind: CampaignKind;
+  status: CampaignStatus;
+  startsAt: string;
+  endsAt: string;
 }
 
 /** Status as observed now: a published/paused campaign whose served version ended reads ENDED before the job runs. */
@@ -379,5 +400,16 @@ export function toParticipationDto(p: Row, products: Row[]): ParticipationDto {
   };
   const hash = p.version_terms_hash ?? p.terms_hash;
   if (hash) dto.termsHash = hash;
+  if (p.business_name_en) dto.businessName = p.business_name_ar ? { en: p.business_name_en, ar: p.business_name_ar } : { en: p.business_name_en };
+  // Rows read with the campaign summary columns (participation lists) carry the B12 campaign summary.
+  if (p.campaign_name_en && p.version_starts_at && p.version_ends_at) {
+    dto.campaign = {
+      name: p.campaign_name_ar ? { en: p.campaign_name_en, ar: p.campaign_name_ar } : { en: p.campaign_name_en },
+      kind: p.campaign_kind,
+      status: effectiveStatus(p.campaign_status, p.served_ends_at ? new Date(p.served_ends_at).toISOString() : null),
+      startsAt: new Date(p.version_starts_at).toISOString(),
+      endsAt: new Date(p.version_ends_at).toISOString(),
+    };
+  }
   return dto;
 }

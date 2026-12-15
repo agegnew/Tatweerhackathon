@@ -1,7 +1,9 @@
 # Liwa staging / demo deployment (BE-037, 16-DEPLOYMENT §2). One host, Docker Compose.
 #   cp infrastructure/compose/staging.env.example infrastructure/compose/staging.env   # fill in real secrets; never commit
-#   LIWA_IMAGE=liwa-backend:<git-sha> infrastructure/scripts/release.sh
-# Only the reverse proxy publishes ports. PostgreSQL, the API, the worker and /internal/* stay on the private network.
+#   LIWA_IMAGE=liwa-backend:<git-sha> [LIWA_CUSTOMER_IMAGE=liwa-customer:<git-sha>] \
+#     [LIWA_BUSINESS_IMAGE=liwa-business:<git-sha>] [LIWA_ADMIN_IMAGE=liwa-admin:<git-sha>] infrastructure/scripts/release.sh
+# Only the reverse proxy publishes ports. PostgreSQL, the API, the worker, the three web apps and /internal/* stay on the
+# private network. One public origin: /v1 + /health -> api, /business -> business, /admin -> admin, the rest -> customer.
 name: liwa-staging
 
 x-backend: &backend
@@ -89,6 +91,40 @@ services:
       retries: 4
       start_period: 20s
 
+  # Business (merchant) web app, Next basePath /business. Built separately:
+  #   docker build -f infrastructure/docker/web.Dockerfile --build-arg APP=business -t liwa-business:<git-sha> .
+  # release.sh starts it when LIWA_BUSINESS_IMAGE is set; the proxy serves it at /business and /business/*.
+  business:
+    image: ${LIWA_BUSINESS_IMAGE:-liwa-business:latest}
+    environment:
+      # Server-side only (never a NEXT_PUBLIC_ value). The browser calls same-origin /v1, which the proxy sends to the API.
+      LIWA_API_ORIGIN: http://api:4000
+    networks: [private]
+    restart: unless-stopped
+    healthcheck:
+      # The sign-in page is static and needs no session.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/business/sign-in').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+
+  # Admin (regional operator) web app, Next basePath /admin. Built separately:
+  #   docker build -f infrastructure/docker/web.Dockerfile --build-arg APP=admin -t liwa-admin:<git-sha> .
+  # release.sh starts it when LIWA_ADMIN_IMAGE is set; the proxy serves it at /admin and /admin/*.
+  admin:
+    image: ${LIWA_ADMIN_IMAGE:-liwa-admin:latest}
+    environment:
+      LIWA_API_ORIGIN: http://api:4000
+    networks: [private]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/admin/sign-in').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+
   proxy:
     image: caddy:2.8.4-alpine
     env_file: staging.env
@@ -96,11 +132,14 @@ services:
       - "${LIWA_HTTP_PORT:-80}:80"
       - "${LIWA_HTTPS_PORT:-443}:443"
     volumes:
-      - ../caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The directory, not the file: git replaces the Caddyfile (a new inode), which a single-file bind mount never sees.
+      # release.sh runs `caddy reload` after `up`, so an edited Caddyfile applies without recreating the proxy.
+      - ../caddy:/etc/caddy:ro
       - caddy_data:/data
       - caddy_config:/config
     networks: [private]
     restart: unless-stopped
+    # API only: a web app that is stopped or not deployed yet gets the edge's 503 page and never blocks the edge.
     depends_on:
       api:
         condition: service_healthy

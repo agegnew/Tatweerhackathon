@@ -9,11 +9,11 @@ import { DEMO_WALLET_PROVIDER } from '../demo-wallet/demo-wallet.types';
 import { AccessService, BusinessAccess, isUuid } from '../memberships/access.service';
 import { OrdersService } from '../orders/orders.service';
 import { PaymentAttemptsService } from '../payments/payment-attempts.service';
-import { AttemptStatus, isManualAttempt } from '../payments/payment.types';
+import { isManualAttempt } from '../payments/payment.types';
 import { ReconciliationService } from '../payments/reconciliation.service';
 import { allocateRefund, RefundCapacity, RefundLineRequest } from './refund-allocation';
 import { RefundSettlementService } from './refund-settlement.service';
-import { OPEN_STATUSES, RefundDto, RestockPolicy, toRefundDto } from './refund.types';
+import { OPEN_STATUSES, REFUNDABLE_ATTEMPT_STATUSES, RefundDto, RestockPolicy, toRefundDto } from './refund.types';
 
 export interface RefundRequestInput {
   lines: RefundLineRequest[];
@@ -40,9 +40,6 @@ export interface ReturnDecision {
   /** True only when the returned goods were inspected and are fit for resale. */
   resaleable: boolean;
 }
-
-/** Captured attempt statuses that still hold money which may be returned. */
-const REFUNDABLE_ATTEMPT_STATUSES: readonly AttemptStatus[] = ['SUCCEEDED', 'REFUND_PENDING', 'PARTIALLY_REFUNDED'];
 
 function aed(minor: number): string {
   return `AED ${(minor / 100).toFixed(2)}`;

@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { Idempotent } from '../../core/http/idempotency';
-import { list, ok, PageQuery } from '../../core/http/pagination';
+import { list, MAX_PAGE_SIZE, ok, PageQuery } from '../../core/http/pagination';
 import { ZodPipe } from '../../core/http/zod.pipe';
 import { Actor, CurrentActor } from '../../core/security/actor';
 import { RequireUser } from '../../core/security/decorators';
@@ -13,11 +13,41 @@ const VerificationDecision = z.strictObject({
   reason: z.string().trim().min(3).max(2000),
 });
 const ReasonInput = z.strictObject({ reason: z.string().trim().min(3).max(2000) });
+const BusinessListQuery = z.strictObject({
+  status: z.enum(['DRAFT', 'PENDING_REVIEW', 'VERIFIED', 'REJECTED', 'SUSPENDED', 'ARCHIVED']).optional(),
+  verificationStatus: z.enum(['SUBMITTED', 'APPROVED', 'REJECTED', 'NEEDS_INFORMATION']).optional(),
+  q: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .transform((v) => v || undefined),
+  cursor: z.string().max(500).optional(),
+  limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(20),
+});
 
 @Controller('admin/regions/:regionId')
 @RequireUser()
 export class AdminController {
   constructor(private readonly admin: AdminService) {}
+
+  /** listRegionBusinesses — region.businesses.verify or region.businesses.suspend; any status, newest first. */
+  @Get('businesses')
+  async listRegionBusinesses(
+    @CurrentActor() actor: Actor,
+    @Param('regionId', Uuid) regionId: string,
+    @Query(new ZodPipe(BusinessListQuery)) query: z.infer<typeof BusinessListQuery>,
+  ) {
+    const { cursor, limit, ...filter } = query;
+    const { items, nextCursor } = await this.admin.listBusinesses(actor, regionId, filter, { cursor, limit });
+    return list(items, nextCursor);
+  }
+
+  /** getRegionBusiness — region.businesses.verify or region.businesses.suspend; read-only review projection. */
+  @Get('businesses/:businessId')
+  async getRegionBusiness(@CurrentActor() actor: Actor, @Param('regionId', Uuid) regionId: string, @Param('businessId', Uuid) businessId: string) {
+    return ok(await this.admin.getBusiness(actor, regionId, businessId));
+  }
 
   /** listPendingVerifications — region.businesses.verify */
   @Get('verifications')

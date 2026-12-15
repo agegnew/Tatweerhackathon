@@ -1,0 +1,142 @@
+/* Shared programs-area pieces on @liwa/ui tokens. Logical properties only (RTL); no sideways page scroll at 360px. */
+
+.periodRow {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.periodCaption {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.rangeForm {
+  display: grid;
+  gap: 1rem;
+  padding-block-end: 0.25rem;
+}
+
+.rangeFields {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 480px) {
+  .rangeFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.simBadge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.demoBanner {
+  border-radius: var(--radius-m);
+}
+
+.warnings {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enTag {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 0.35rem;
+  padding: 0 0.35rem;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--surface-sunk);
+  color: var(--muted);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+
+/* A card of simulated money: dashed edge, never the solid "live" look. */
+.simCard {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  border: 1.5px dashed var(--line-strong);
+  min-width: 0;
+}
+
+.simHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.simTitle {
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: 600;
+}
+
+/* Small definition grid: label above value, 2 columns on phones, more when wide. */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .figures {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+.figure {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.figure dt {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.35;
+}
+
+.figure dd {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.figureNote {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 400;
+}

@@ -153,6 +153,12 @@ export class RewardsService implements OnModuleInit {
       const d = await this.lockDefinition(businessId, rewardDefinitionId);
       if (d.status === 'ACTIVE') return toDefinitionDto(d);
       if (d.status === 'ENDED') throw Errors.conflict('REWARD_ENDED', 'This reward has ended and cannot be activated again');
+      // B9: a reward is only ever granted by completing a challenge, so an unlinked reward could never be earned.
+      if (!d.challenge_id) {
+        throw Errors.unprocessable('REWARD_NEEDS_CHALLENGE', 'Link this reward to a challenge before activating it; rewards are earned by completing a challenge', [
+          { field: 'challengeId' },
+        ]);
+      }
       if (!String(d.funding_reference ?? '').trim()) {
         throw Errors.unprocessable('UNFUNDED_REWARD', 'Activation requires a funding reference or commitment for the reward capacity');
       }
@@ -303,7 +309,7 @@ export class RewardsService implements OnModuleInit {
         `UPDATE reward_grants SET status = 'RESERVED', version = version + 1, updated_at = now() WHERE id = $1`,
         [grant.id],
       );
-      return toRedemptionDto(row, token);
+      return toRedemptionDto(row, token, grant);
     });
   }
 
@@ -320,14 +326,14 @@ export class RewardsService implements OnModuleInit {
       const grant = await this.db.one(`SELECT * FROM reward_grants WHERE id = $1 FOR UPDATE`, [ref.reward_grant_id]);
       const r = await this.db.one(`SELECT * FROM reward_redemptions WHERE id = $1 FOR UPDATE`, [redemptionId]);
       if (r.status === 'CONFIRMED') throw Errors.conflict('REWARD_ALREADY_USED', 'This redemption was already confirmed by the merchant');
-      if (r.status !== 'RESERVED') return toRedemptionDto(r);
+      if (r.status !== 'RESERVED') return toRedemptionDto(r, undefined, grant);
       const lapsed = new Date(r.expires_at).getTime() <= Date.now();
       const updated = await this.db.one(
         `UPDATE reward_redemptions SET status = $2, updated_at = now() WHERE id = $1 RETURNING *`,
         [r.id, lapsed ? 'EXPIRED' : 'RELEASED'],
       );
       await this.restoreGrantAfterReservation(grant);
-      return toRedemptionDto(updated);
+      return toRedemptionDto(updated, undefined, grant);
     });
   }
 
@@ -387,8 +393,40 @@ export class RewardsService implements OnModuleInit {
           checkoutId: r.checkout_id,
         },
       });
-      return toRedemptionDto(confirmed);
+      return toRedemptionDto(confirmed, undefined, grant);
     });
+  }
+
+  /**
+   * getMyRedemption (B8): the reward owner's own redemption with the reward summary. A RESERVED proof past its expiry
+   * reads EXPIRED before the expiry job records it (reads never write). The proof itself is never returned again.
+   */
+  async getMine(actor: Actor, redemptionId: string): Promise<RedemptionDto> {
+    const userId = requireUserId(actor);
+    const r = await this.db.maybeOne(
+      `SELECT r.*, g.terms_snapshot, d.title_en, d.title_ar, d.kind
+         FROM reward_redemptions r JOIN reward_grants g ON g.id = r.reward_grant_id JOIN reward_definitions d ON d.id = g.reward_definition_id
+        WHERE r.id = $1 AND g.user_id = $2`,
+      [redemptionId, userId],
+    );
+    if (!r) throw Errors.notFound('Redemption not found');
+    return displayRedemption(toRedemptionDto(r, undefined, r), r);
+  }
+
+  /**
+   * getBusinessRedemption (B8; rewards.redeem of the redeeming business): lets the counter show what a scanned reward
+   * code is for before confirming it. Ids, status, expiry and the reward summary only: never the customer or the proof.
+   */
+  async getForBusiness(actor: Actor, businessId: string, redemptionId: string): Promise<RedemptionDto> {
+    const access = await this.access.requireBusiness(actor, businessId, 'rewards.redeem');
+    const r = await this.db.maybeOne(
+      `SELECT r.*, g.terms_snapshot, d.title_en, d.title_ar, d.kind
+         FROM reward_redemptions r JOIN reward_grants g ON g.id = r.reward_grant_id JOIN reward_definitions d ON d.id = g.reward_definition_id
+        WHERE r.id = $1 AND r.business_id = $2`,
+      [redemptionId, access.businessId],
+    );
+    if (!r) throw Errors.notFound('Redemption not found');
+    return displayRedemption(toRedemptionDto(r, undefined, r), r);
   }
 
   // ------------------------------------------------------------------ issuance and revocation (challenges feature)
@@ -685,6 +723,12 @@ export class RewardsService implements OnModuleInit {
       payload: { rewardGrantId: grant.id, rewardDefinitionId: grant.reward_definition_id, userId: grant.user_id, businessId },
     });
   }
+}
+
+/** A RESERVED proof past its expiry is shown as EXPIRED (the expiry job records it later). */
+function displayRedemption(dto: RedemptionDto, r: Row): RedemptionDto {
+  if (r.status === 'RESERVED' && new Date(r.expires_at).getTime() <= Date.now()) dto.status = 'EXPIRED';
+  return dto;
 }
 
 /** Stored terms: the redeeming business list is canonicalised to the issuing business. */

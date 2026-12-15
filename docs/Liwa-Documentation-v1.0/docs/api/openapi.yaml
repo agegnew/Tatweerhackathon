@@ -22,6 +22,7 @@ tags:
 - name: challenges
 - name: checkout-links
 - name: checkouts
+- name: dev
 - name: events
 - name: feed
 - name: guide
@@ -2402,6 +2403,99 @@ paths:
             schema:
               $ref: '#/components/schemas/BranchInput'
   /businesses/{businessId}/branches/{branchId}/exceptions:
+    get:
+      operationId: listBranchExceptions
+      summary: List special days (closures and changed hours) of a branch
+      tags:
+      - businesses
+      security: *id001
+      parameters:
+      - name: businessId
+        in: path
+        required: true
+        schema: *id002
+      - name: branchId
+        in: path
+        required: true
+        schema: *id002
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: First branch-local date to list (default today in the branch timezone).
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      responses:
+        '200':
+          description: Success; authoritative server state
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BranchException'
+                  page:
+                    $ref: '#/components/schemas/Page'
+                required:
+                - data
+                - page
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient permission or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not visible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: branches.read
+      x-phase: P1
+      x-idempotency-required: false
+      description: Special days of one branch from `from` (default branch-local today) onwards, soonest first. Keyset-paginated by local date.
     post:
       operationId: setBranchException
       summary: Set local closure/open-hour override
@@ -2515,6 +2609,94 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BranchExceptionInput'
+  /businesses/{businessId}/branches/{branchId}/exceptions/{localDate}:
+    delete:
+      operationId: removeBranchException
+      summary: Remove the special day of one local date
+      tags:
+      - businesses
+      security: *id001
+      parameters:
+      - name: businessId
+        in: path
+        required: true
+        schema: *id002
+      - name: branchId
+        in: path
+        required: true
+        schema: *id002
+      - name: localDate
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 256
+        description: Obtained from /auth/csrf and bound to session/guest context.
+      responses:
+        '200':
+          description: Success; authoritative server state
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Ack'
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient permission or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not visible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Business rule or eligibility failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: branches.write
+      x-phase: P1
+      x-idempotency-required: false
+      description: Deletes the closure/override of one branch-local date so the weekly hours apply again (audited). Only today or a future date (422 DATE_IN_PAST); 404 when that date has no special day. `reference` is the removed exception id.
   /businesses/{businessId}/products:
     get:
       operationId: listProducts
@@ -3927,6 +4109,11 @@ paths:
         in: query
         required: true
         schema: *id002
+      - name: businessId
+        in: query
+        required: false
+        schema: *id002
+        description: Only posts of this business (its storefront Live strip); same visibility rules.
       - name: following
         in: query
         required: false
@@ -4026,6 +4213,95 @@ paths:
       x-phase: P1
       x-idempotency-required: false
       description: Read public or explicitly scoped followed-business feed
+  /posts/{postId}:
+    get:
+      operationId: getPublicPost
+      summary: Read one public post (shared or notified link)
+      tags:
+      - feed
+      security: []
+      parameters:
+      - name: postId
+        in: path
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Success; authoritative server state
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Post'
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not visible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: public
+      x-phase: P1
+      x-idempotency-required: false
+      description: The same Post projection as a feed item (with `business`). A live post has status PUBLISHED; a post whose window ended stays readable with status EXPIRED (its media is omitted if no longer publishable). Drafts, scheduled, unpublished or moderation-hidden posts and posts of non-verified businesses are 404. Cache-Control public, max-age=60.
+  /features:
+    get:
+      operationId: getFeatures
+      summary: Which optional AI features clients should offer
+      tags:
+      - guide
+      security: []
+      responses:
+        '200':
+          description: Success; authoritative server state
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/FeatureFlags'
+                required:
+                - data
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: public
+      x-phase: P1
+      x-idempotency-required: false
+      description: Booleans only (no provider, model or quota detail) so clients hide AI entry points instead of showing a button that answers 503. A true value is a hint; per-caller rate limits still apply. Cache-Control public, max-age=30.
   /guide/messages:
     post:
       operationId: askGuide
@@ -4091,7 +4367,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
-          description: Rate limit (per session 8/min and 60/h, per IP 30/min and 300/h)
+          description: Rate limit (defaults per session 8/min and 60/h, per IP 30/min and 300/h; configurable per deployment)
           content:
             application/json:
               schema:
@@ -4276,7 +4552,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
-          description: Rate limit (per session 8/min and 60/h, per IP 30/min and 300/h)
+          description: Rate limit (defaults per session 8/min and 60/h, per IP 30/min and 300/h; configurable per deployment)
           content:
             application/json:
               schema:
@@ -5254,6 +5530,96 @@ paths:
             schema:
               $ref: '#/components/schemas/EventInput'
   /businesses/{businessId}/checkouts:
+    get:
+      operationId: listBusinessCheckouts
+      summary: Recent checkouts of the business, newest first
+      tags:
+      - businesses
+      security: *id001
+      parameters:
+      - name: businessId
+        in: path
+        required: true
+        schema: *id002
+      - name: status
+        in: query
+        required: false
+        description: Comma-separated Checkout statuses, e.g. OPEN,PAYMENT_PENDING. All statuses when absent.
+        schema:
+          type: string
+          maxLength: 200
+      - name: source
+        in: query
+        required: false
+        description: Comma-separated IN_STORE and/or ONLINE. Defaults to IN_STORE (counter sales).
+        schema:
+          type: string
+          maxLength: 50
+      - name: branchId
+        in: query
+        required: false
+        schema: *id002
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 500
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      responses:
+        '200':
+          description: Success; authoritative server state
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Checkout'
+                  page:
+                    $ref: '#/components/schemas/Page'
+                required:
+                - data
+                - page
+        '400':
+          description: Malformed request or unknown status/source filter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient permission, or the branch is outside the membership scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not visible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: checkout.read
+      x-phase: P0
+      x-idempotency-required: false
+      description: Lets a sale be resumed on another device (B2). Branch-scoped like the orders list (members limited
+        to some branches see only those). OPEN checkouts past their stock hold are expired first, so OPEN always means
+        still payable. Items are merchant views (they carry payer).
     post:
       operationId: createCheckout
       summary: Create draft POS sale
@@ -6093,6 +6459,83 @@ paths:
       x-phase: P0
       x-idempotency-required: false
       description: Read own bound checkout state
+  /checkouts/{checkoutId}/receipt-claim:
+    post:
+      operationId: issuePayerReceiptClaim
+      summary: Receipt claim proof for the guest who paid
+      tags:
+      - checkouts
+      security: *id004
+      parameters:
+      - name: checkoutId
+        in: path
+        required: true
+        schema: *id002
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 128
+          minLength: 8
+        description: Stable key reused for retry of the same intent and payload.
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 256
+        description: Obtained from /auth/csrf and bound to session/guest context.
+      responses:
+        '201':
+          description: The one-time claim proof (the replay body is stored encrypted)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ReceiptClaimProof'
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not the bound payer, or no such checkout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: RECEIPT_ALREADY_CLAIMED (attached to an account) or CHECKOUT_STATE_CONFLICT (not paid yet)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: bound guest payer
+      x-phase: P0
+      x-idempotency-required: true
+      description: B3. The guest session bound as payer of a PAID checkout (paid by card, wallet or at the counter)
+        gets the same one-time receipt claim proof that confirmManualPayment returns for an unbound sale, so the
+        customer app opens /claim#<token>, signs in and claims. Issuing revokes any earlier unclaimed proof of the
+        checkout. A signed-in payer already owns the orders (409 RECEIPT_ALREADY_CLAIMED); anyone else gets 404.
   /checkouts/{checkoutId}/cancel:
     post:
       operationId: cancelCheckout
@@ -7269,6 +7712,16 @@ paths:
         schema:
           type: string
           maxLength: 200
+      - name: channel
+        in: query
+        required: false
+        description: Only orders of this sales channel (BOX = Liwa Box child orders).
+        schema:
+          type: string
+          enum:
+          - IN_STORE
+          - ONLINE
+          - BOX
       - name: branchId
         in: query
         required: false
@@ -7805,6 +8258,59 @@ paths:
             schema:
               $ref: '#/components/schemas/ReviewInput'
   /reviews/{reviewId}:
+    get:
+      operationId: getMyReview
+      summary: Read own review in any status
+      tags:
+      - reviews
+      security: *id001
+      parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Success; authoritative server state
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MyReview'
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not the author, or no such review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: review author
+      x-phase: P0
+      x-idempotency-required: false
+      description: The author's own review in any status (PUBLISHED, HIDDEN after a moderation decision, REMOVED_BY_AUTHOR),
+        for showing and editing it after a reload. The buyer finds the id in Order.reviewId. Anyone else gets 404.
     patch:
       operationId: editReview
       summary: Edit own review with retained revision history
@@ -8135,6 +8641,95 @@ paths:
                   minLength: 1
               required:
               - body
+  /businesses/{businessId}/management/reviews:
+    get:
+      operationId: listManagedReviews
+      summary: Merchant's review inbox with moderation state and replies
+      tags:
+      - businesses
+      security: *id001
+      parameters:
+      - name: businessId
+        in: path
+        required: true
+        schema: *id002
+      - name: unanswered
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: true keeps only reviews still waiting for a reply.
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      responses:
+        '200':
+          description: Success; authoritative server state
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ManagedReview'
+                  page:
+                    $ref: '#/components/schemas/ReviewInboxPage'
+                required:
+                - data
+                - page
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient permission or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not visible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: reviews.reply
+      x-phase: P1
+      x-idempotency-required: false
+      description: "PUBLISHED and moderation-HIDDEN reviews of the business (author-removed ones are gone), newest first, with `reply: {body, repliedAt} | null`. The page carries `unansweredCount` over the whole inbox. Cache-Control no-store."
   /me/passport:
     get:
       operationId: getPassport
@@ -8753,7 +9348,8 @@ paths:
       x-permission: rewards.manage
       x-phase: P1
       x-idempotency-required: true
-      description: Activate funded reward capacity and terms
+      description: Activate funded reward capacity and terms. Rewards are earned only by completing a challenge, so a
+        reward with no linked challengeId is rejected with 422 REWARD_NEEDS_CHALLENGE (B9).
   /rewards/{rewardGrantId}/reserve:
     post:
       operationId: reserveReward
@@ -8968,6 +9564,112 @@ paths:
       x-phase: P0
       x-idempotency-required: true
       description: Release own unconfirmed reward reservation
+  /reward-redemptions/{redemptionId}:
+    get:
+      operationId: getMyRedemption
+      summary: Read own reward redemption
+      tags:
+      - reward-redemptions
+      security: *id001
+      parameters:
+      - name: redemptionId
+        in: path
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Success; authoritative server state
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Redemption'
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not the reward owner, or no such redemption
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: reward owner
+      x-phase: P1
+      x-idempotency-required: false
+      description: B8. The reward owner's redemption with the reward summary. A RESERVED proof past its expiry reads EXPIRED. The
+        proof (redemptionToken) is never returned again.
+  /businesses/{businessId}/reward-redemptions/{redemptionId}:
+    get:
+      operationId: getBusinessRedemption
+      summary: Read a redemption at the redeeming business
+      tags:
+      - businesses
+      security: *id001
+      parameters:
+      - name: businessId
+        in: path
+        required: true
+        schema: *id002
+      - name: redemptionId
+        in: path
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Success; authoritative server state
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Redemption'
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient permission
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not a redemption at this business
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: rewards.redeem
+      x-phase: P1
+      x-idempotency-required: false
+      description: B8. Lets the counter show what a scanned reward code is for before confirming it. It returns ids, status, expiry and the
+        reward summary only, never the customer or the proof. A RESERVED proof past its expiry reads EXPIRED.
   /businesses/{businessId}/reward-redemptions/{redemptionId}/confirm:
     post:
       operationId: confirmRedemption
@@ -9428,6 +10130,65 @@ paths:
                   minLength: 32
               required:
               - challengeToken
+  /me/visit-checkins/{checkinId}:
+    get:
+      operationId: getMyVisitCheckin
+      summary: Read my own visit check-in status
+      tags:
+      - me
+      security: *id001
+      parameters:
+      - name: checkinId
+        in: path
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Success; authoritative server state
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MyVisitCheckin'
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not visible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: self
+      x-phase: P1
+      x-idempotency-required: false
+      description: The caller's own check-in (another visitor's or an unknown id is 404), polled after scanning until staff confirm or reject. Private; Cache-Control no-store.
   /businesses/{businessId}/visits/{checkinId}/confirm:
     post:
       operationId: confirmVisitCheckin
@@ -10450,6 +11211,58 @@ paths:
       x-idempotency-required: false
       description: Read followed businesses
   /me/follows/{businessId}:
+    get:
+      operationId: getFollowStatus
+      summary: Whether I follow this business
+      tags:
+      - me
+      security: *id001
+      parameters:
+      - name: businessId
+        in: path
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Success; authoritative server state
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/FollowStatus'
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: self
+      x-phase: P1
+      x-idempotency-required: false
+      description: "Storefront Follow button state. An unknown or hidden business reads `following: false`; nothing about it is revealed."
     put:
       operationId: followBusiness
       summary: Follow a business without marketing consent
@@ -10969,7 +11782,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/Notification'
                   page:
-                    $ref: '#/components/schemas/Page'
+                    $ref: '#/components/schemas/NotificationPage'
                 required:
                 - data
                 - page
@@ -11037,6 +11850,62 @@ paths:
       x-phase: P1
       x-idempotency-required: false
       description: Read private in-app notifications
+  /me/notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      summary: Mark all my in-app notifications read
+      tags:
+      - me
+      security: *id001
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 256
+        description: Obtained from /auth/csrf and bound to session/guest context.
+      responses:
+        '200':
+          description: Success; authoritative server state
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NotificationsReadAll'
+                required:
+                - data
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient permission or CSRF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: self
+      x-phase: P1
+      x-idempotency-required: false
+      description: Marks every delivered in-app notice of the caller read (idempotent); `updated` is how many changed now.
   /me/notifications/{notificationId}/read:
     post:
       operationId: markNotificationRead
@@ -18808,6 +19677,65 @@ paths:
       x-idempotency-required: false
       description: Only own products/payouts are included; other merchants terms remain private. PublicCampaign
         projection here includes proposal terms, not an assertion of public availability.
+  /admin/regions/{regionId}/campaigns/{campaignId}/readiness:
+    get:
+      operationId: getCampaignReadiness
+      summary: Live publication checklist of the latest campaign version
+      tags:
+      - admin
+      security: *id001
+      parameters:
+      - name: regionId
+        in: path
+        required: true
+        schema: *id002
+      - name: campaignId
+        in: path
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Success; computed live, never cached (Cache-Control no-store)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CampaignReadiness'
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient permission
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not a member of the region, or no such campaign in it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: region.campaigns.manage
+      x-phase: P1
+      x-idempotency-required: false
+      description: Read-only. The same evaluation publishCampaign enforces, for the latest version (hub operator,
+        recorded funding, the economics proof and every open gate), so any administrator device shows the same
+        checklist. code is the error publishCampaign would fail with now (null when ready).
   /admin/regions/{regionId}/campaigns/{campaignId}/participations:
     get:
       operationId: listCampaignParticipations
@@ -20464,6 +21392,342 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EventInput'
+  /admin/regions/{regionId}/impact:
+    get:
+      operationId: getRegionalImpact
+      summary: Read the regional impact summary (who took part, what they gained, the evidence)
+      tags:
+      - admin
+      security: *id001
+      parameters:
+      - name: regionId
+        in: path
+        required: true
+        schema: *id002
+      - name: from
+        in: query
+        required: true
+        schema: *id005
+      - name: to
+        in: query
+        required: true
+        schema: *id005
+      responses:
+        '200':
+          description: Success; authoritative server state
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RegionalImpact'
+                required:
+                - data
+        '400':
+          description: VALIDATION_ERROR (from/to not ISO-8601 with offset, to not after from, or a period over 366 days)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Region member without region.analytics.read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not a member of this region
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: region.analytics.read
+      x-phase: P2
+      x-idempotency-required: false
+      description: >-
+        The admin Impact page in one read, for the period [from, to): businesses taking part and earning, recorded
+        versus simulated sales, simulated Liwa Box money, customer evidence (repeat orders, several shops, online after a
+        visit), passport, reviews, follows, opt-ins, events and posts, plus a gap-filled daily series in the region time
+        zone. RECORDED = merchant-confirmed or provider-verified; SIMULATED (payment simulator, demo wallet, Liwa Box) is
+        always separate and never real sales. Every figure is defined in definitions (key = dotted path) and the
+        recorded totals equal the RECORDED rows of getRegionalReports. Aggregates only: the body never contains a
+        business, customer or owner identifier or name. One REPEATABLE READ snapshot.
+  /admin/regions/{regionId}/businesses:
+    get:
+      operationId: listRegionBusinesses
+      summary: List the region's businesses in any status (newest first)
+      tags:
+      - admin
+      security: *id001
+      parameters:
+      - name: regionId
+        in: path
+        required: true
+        schema: *id002
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - PENDING_REVIEW
+          - VERIFIED
+          - REJECTED
+          - SUSPENDED
+          - ARCHIVED
+      - name: verificationStatus
+        in: query
+        required: false
+        description: Status of the latest verification submission. DRAFT plus NEEDS_INFORMATION lists businesses asked for changes.
+        schema:
+          type: string
+          enum:
+          - SUBMITTED
+          - APPROVED
+          - REJECTED
+          - NEEDS_INFORMATION
+      - name: q
+        in: query
+        required: false
+        description: Case-insensitive search in the English and Arabic names and the address slug.
+        schema:
+          type: string
+          maxLength: 200
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 500
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Success; authoritative server state
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminBusiness'
+                  page:
+                    $ref: '#/components/schemas/Page'
+                required:
+                - data
+                - page
+        '400':
+          description: Malformed request (unknown filter value or parameter, invalid cursor)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Region member without region.businesses.verify or region.businesses.suspend
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not a member of this region
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: region.businesses.verify OR region.businesses.suspend
+      x-phase: P1
+      x-idempotency-required: false
+      description: >-
+        Every business of the region in any status (draft, waiting for review, verified, rejected, suspended,
+        archived), newest first, each with its latest verification submission. Read-only; no owner identity,
+        contacts or evidence. Suspend and reinstate stay separate audited commands.
+  /admin/regions/{regionId}/businesses/{businessId}:
+    get:
+      operationId: getRegionBusiness
+      summary: Read one business of the region in any status, for review and status decisions
+      tags:
+      - admin
+      security: *id001
+      parameters:
+      - name: regionId
+        in: path
+        required: true
+        schema: *id002
+      - name: businessId
+        in: path
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Success; authoritative server state
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AdminBusinessDetail'
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Region member without region.businesses.verify or region.businesses.suspend
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not a member of this region, or the business is not in this region
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: region.businesses.verify OR region.businesses.suspend
+      x-phase: P1
+      x-idempotency-required: false
+      description: >-
+        The business (any status) with why it is in that state (statusReason: the suspension, rejection,
+        change-request or archive reason), its status history from the audit trail, every verification submission
+        (newest first; evidence ids are private and open only through getMediaPrivateLink), every branch in any
+        status, and open-work counts (active products, open or appealed reports, unresolved help requests).
+        Read-only: admins cannot change prices, products, payouts or ownership.
+  /dev/invitation-inbox/latest:
+    get:
+      operationId: getDevInvitationInboxLatest
+      summary: Development and demo only - the latest team invitation sent to a destination
+      tags:
+      - dev
+      security: []
+      parameters:
+      - name: destination
+        in: query
+        required: true
+        description: Phone (E.164, or UAE 05XXXXXXXX) or email address the invitation was sent to.
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 320
+      responses:
+        '200':
+          description: The latest unexpired invitation message
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      destination:
+                        type: string
+                        maxLength: 320
+                      invitationId: *id002
+                      businessId: *id002
+                      businessName:
+                        type: string
+                        maxLength: 200
+                      status:
+                        type: string
+                        enum:
+                        - PENDING
+                        - ACCEPTED
+                        - REVOKED
+                      acceptPath:
+                        type: string
+                        maxLength: 600
+                        description: Business-app page the invitee opens, /business/invite/{token}
+                      token:
+                        type: string
+                        maxLength: 512
+                      expiresAt: *id005
+                    required:
+                    - destination
+                    - invitationId
+                    - businessId
+                    - businessName
+                    - status
+                    - acceptPath
+                    - token
+                    - expiresAt
+                required:
+                - data
+        '400':
+          description: Malformed request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not available in this environment, or no unexpired invitation for this destination
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-permission: public, development and demo environments only
+      x-phase: DEV
+      x-idempotency-required: false
+      description: >-
+        Reads the in-memory development invitation inbox (the twin of the OTP inbox), so a demo can open the link a new
+        team member would receive. Answers 404 unless the invitation delivery is the development inbox,
+        DEMO_FEATURES_ENABLED=true and APP_ENV is not staging or production (the same gating as the development OTP
+        inbox). The inbox is lost when the API restarts. Accepting still requires the invitee to sign in with the invited
+        phone or email (POST /invitations/{token}/accept).
 components:
   securitySchemes:
     sessionCookie:
@@ -20553,6 +21817,28 @@ components:
           - 'null'
       required:
       - nextCursor
+    FollowStatus:
+      type: object
+      additionalProperties: false
+      properties:
+        following:
+          type: boolean
+      required:
+      - following
+    FeatureFlags:
+      description: Optional AI features clients should offer right now (hints; per-caller rate limits still apply).
+      type: object
+      additionalProperties: false
+      properties:
+        aiGuide:
+          description: Liwa Guide chat and route assistant.
+          type: boolean
+        aiDrafts:
+          description: Merchant AI draft assistance.
+          type: boolean
+      required:
+      - aiGuide
+      - aiDrafts
     Csrf:
       type: object
       additionalProperties: false
@@ -20777,9 +22063,16 @@ components:
         isDemo:
           type: boolean
         logo:
-          $ref: '#/components/schemas/PublicMedia'
+          description: Approved logo of this business, or null when none is set or it is not publishable. Always present
+            on getBusiness, getManagedBusiness and the owner's business commands; omitted by admin projections.
+          oneOf:
+          - $ref: '#/components/schemas/PublicMedia'
+          - type: 'null'
         cover:
-          $ref: '#/components/schemas/PublicMedia'
+          description: Approved cover image of this business, or null. Same presence rules as logo.
+          oneOf:
+          - $ref: '#/components/schemas/PublicMedia'
+          - type: 'null'
       required:
       - id
       - regionId
@@ -20816,6 +22109,23 @@ components:
           enum:
           - ACTIVE
           - REVOKED
+        member:
+          description: Who the member is, for team screens. The full phone number or email address is never returned;
+            contactHint is masked (e.g. ca•••@example.invalid, +97150•••4567).
+          type: object
+          additionalProperties: false
+          properties:
+            displayName:
+              type: string
+              maxLength: 120
+            contactHint:
+              type:
+              - string
+              - 'null'
+              maxLength: 320
+          required:
+          - displayName
+          - contactHint
       required:
       - id
       - businessId
@@ -20907,6 +22217,30 @@ components:
           - QUEUED
           - SIMULATED
           - SENT
+        role:
+          type: string
+          enum:
+          - MANAGER
+          - STAFF
+        permissions:
+          description: Effective permissions the invitee gets on acceptance (role defaults plus explicit grants).
+          type: array
+          items:
+            type: string
+            maxLength: 100
+        allBranches:
+          type: boolean
+        branchIds:
+          description: Branch scope when allBranches is false; empty when allBranches is true.
+          type: array
+          items: *id002
+        destinationHint:
+          description: Masked invited phone number or email address (e.g. ca•••@example.invalid). Never the full value.
+          type:
+          - string
+          - 'null'
+          maxLength: 320
+        createdAt: *id005
       required:
       - id
       - expiresAt
@@ -21055,6 +22389,8 @@ components:
           minimum: 1
           maximum: 1000000
         isOpenNow:
+          description: Whether the branch is open at response time. Always present on map locations (false when
+            closed or without hours).
           type: boolean
       required:
       - id
@@ -21101,6 +22437,47 @@ components:
       - localDate
       - closed
       - intervals
+    BranchException:
+      description: A closure or changed opening hours of one branch-local date (a "special day").
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id002
+        branchId: *id002
+        localDate:
+          type: string
+          format: date
+        closed:
+          type: boolean
+        intervals:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              opensLocal:
+                type: string
+                maxLength: 5
+              closesLocal:
+                type: string
+                maxLength: 5
+              closesNextDay:
+                type: boolean
+            required:
+            - opensLocal
+            - closesLocal
+            - closesNextDay
+        reason:
+          type: string
+          maxLength: 500
+        updatedAt: *id005
+      required:
+      - id
+      - branchId
+      - localDate
+      - closed
+      - intervals
+      - updatedAt
     VariantInput:
       type: object
       additionalProperties: false
@@ -21215,6 +22592,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PublicMedia'
+        moderation:
+          description: Managed reads only (catalog and the merchant's product commands). A regional moderation HIDE in
+            force with its reason, or null. A hidden product is absent from every public read whatever its status.
+          oneOf:
+          - type: object
+            additionalProperties: false
+            properties:
+              hidden:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                maxLength: 2000
+            required:
+            - hidden
+            - reason
+          - type: 'null'
       required:
       - id
       - businessId
@@ -21426,6 +22820,21 @@ components:
           - EXPIRED
         media:
           $ref: '#/components/schemas/PublicMedia'
+        business:
+          description: Public reads only (listFeed, getPublicPost) — the publishing business.
+          type: object
+          additionalProperties: false
+          properties:
+            id: *id002
+            name:
+              $ref: '#/components/schemas/LocalizedText'
+            slug:
+              type: string
+              maxLength: 100
+          required:
+          - id
+          - name
+          - slug
       required:
       - id
       - businessId
@@ -21927,6 +23336,12 @@ components:
         discountMinor: *id006
         paidAllocationMinor: *id006
         taxIncludedMinor: *id006
+        refundableMinor:
+          type: integer
+          minimum: 0
+          maximum: 9000000000000
+          description: Merchant order views only. What can still be refunded for this line (its paid allocation minus
+            completed and open refunds), capped by the order's refundableMinor.
       required:
       - id
       - businessId
@@ -21995,6 +23410,29 @@ components:
           - PENDING_SYNC
           - AWARDED
           - INELIGIBLE
+        branchDisplayName:
+          type:
+          - string
+          - 'null'
+          maxLength: 300
+          description: Selling branch (stall) name frozen in the checkout snapshot; null for a Liwa Box (no single
+            branch).
+        payer:
+          type: object
+          additionalProperties: false
+          description: Merchant views only (create, edit, get, open, refresh-link, list, confirm-manual-payment and a
+            merchant cancel). Whether a customer scanned and claimed this checkout, and when; never who the payer is.
+          properties:
+            bound:
+              type: boolean
+            boundAt:
+              type:
+              - string
+              - 'null'
+              format: date-time
+          required:
+          - bound
+          - boundAt
         isSimulated:
           type: boolean
       required:
@@ -22022,6 +23460,12 @@ components:
         businessDisplayName:
           type: string
           maxLength: 300
+        branchDisplayName:
+          type:
+          - string
+          - 'null'
+          maxLength: 300
+          description: The selling branch (stall) name, e.g. "Demo collection point"; null for a Liwa Box.
       required:
       - checkout
       - tokenExpiresAt
@@ -22212,6 +23656,7 @@ components:
           type: string
           maxLength: 100
         businessId: *id002
+        branchId: *id002
         checkoutId: *id002
         orderGroupId: *id002
         channel:
@@ -22261,10 +23706,38 @@ components:
           - REVERSED
         canReview:
           type: boolean
+        reviewId: *id002
+        createdAt: *id005
+        paymentMethod:
+          type: string
+          enum:
+          - CASH
+          - EXTERNAL_CARD
+          - PROVIDER_CARD
+          - APPLE_PAY
+          - GOOGLE_PAY
+          - DEMO_WALLET
         version:
           type: integer
           minimum: 1
           maximum: 1000000
+        refundableMinor:
+          type: integer
+          minimum: 0
+          maximum: 9000000000000
+          description: Merchant views only. Money still refundable on this order; completed and open refunds count as
+            used, bounded by the captured payment. 0 when nothing can be refunded (no captured payment, or disputed).
+        box:
+          type: object
+          additionalProperties: false
+          description: Merchant views of a Liwa Box child order only. The campaign and this merchant's payout frozen at
+            payment (simulated; not the buyer allocation).
+          properties:
+            campaignId: *id002
+            payoutMinor: *id006
+          required:
+          - campaignId
+          - payoutMinor
         fulfillment:
           $ref: '#/components/schemas/FulfillmentView'
       required:
@@ -22294,6 +23767,20 @@ components:
         taxLabel:
           type: string
           maxLength: 100
+        paymentMethod:
+          type: string
+          enum:
+          - CASH
+          - EXTERNAL_CARD
+          - PROVIDER_CARD
+          - APPLE_PAY
+          - GOOGLE_PAY
+          - DEMO_WALLET
+          description: How the sale was paid, from the frozen receipt header.
+        branchName:
+          type: string
+          maxLength: 300
+          description: The selling branch name frozen at payment.
         refunds:
           type: array
           items:
@@ -22305,6 +23792,10 @@ components:
               status:
                 type: string
                 maxLength: 50
+              reason:
+                type: string
+                maxLength: 1000
+              confirmedAt: *id005
             required:
             - refundId
             - amountMinor
@@ -22488,6 +23979,76 @@ components:
       - assurance
       - purchaseRefunded
       - status
+    ManagedReview:
+      description: A review as the merchant sees it in the review inbox (never the reviewer's order or contact).
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id002
+        businessId: *id002
+        authorDisplayName:
+          type: string
+          maxLength: 120
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        body:
+          type: string
+          maxLength: 3000
+        createdAt: *id005
+        assurance:
+          type: string
+          enum:
+          - MERCHANT_CONFIRMED
+          - PROVIDER_VERIFIED
+          - SIMULATED
+        purchaseRefunded:
+          type: boolean
+        status:
+          type: string
+          enum:
+          - PUBLISHED
+          - HIDDEN
+        reply:
+          oneOf:
+          - type: object
+            additionalProperties: false
+            properties:
+              body:
+                type: string
+                maxLength: 3000
+              repliedAt: *id005
+            required:
+            - body
+            - repliedAt
+          - type: 'null'
+      required:
+      - id
+      - businessId
+      - authorDisplayName
+      - rating
+      - body
+      - createdAt
+      - assurance
+      - purchaseRefunded
+      - status
+      - reply
+    ReviewInboxPage:
+      type: object
+      additionalProperties: false
+      properties:
+        nextCursor:
+          type:
+          - string
+          - 'null'
+        unansweredCount:
+          description: Reviews in the inbox still waiting for a reply (whole inbox, not just this page).
+          type: integer
+          minimum: 0
+      required:
+      - nextCursor
+      - unansweredCount
     Stamp:
       type: object
       additionalProperties: false
@@ -22820,6 +24381,22 @@ components:
           - EXPIRED
           - REVERSED
         expiresAt: *id005
+        reward:
+          type: object
+          additionalProperties: false
+          description: What is being redeemed, from the grant's frozen terms (reserve, cancel, confirm and both reads).
+          properties:
+            title:
+              $ref: '#/components/schemas/LocalizedText'
+            kind:
+              type: string
+              enum:
+              - DISCOUNT
+              - PRODUCT
+              - EXPERIENCE
+          required:
+          - title
+          - kind
         redemptionToken:
           type: string
           maxLength: 256
@@ -22856,6 +24433,12 @@ components:
           type: string
           maxLength: 256
         expiresAt: *id005
+        url:
+          description: Customer-app link to encode in the on-site QR (`{PUBLIC_APP_BASE_URL}/visit#{token}`; the token
+            is in the fragment, so it never reaches servers or Referer headers).
+          type: string
+          maxLength: 2300
+          format: uri
       required:
       - id
       - branchId
@@ -22882,6 +24465,42 @@ components:
       - branchId
       - status
       - localDate
+    MyVisitCheckin:
+      description: The visitor's own check-in, polled after scanning until staff decide. No staff identity.
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id002
+        businessId: *id002
+        branchId: *id002
+        status:
+          type: string
+          enum:
+          - PENDING_CONFIRMATION
+          - CONFIRMED
+          - REJECTED
+        localDate:
+          type: string
+          format: date
+        stampId:
+          description: Present once CONFIRMED and a stamp was added.
+          type: string
+          format: uuid
+        createdAt: *id005
+        decidedAt:
+          description: When staff confirmed or rejected it; null while PENDING_CONFIRMATION.
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - id
+      - businessId
+      - branchId
+      - status
+      - localDate
+      - createdAt
+      - decidedAt
     OfferRules:
       type: object
       additionalProperties: false
@@ -22976,6 +24595,24 @@ components:
           type: integer
           minimum: 1
           maximum: 1000000
+        usage:
+          type: object
+          additionalProperties: false
+          description: Managed views only (list, create, update, publish, pause). Checkouts that used the offer across
+            all its versions; applied = paid, reserved = still holding a place (open, payment pending or paid but not
+            yet applied). Counts only, never who.
+          properties:
+            applied:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            reserved:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+          required:
+          - applied
+          - reserved
       required:
       - id
       - businessId
@@ -23215,6 +24852,42 @@ components:
           type: string
           maxLength: 256
         products: *id050
+        campaign:
+          type: object
+          additionalProperties: false
+          description: listParticipations items only. Campaign name, kind, observed status (a published campaign past
+            its end reads ENDED) and the participation version's window.
+          properties:
+            name:
+              $ref: '#/components/schemas/LocalizedText'
+            kind:
+              type: string
+              enum:
+              - BOX
+              - CHALLENGE
+              - RETURN_EVENT
+              - PROMOTION
+            status:
+              type: string
+              enum:
+              - DRAFT
+              - INVITING
+              - READY
+              - PUBLISHED
+              - PAUSED
+              - ENDED
+              - CANCELLED
+            startsAt: *id005
+            endsAt: *id005
+          required:
+          - name
+          - kind
+          - status
+          - startsAt
+          - endsAt
+        businessName:
+          $ref: '#/components/schemas/LocalizedText'
+          description: Participation lists only (merchant and admin). The participating business's public name.
       required:
       - id
       - businessId
@@ -23222,6 +24895,98 @@ components:
       - campaignVersion
       - status
       - products
+    CampaignReadiness:
+      type: object
+      additionalProperties: false
+      properties:
+        campaignId: *id002
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        ready:
+          type: boolean
+        code:
+          type:
+          - string
+          - 'null'
+          enum:
+          - CAMPAIGN_NOT_READY
+          - ECONOMICS_NOT_VALIDATED
+          - UNFUNDED_CAMPAIGN
+          - null
+        operatorAssigned:
+          type: boolean
+        funding:
+          type: object
+          additionalProperties: false
+          properties:
+            committedMinor:
+              type: integer
+              minimum: 0
+            commitments:
+              type: integer
+              minimum: 0
+          required:
+          - committedMinor
+          - commitments
+        economics:
+          type: object
+          additionalProperties: false
+          properties:
+            status:
+              type: string
+              enum:
+              - VALIDATED
+              - STALE
+              - NOT_VALIDATED
+            validatedAt:
+              type:
+              - string
+              - 'null'
+              format: date-time
+            costUpperBoundMinor:
+              type:
+              - integer
+              - 'null'
+              minimum: 0
+          required:
+          - status
+          - validatedAt
+          - costUpperBoundMinor
+        issues:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: true
+            description: One open publication gate with its own details (e.g. businessIds, required, mode).
+            properties:
+              gate:
+                type: string
+                enum:
+                - KIND
+                - TERMS
+                - WINDOW
+                - ACCEPTANCES
+                - OPERATOR
+                - ECONOMICS
+                - FUNDING
+              reason:
+                type: string
+                maxLength: 100
+            required:
+            - gate
+            - reason
+      required:
+      - campaignId
+      - version
+      - ready
+      - code
+      - operatorAssigned
+      - funding
+      - economics
+      - issues
     FundingInput:
       type: object
       additionalProperties: false
@@ -23381,6 +25146,17 @@ components:
         isSimulated:
           type: boolean
           const: true
+        businessName:
+          $ref: '#/components/schemas/LocalizedText'
+          description: The business's public name (display only).
+        orderReference:
+          type: string
+          maxLength: 100
+          description: Reference of the merchant child order this statement pays.
+        orderGroupReference:
+          type: string
+          maxLength: 100
+          description: Reference of the Liwa Box (order group) the child order belongs to.
       required:
       - id
       - businessId
@@ -23482,6 +25258,26 @@ components:
         createdAt: *id005
         read:
           type: boolean
+        sender:
+          description: Who sent a MARKETING message (merchant or regional community team, current public name); null for
+            operational notices.
+          oneOf:
+          - type: object
+            additionalProperties: false
+            properties:
+              type:
+                type: string
+                enum:
+                - BUSINESS
+                - REGION
+              id: *id002
+              name:
+                $ref: '#/components/schemas/LocalizedText'
+            required:
+            - type
+            - id
+            - name
+          - type: 'null'
       required:
       - id
       - kind
@@ -23489,6 +25285,31 @@ components:
       - body
       - createdAt
       - read
+      - sender
+    NotificationPage:
+      type: object
+      additionalProperties: false
+      properties:
+        nextCursor:
+          type:
+          - string
+          - 'null'
+        unreadCount:
+          description: Unread delivered in-app notices in the whole inbox (bell badge), not just this page.
+          type: integer
+          minimum: 0
+      required:
+      - nextCursor
+      - unreadCount
+    NotificationsReadAll:
+      type: object
+      additionalProperties: false
+      properties:
+        updated:
+          type: integer
+          minimum: 0
+      required:
+      - updated
     NewsletterInput:
       type: object
       additionalProperties: false
@@ -23540,6 +25361,29 @@ components:
           type: integer
           minimum: 0
           maximum: 1000000
+        delivery:
+          type: object
+          additionalProperties: false
+          description: Delivery outcomes so far (aggregate counts only). Present once sending started (SENDING, SENT,
+            CANCELLED); absent while DRAFT or SCHEDULED. sent = delivered, failed = failed after bounded retries,
+            suppressed = consent withdrawn, opted out or no destination.
+          properties:
+            sent:
+              type: integer
+              minimum: 0
+              maximum: 1000000
+            failed:
+              type: integer
+              minimum: 0
+              maximum: 1000000
+            suppressed:
+              type: integer
+              minimum: 0
+              maximum: 1000000
+          required:
+          - sent
+          - failed
+          - suppressed
       required:
       - id
       - channel
@@ -23627,15 +25471,28 @@ components:
             - definition
         warnings:
           type: array
+          description: English sentences, one per warning. Show them as is, or render your own copy from warningCodes.
           items:
             type: string
             maxLength: 1000
+        warningCodes:
+          type: array
+          maxItems: 10
+          description: Stable code of each warning, in the same order as warnings, so a client can show its own (e.g.
+            Arabic) copy and detect an empty period by NO_SALES. Codes carry no numbers.
+          items:
+            type: string
+            enum:
+            - NO_SALES
+            - SIMULATED
+            - UNCLAIMED_GUESTS
       required:
       - from
       - to
       - currency
       - metrics
       - warnings
+      - warningCodes
     CaseInput:
       type: object
       additionalProperties: false
@@ -23898,6 +25755,16 @@ components:
             - variant
             - maximumPerBox
             - availableQuantity
+        remainingBoxes:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          description: BOX campaigns with a box cap. Boxes still available on the served version (cap minus reserved
+            and sold). Indicative (public reads are briefly cached); reserving a box stays the authority (409
+            CAMPAIGN_SOLD_OUT).
+        soldOut:
+          type: boolean
+          description: True when remainingBoxes is 0. Present together with remainingBoxes.
       required:
       - id
       - regionId
@@ -24292,6 +26159,543 @@ components:
       - role
       - permissions
       - reason
+    RegionalImpact:
+      description: Aggregates only, never a business, customer or owner identifier or name. Money is AED fils.
+      type: object
+      additionalProperties: false
+      properties:
+        regionId: *id002
+        from: *id005
+        to: *id005
+        timezone:
+          type: string
+          maxLength: 64
+        currency:
+          type: string
+          enum:
+          - AED
+        generatedAt: *id005
+        includesDemoBusinesses:
+          type: boolean
+        who:
+          type: object
+          additionalProperties: false
+          properties:
+            verifiedBusinesses:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            pendingBusinesses:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            earningBusinesses:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            simulatedEarningBusinesses:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            newlyEarningBusinesses:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            campaignBusinesses:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            boxBusinesses:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            largestBusinessShareBp:
+              type:
+              - integer
+              - 'null'
+              minimum: 0
+              maximum: 10000
+          required:
+          - verifiedBusinesses
+          - pendingBusinesses
+          - earningBusinesses
+          - simulatedEarningBusinesses
+          - newlyEarningBusinesses
+          - campaignBusinesses
+          - boxBusinesses
+          - largestBusinessShareBp
+        gains:
+          type: object
+          additionalProperties: false
+          properties:
+            recorded:
+              type: object
+              additionalProperties: false
+              properties:
+                completedOrders:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+                grossMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                refundedMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                netMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                inStoreNetMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                onlineNetMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                averageNetPerEarningBusinessMinor:
+                  type:
+                  - integer
+                  - 'null'
+              required:
+              - completedOrders
+              - grossMinor
+              - refundedMinor
+              - netMinor
+              - inStoreNetMinor
+              - onlineNetMinor
+              - averageNetPerEarningBusinessMinor
+            simulated:
+              type: object
+              additionalProperties: false
+              properties:
+                completedOrders:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+                grossMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                refundedMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                netMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+              required:
+              - completedOrders
+              - grossMinor
+              - refundedMinor
+              - netMinor
+            liwaBox:
+              type: object
+              additionalProperties: false
+              properties:
+                isSimulated:
+                  type: boolean
+                  const: true
+                boxesSold:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+                boxSalesMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                merchantPayoutsAgreedMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                merchantPayoutsReleasedMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                sponsorCommittedMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+                sponsorUsedMinor:
+                  type: integer
+                  minimum: -9000000000000
+                  maximum: 9000000000000
+              required:
+              - isSimulated
+              - boxesSold
+              - boxSalesMinor
+              - merchantPayoutsAgreedMinor
+              - merchantPayoutsReleasedMinor
+              - sponsorCommittedMinor
+              - sponsorUsedMinor
+            rewardsRedeemed:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+          required:
+          - recorded
+          - simulated
+          - liwaBox
+          - rewardsRedeemed
+        proof:
+          type: object
+          additionalProperties: false
+          properties:
+            customers:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            customerOrders:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            repeatOrders:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            multiBusinessCustomers:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            continuedOnlineOrders:
+              type: object
+              additionalProperties: false
+              properties:
+                recorded:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+                simulated:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+              required:
+              - recorded
+              - simulated
+            guestOrders:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            passportsStarted:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            stampCollectors:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            stampsAwarded:
+              type: object
+              additionalProperties: false
+              properties:
+                recorded:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+                simulated:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+              required:
+              - recorded
+              - simulated
+            reviewsPublished:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            averageRating:
+              type:
+              - number
+              - 'null'
+              minimum: 1
+              maximum: 5
+            followsAdded:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            marketingOptIns:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            eventsPublished:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            postsPublished:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+          required:
+          - customers
+          - customerOrders
+          - repeatOrders
+          - multiBusinessCustomers
+          - continuedOnlineOrders
+          - guestOrders
+          - passportsStarted
+          - stampCollectors
+          - stampsAwarded
+          - reviewsPublished
+          - averageRating
+          - followsAdded
+          - marketingOptIns
+          - eventsPublished
+          - postsPublished
+        days:
+          type: array
+          maxItems: 367
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              date:
+                type: string
+                format: date
+              recordedOrders:
+                type: integer
+                minimum: 0
+                maximum: 1000000000
+              recordedNetMinor:
+                type: integer
+                minimum: -9000000000000
+                maximum: 9000000000000
+              simulatedOrders:
+                type: integer
+                minimum: 0
+                maximum: 1000000000
+              simulatedNetMinor:
+                type: integer
+                minimum: -9000000000000
+                maximum: 9000000000000
+              earningBusinesses:
+                type: integer
+                minimum: 0
+                maximum: 1000000000
+            required:
+            - date
+            - recordedOrders
+            - recordedNetMinor
+            - simulatedOrders
+            - simulatedNetMinor
+            - earningBusinesses
+        definitions:
+          type: object
+          description: Definition of each figure, keyed by its dotted path (e.g. who.earningBusinesses).
+          additionalProperties:
+            type: string
+            maxLength: 1000
+        warnings:
+          type: array
+          description: English sentences, one per warning. Show them as is, or render your own copy from warningCodes.
+          items:
+            type: string
+            maxLength: 1000
+        warningCodes:
+          type: array
+          maxItems: 10
+          description: Stable code of each warning, in the same order as warnings, so a client can show its own (e.g.
+            Arabic) copy and detect an empty period by NO_SALES. Codes carry no numbers; the UNCLAIMED_GUESTS count is
+            proof.guestOrders.
+          items:
+            type: string
+            enum:
+            - DEMO_BUSINESSES
+            - SIMULATED
+            - UNCLAIMED_GUESTS
+            - SMALL_NUMBERS
+            - NO_SALES
+      required:
+      - regionId
+      - from
+      - to
+      - timezone
+      - currency
+      - generatedAt
+      - includesDemoBusinesses
+      - who
+      - gains
+      - proof
+      - days
+      - definitions
+      - warnings
+      - warningCodes
+    AdminBusiness:
+      type: object
+      additionalProperties: false
+      description: A business of the region in any status, as region staff see it. No owner identity, contacts beyond the
+        public contact, or evidence.
+      properties:
+        id: *id002
+        regionId: *id002
+        slug:
+          type: string
+          maxLength: 100
+        name:
+          $ref: '#/components/schemas/LocalizedText'
+        description:
+          $ref: '#/components/schemas/LocalizedText'
+        category:
+          type: string
+          maxLength: 100
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PENDING_REVIEW
+          - VERIFIED
+          - REJECTED
+          - SUSPENDED
+          - ARCHIVED
+        version:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        publicContact: *id008
+        ratingAverage:
+          type:
+          - number
+          - 'null'
+          minimum: 1
+          maximum: 5
+        ratingCount:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        isDemo:
+          type: boolean
+        createdAt: *id005
+        latestVerification:
+          type: object
+          additionalProperties: false
+          properties:
+            id: *id002
+            status:
+              type: string
+              enum:
+              - SUBMITTED
+              - APPROVED
+              - REJECTED
+              - NEEDS_INFORMATION
+            submittedAt: *id005
+            reviewedAt: *id005
+          required:
+          - id
+          - status
+          - submittedAt
+      required:
+      - id
+      - regionId
+      - slug
+      - name
+      - category
+      - status
+      - version
+      - publicContact
+      - ratingAverage
+      - ratingCount
+      - createdAt
+    BusinessStatusChange:
+      type: object
+      additionalProperties: false
+      properties:
+        event:
+          type: string
+          enum:
+          - CREATED
+          - SUBMITTED
+          - APPROVED
+          - REJECTED
+          - NEEDS_INFORMATION
+          - SUSPENDED
+          - REINSTATED
+          - ARCHIVED
+        fromStatus:
+          type: string
+          enum:
+          - DRAFT
+          - PENDING_REVIEW
+          - VERIFIED
+          - REJECTED
+          - SUSPENDED
+          - ARCHIVED
+        toStatus:
+          type: string
+          enum:
+          - DRAFT
+          - PENDING_REVIEW
+          - VERIFIED
+          - REJECTED
+          - SUSPENDED
+          - ARCHIVED
+        reason:
+          type: string
+          maxLength: 2000
+        at: *id005
+        verificationId: *id002
+      required:
+      - event
+      - toStatus
+      - at
+    AdminBusinessDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        business:
+          $ref: '#/components/schemas/AdminBusiness'
+        statusReason:
+          type: string
+          maxLength: 2000
+          description: Why the business is in its current state (suspension, rejection, change-request or archive reason).
+        statusChangedAt: *id005
+        statusHistory:
+          type: array
+          maxItems: 50
+          description: Regulated status changes from the audit trail, newest first.
+          items:
+            $ref: '#/components/schemas/BusinessStatusChange'
+        verifications:
+          type: array
+          maxItems: 50
+          description: Every verification submission, newest first. Evidence references are private to reviewers,
+            so evidenceMediaIds is empty unless the caller holds region.businesses.verify.
+          items:
+            $ref: '#/components/schemas/Verification'
+        branches:
+          type: array
+          maxItems: 100
+          description: Every branch in any status.
+          items:
+            $ref: '#/components/schemas/Branch'
+        counts:
+          type: object
+          additionalProperties: false
+          properties:
+            activeProducts:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            openReports:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+            openSupportCases:
+              type: integer
+              minimum: 0
+              maximum: 1000000000
+          required:
+          - activeProducts
+          - openReports
+          - openSupportCases
+      required:
+      - business
+      - statusHistory
+      - verifications
+      - branches
+      - counts
 x-contract-rules:
   money: All totals recomputed on server; AED integer fils; tax is inclusive subset, not double-added.
   offer-caps: Identity-limited, returning-customer, follower and passport offers require authenticated user. Guest

@@ -1,0 +1,324 @@
+# Frontend CI (FE-001, FE-004, INT-001; platform-deploy §3.7): the shared @liwa packages and the three Next apps
+# (customer, business, admin) install from the lockfile, typecheck, lint and build independently; the generated API
+# client matches openapi.yaml; the edge (Caddyfile, compose) is valid and routes each path to the right app; and each
+# web image builds, runs as non-root and serves its health page from its own asset prefix.
+name: frontend-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "package.json"
+      - "tsconfig.base.json"
+      - ".dockerignore"
+      - "infrastructure/docker/**"
+      - "infrastructure/caddy/**"
+      - "infrastructure/compose/**"
+      - "infrastructure/scripts/**"
+      - "docs/Liwa-Documentation-v1.0/docs/api/openapi.yaml"
+      - ".github/workflows/frontend-ci.yml"
+  pull_request:
+    paths:
+      - "frontend/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "package.json"
+      - "tsconfig.base.json"
+      - ".dockerignore"
+      - "infrastructure/docker/**"
+      - "infrastructure/caddy/**"
+      - "infrastructure/compose/**"
+      - "infrastructure/scripts/**"
+      - "docs/Liwa-Documentation-v1.0/docs/api/openapi.yaml"
+      - ".github/workflows/frontend-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  packages:
+    name: shared packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --filter "./frontend/packages/**"
+
+      # FE-004 "generate twice without unexplained diff": the committed types must be what openapi.yaml produces.
+      - name: Generated API client matches openapi.yaml
+        run: |
+          set -eu
+          pnpm --filter @liwa/api-client run --if-present generate
+          drift=$(git status --porcelain --untracked-files=all -- frontend/packages/api-client/src/generated)
+          if [ -n "$drift" ]; then
+            printf '%s\n' "$drift"
+            git diff --stat -- frontend/packages/api-client/src/generated
+            echo "::error::frontend/packages/api-client/src/generated is out of date. Run 'pnpm --filter @liwa/api-client generate' and commit the result."
+            exit 1
+          fi
+
+      - name: Typecheck
+        run: pnpm --filter "./frontend/packages/**" run --if-present typecheck
+      - name: Lint
+        run: pnpm --filter "./frontend/packages/**" run --if-present lint
+      - name: Unit tests
+        run: pnpm --filter "./frontend/packages/**" run --if-present test
+
+  apps:
+    name: app ${{ matrix.app }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [customer, business, admin]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+          cache: pnpm
+
+      # Exactly what the image build installs: the app and its workspace packages, nothing else (FE-001 "each app
+      # builds independently"). A dependency missing from pnpm-lock.yaml fails here, before any image build.
+      - run: pnpm install --frozen-lockfile --filter "@liwa/${{ matrix.app }}..."
+
+      - name: Typecheck
+        run: pnpm --filter "@liwa/${{ matrix.app }}" typecheck
+      - name: Lint
+        run: pnpm --filter "@liwa/${{ matrix.app }}" lint
+
+      - uses: actions/cache@v4
+        with:
+          path: frontend/apps/${{ matrix.app }}/.next/cache
+          key: next-${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: next-${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - name: Build
+        run: pnpm --filter "@liwa/${{ matrix.app }}" build
+
+      - name: No server secret reaches the browser bundle
+        run: |
+          set -eu
+          static="frontend/apps/${{ matrix.app }}/.next/static"
+          if grep -rlE 'sk-ant-[A-Za-z0-9_-]{10,}|TOKEN_PEPPER|DATA_ENCRYPTION_KEY|PAYMENT_SIMULATOR_WEBHOOK_SECRET|LIWA_API_ORIGIN' "$static"; then
+            echo "::error::a server-only name or secret appears in the browser bundle of ${{ matrix.app }}"; exit 1
+          fi
+
+  edge:
+    name: edge config and routing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Caddyfile is valid (pinned proxy image)
+        run: |
+          docker run --rm -v "$PWD/infrastructure/caddy:/etc/caddy:ro" -e LIWA_SITE_ADDRESS=:80 \
+            -e LIWA_ACME_EMAIL=ci@example.invalid caddy:2.8.4-alpine \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - name: Compose files render (staging alone, and behind a front proxy)
+        run: |
+          set -eu
+          printf 'POSTGRES_PASSWORD=ci\nLIWA_APP_DB_PASSWORD=ci\nLIWA_IMAGE=liwa-backend:ci\nLIWA_HTTP_PORT=8081\nLIWA_EDGE_BIND_IP=127.0.0.2\n' > "$RUNNER_TEMP/ci.env"
+          # The services read env_file staging.env (git-ignored, secrets); render with the example in its place.
+          cp infrastructure/compose/staging.env.example infrastructure/compose/staging.env
+          docker compose -f infrastructure/compose/docker-compose.staging.yml --env-file "$RUNNER_TEMP/ci.env" \
+            config --no-env-resolution --quiet
+          docker compose -f infrastructure/compose/docker-compose.staging.yml \
+            -f infrastructure/compose/docker-compose.behind-proxy.yml --env-file "$RUNNER_TEMP/ci.env" \
+            config --no-env-resolution --quiet
+
+      - name: Release scripts parse
+        run: for f in infrastructure/scripts/*.sh; do sh -n "$f"; done
+
+      # Stub upstreams answer their own name, so each path proves which app it would reach. The key case: the visitor
+      # store pages /businesses/<id> must stay on the customer app, never the business app. The stubs also redirect
+      # the way the apps do (customer /invitations/<t>, business sign-in with ?next=), so the logged Location header
+      # is checked too, and serve one large private media file, so a download cut short reaches Caddy's own log.
+      - name: Edge routing, error page and log redaction (stub upstreams)
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/stub" "$RUNNER_TEMP/stub-data"
+          head -c 8388608 /dev/urandom > "$RUNNER_TEMP/stub-data/big.bin"
+          cat > "$RUNNER_TEMP/stub/Caddyfile" <<'EOF'
+          {
+            admin off
+            auto_https off
+          }
+          :4000 {
+            @private path /v1/media/objects/private/*
+            handle @private {
+              rewrite * /big.bin
+              file_server {
+                root /srv
+              }
+            }
+            respond "api"
+          }
+          :3000 {
+            @invitation path /invitations/*
+            redir @invitation /business/invite/{http.request.uri.path.1} 307
+            respond "customer"
+          }
+          :3001 {
+            @invite path /business/invite/*
+            redir @invite /business/sign-in?next=%2Fbusiness%2Finvite%2F{http.request.uri.path.2} 307
+            respond "business"
+          }
+          :3002 {
+            respond "admin"
+          }
+          EOF
+          docker network create liwa-edge-ci > /dev/null
+          docker run -d --name stub --network liwa-edge-ci --network-alias api --network-alias customer \
+            --network-alias business --network-alias admin -v "$RUNNER_TEMP/stub:/etc/caddy:ro" \
+            -v "$RUNNER_TEMP/stub-data:/srv:ro" caddy:2.8.4-alpine > /dev/null
+          docker run -d --name edge --network liwa-edge-ci -p 127.0.0.1:8081:80 -e LIWA_SITE_ADDRESS=:80 \
+            -e LIWA_ACME_EMAIL=ci@example.invalid -v "$PWD/infrastructure/caddy:/etc/caddy:ro" caddy:2.8.4-alpine > /dev/null
+          for _ in $(seq 1 30); do
+            if [ "$(curl -s http://127.0.0.1:8081/ || true)" = customer ]; then break; fi
+            sleep 1
+          done
+          expect() {
+            got=$(curl -s -w ' %{http_code}' "http://127.0.0.1:8081$1")
+            if [ "$got" != "$2" ]; then echo "::error::$1 answered '$got' (expected '$2')"; exit 1; fi
+            echo "$1 -> $got"
+          }
+          expect / "customer 200"
+          expect /businesses/00000000-0000-4000-8000-000000000100 "customer 200"
+          expect /businessx "customer 200"
+          expect /administrator "customer 200"
+          expect /merchant/campaign-participations/x "customer 200"
+          expect /business "business 200"
+          expect /business/sign-in "business 200"
+          expect /business/_next/static/chunks/x.js "business 200"
+          expect /business/00000000-0000-4000-8000-000000000100/sell "business 200"
+          expect /admin "admin 200"
+          expect /admin/00000000-0000-4000-8000-000000000001/verifications "admin 200"
+          expect /v1/admin/regions "api 200"
+          expect /v1/businesses/x "api 200"
+          expect /health/ready "api 200"
+          expect /internal " 404"
+          expect /internal/metrics " 404"
+
+          # Secrets never reach the edge log (access log and Caddy's own log): cookies, Next's router headers, and
+          # one-time tokens in a path, a Referer or a redirect Location, also URL-encoded in a ?next= return path.
+          e=http://127.0.0.1:8081
+          curl -s -o /dev/null -H 'Cookie: liwa_session=CI_COOKIE_SECRET' "$e/business/invite/CI_INVITE_SECRET"
+          curl -s -o /dev/null "$e/business/sign-in?next=%2Fbusiness%2Finvite%2FCI_NEXT_SECRET"
+          curl -s -o /dev/null "$e/sign-in?next=%2Fbusiness%2Fsign-in%3Fnext%3D%252Fbusiness%252Finvite%252FCI_NEXT2_SECRET"
+          curl -s -o /dev/null "$e/v1/unsubscribe/CI_UNSUBSCRIBE_SECRET"
+          curl -s -o /dev/null -X POST "$e/v1/checkout-links/CI_QR_SECRET/claim"
+          curl -s -o /dev/null "$e/api/v1/checkout-links/CI_QR_API_SECRET"
+          curl -s -o /dev/null "$e/v1/receipt-claims/CI_CLAIM_SECRET"
+          curl -s -o /dev/null -X PUT --data x "$e/v1/media/objects/upload/CI_UPLOAD_SECRET"
+          curl -s -o /dev/null "$e/v1/media/objects/private/CI_MEDIA_SECRET"
+          curl -s -o /dev/null -H 'Referer: https://x/business/invite/CI_REFERER_SECRET' "$e/business/_next/static/x.js"
+          curl -s -o /dev/null -H 'Referer: https://x/unsubscribe/CI_REFERER_UNSUB_SECRET' "$e/v1/me"
+          curl -s -o /dev/null -H 'RSC: 1' -H 'Next-Url: /business/invite/CI_NEXT_URL_SECRET' \
+            -H 'Next-Router-State-Tree: %5B%22%22%2C%7B%22children%22%3A%5B%5B%22token%22%2C%22CI_TREE_SECRET%22%2C%22d%22%5D%5D%7D%5D' \
+            "$e/business/x"
+          curl -s -o /dev/null "$e/invitations/CI_LOCATION_SECRET"
+          curl -s -o /dev/null --limit-rate 100k --max-time 1 -H 'Referer: https://x/business/invite/CI_STREAM_REFERER_SECRET' \
+            "$e/v1/media/objects/private/CI_STREAM_SECRET" || true
+          sleep 1
+          docker logs edge > "$RUNNER_TEMP/edge.log" 2>&1
+          if grep -oE 'CI_[A-Z0-9_]+_SECRET' "$RUNNER_TEMP/edge.log" | sort -u | grep .; then
+            echo "::error::these secrets reached the edge log"; exit 1
+          fi
+          # The checks above only mean something if the lines were logged, redacted, and nothing else was touched.
+          for want in \
+            '"uri":"/business/invite/[redacted]"' \
+            '"uri":"/v1/checkout-links/[redacted]/claim"' \
+            '"uri":"/api/v1/checkout-links/[redacted]"' \
+            '"uri":"/v1/receipt-claims/[redacted]"' \
+            '"uri":"/v1/media/objects/private/[redacted]"' \
+            '"Referer":["https://x/business/invite/[redacted]"]' \
+            '"Location":["/business/invite/[redacted]"]' \
+            '"Location":["/business/sign-in?next=%2Fbusiness%2Finvite%2F[redacted]"]' \
+            '"uri":"/businesses/00000000-0000-4000-8000-000000000100"'; do
+            grep -qF "$want" "$RUNNER_TEMP/edge.log" || { echo "::error::the edge log has no $want"; exit 1; }
+          done
+          grep -q 'aborting with incomplete response' "$RUNNER_TEMP/edge.log" \
+            || echo "::warning::no cut-short download was logged, so Caddy's own log redaction was not exercised"
+
+          # A stopped upstream gives the short 503 notice (HTML for pages, the JSON error envelope for the API).
+          docker stop stub > /dev/null
+          code=$(curl -s -o page.html -w '%{http_code}' http://127.0.0.1:8081/business/sign-in)
+          if [ "$code" != 503 ] || ! grep -q 'Liwa is restarting this page' page.html; then
+            echo "::error::a stopped app answered $code without the restart notice"; exit 1
+          fi
+          code=$(curl -s -o api.json -w '%{http_code}' http://127.0.0.1:8081/v1/me)
+          if [ "$code" != 503 ] || ! grep -q '"code":"SERVICE_UNAVAILABLE"' api.json; then
+            echo "::error::a stopped API answered $code without the JSON error envelope"; exit 1
+          fi
+          echo "edge routing ok"
+
+  images:
+    name: image ${{ matrix.app }}
+    needs: apps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: customer
+            dockerfile: infrastructure/docker/customer.Dockerfile
+            build_args: ""
+            port: 3000
+            page: /
+            marker: '"/_next/static/'
+          - app: business
+            dockerfile: infrastructure/docker/web.Dockerfile
+            build_args: --build-arg APP=business
+            port: 3001
+            page: /business/sign-in
+            marker: /business/_next/static/
+          - app: admin
+            dockerfile: infrastructure/docker/web.Dockerfile
+            build_args: --build-arg APP=admin
+            port: 3002
+            page: /admin/sign-in
+            marker: /admin/_next/static/
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image (no push)
+        run: docker build -f ${{ matrix.dockerfile }} ${{ matrix.build_args }} -t liwa-${{ matrix.app }}:${{ github.sha }} .
+      # The same page and marker that the compose healthcheck and release.sh's edge checks use.
+      - name: Runs as non-root and serves its health page from its own asset prefix
+        env:
+          IMAGE: liwa-${{ matrix.app }}:${{ github.sha }}
+          PORT: ${{ matrix.port }}
+          PAGE: ${{ matrix.page }}
+          MARKER: ${{ matrix.marker }}
+        run: |
+          set -eu
+          test "$(docker run --rm --entrypoint id "$IMAGE" -un)" = node
+          docker run -d --name web -p "127.0.0.1:$PORT:$PORT" "$IMAGE" > /dev/null
+          code=000
+          for _ in $(seq 1 60); do
+            code=$(curl -s -o page.html -w '%{http_code}' "http://127.0.0.1:$PORT$PAGE" || true)
+            if [ "$code" = 200 ]; then break; fi
+            sleep 1
+          done
+          if [ "$code" != 200 ]; then docker logs web; echo "::error::$PAGE answered $code"; exit 1; fi
+          grep -qF "$MARKER" page.html || { echo "::error::$PAGE does not reference $MARKER"; exit 1; }

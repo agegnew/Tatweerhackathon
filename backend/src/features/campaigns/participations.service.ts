@@ -74,15 +74,23 @@ export class ParticipationsService {
     private readonly audit: AuditService,
   ) {}
 
-  /** listParticipations (campaigns.read): current invitations and commitments (latest and served versions). */
+  /**
+   * listParticipations (campaigns.read): current invitations and commitments (latest and served versions), each with
+   * the campaign summary (B12: name, kind, observed status, the participation version's start and end).
+   */
   async list(actor: Actor, businessId: string, page: Page): Promise<{ items: ParticipationDto[]; nextCursor: string | null }> {
     const access = await this.access.requireBusiness(actor, businessId, 'campaigns.read');
     const cur = readCursor(page.cursor);
     const rows = await this.db.query<Row & { id: string; cursor_at: string }>(
-      `SELECT p.*, v.version, v.campaign_id, v.terms_hash AS version_terms_hash, ${cursorAtSql('p.created_at')} AS cursor_at
+      `SELECT p.*, v.version, v.campaign_id, v.terms_hash AS version_terms_hash, ${cursorAtSql('p.created_at')} AS cursor_at,
+              c.name_en AS campaign_name_en, c.name_ar AS campaign_name_ar, c.kind AS campaign_kind, c.status AS campaign_status,
+              v.starts_at AS version_starts_at, v.ends_at AS version_ends_at,
+              (SELECT sv.ends_at FROM campaign_versions sv WHERE sv.id = c.published_version_id) AS served_ends_at,
+              b.name_en AS business_name_en, b.name_ar AS business_name_ar
          FROM campaign_participations p
          JOIN campaign_versions v ON v.id = p.campaign_version_id
          JOIN campaigns c ON c.id = v.campaign_id
+         JOIN businesses b ON b.id = p.business_id
         WHERE p.business_id = $1 AND (v.version = c.version OR v.id = c.published_version_id)
           AND ($2::timestamptz IS NULL OR (p.created_at, p.id) < ($2::timestamptz, $3::uuid))
         ORDER BY p.created_at DESC, p.id DESC LIMIT $4`,

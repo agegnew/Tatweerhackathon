@@ -1,0 +1,526 @@
+/* Orders list/detail, refunds and the shared sale/order bits (stamp line, step-up). Logical properties only (RTL).
+   Phone first: full-width tappable rows, sticky primary action above the tab bar; desktop gets wider columns. */
+
+.page {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: var(--content-form);
+  margin-inline: auto;
+}
+
+.filters {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.chips {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  margin-inline: calc(var(--gutter) * -1);
+  padding: 2px var(--gutter);
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .chips {
+    margin-inline: 0;
+    padding-inline: 0;
+    flex-wrap: wrap;
+  }
+}
+
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fade) var(--ease-out);
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: none;
+  --focus-color: var(--ink);
+}
+
+/* ---------- List rows (ListRow look: radius 20, card shadow, chevron) ---------- */
+
+.rows {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 72px;
+  padding: 0.85rem 0.9rem 0.85rem 1rem;
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-fade) var(--ease-out);
+}
+
+.row:active {
+  transform: scale(0.98);
+  background: var(--surface);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+.rowMain {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.rowTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ref {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amount {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowItems {
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.chevron {
+  color: var(--faint);
+}
+
+.metaChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 0.55rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunk);
+  color: var(--ink-2);
+  font-size: var(--text-micro);
+  font-weight: 600;
+}
+
+.time {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.liveLine {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.liveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.liveDot[data-off] {
+  background: var(--amber);
+}
+
+.more {
+  justify-self: center;
+}
+
+/* ---------- Detail ---------- */
+
+.detail {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: var(--content-form);
+  margin-inline: auto;
+}
+
+@media (min-width: 1024px) {
+  .detailColumns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: start;
+    gap: 1.25rem;
+  }
+
+  .detail {
+    max-width: var(--content-list);
+  }
+}
+
+.stack {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.card {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.1rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: 600;
+}
+
+.meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.lines {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 0.75rem;
+}
+
+.lineName {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.lineSub {
+  grid-column: 1;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.linePaid {
+  grid-row: 1;
+  grid-column: 2;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.totals {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.totals dt {
+  color: var(--muted);
+}
+
+.totals dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.totalRow dt,
+.totalRow dd {
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.kv {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.kv > div {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 35%) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.kv dt {
+  color: var(--muted);
+}
+
+.kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.stampLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: 1.4;
+}
+
+.stampLine > span:first-child {
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-top: 0.05rem;
+}
+
+.stampLine[data-tone='success'] > span:first-child {
+  color: var(--green);
+}
+
+.stampLine[data-tone='pending'] > span:first-child {
+  color: var(--amber);
+}
+
+.stampLine[data-tone='danger'] > span:first-child {
+  color: var(--danger);
+}
+
+.stampLine[data-tone='neutral'] > span:first-child {
+  color: var(--muted);
+}
+
+/* Sticky primary action above the tab bar (and the keyboard), full width on phones. */
+.actionBar {
+  position: sticky;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
+  z-index: var(--z-actionbar);
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-l);
+  background: var(--frost);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: var(--shadow-m);
+  user-select: none;
+}
+
+@media (min-width: 1024px) {
+  .actionBar {
+    position: static;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.actionNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+.dangerText {
+  justify-self: center;
+  color: var(--danger);
+}
+
+.refundRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.refundRow:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.refundAmount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.refundActions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.disclosure {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-m);
+  background: var(--surface-sunk);
+}
+
+.disclosure summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* ---------- Sheets ---------- */
+
+.sheetForm {
+  display: grid;
+  gap: 1rem;
+}
+
+.refundLine {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border-radius: var(--radius-m);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.refundLine[data-on] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.refundLineControls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.money {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.upTo {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-m);
+  background: var(--info-soft);
+  color: var(--info);
+  font-weight: 500;
+}
+
+.reasonChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.codeInput {
+  font-size: 1.4rem;
+  letter-spacing: 0.3em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.demoCode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-m);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.demoLabel {
+  font-size: var(--text-small);
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.skeletonStack {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.fullRow {
+  grid-column: 1 / -1;
+}

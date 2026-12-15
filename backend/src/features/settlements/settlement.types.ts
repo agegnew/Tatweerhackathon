@@ -45,6 +45,10 @@ export interface SettlementDto {
   adjustmentMinor: number;
   status: SettlementStatus;
   isSimulated: true;
+  /** Display fields (read-only joins): the business's public name and the child order / box references. */
+  businessName: { en: string; ar?: string };
+  orderReference: string;
+  orderGroupReference: string;
 }
 
 /** listMerchantSettlements / listRegionSettlements query (contract: cursor ≤ 200 chars, limit 1–100). */

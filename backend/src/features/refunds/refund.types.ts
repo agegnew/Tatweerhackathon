@@ -1,4 +1,5 @@
 import type { Row } from '../../core/database/db';
+import type { AttemptStatus } from '../payments/payment.types';
 
 export type RefundStatus = 'REQUESTED' | 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
 export type RefundScope = 'ORDER' | 'UNAPPLIED_CAPTURE';
@@ -7,6 +8,8 @@ export type RestockPolicy = 'NONE' | 'INSPECT' | 'RESTOCK';
 
 /** Statuses that hold refundable capacity: reserved (REQUESTED/PENDING) or returned (SUCCEEDED). BR-038. */
 export const CAPACITY_STATUSES: readonly RefundStatus[] = ['REQUESTED', 'PENDING', 'SUCCEEDED'];
+/** Captured attempt statuses that still hold money which may be returned. */
+export const REFUNDABLE_ATTEMPT_STATUSES: readonly AttemptStatus[] = ['SUCCEEDED', 'REFUND_PENDING', 'PARTIALLY_REFUNDED'];
 /** Not yet final: money is NOT shown as returned. */
 export const OPEN_STATUSES: readonly RefundStatus[] = ['REQUESTED', 'PENDING'];
 

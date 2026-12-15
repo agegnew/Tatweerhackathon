@@ -69,6 +69,35 @@ describe('BE-019 transaction-linked reviews and seller replies', () => {
     expect((await t.db.one(`SELECT count(*)::int AS n FROM reviews WHERE order_id = $1`, [second.orderId])).n).toBe(1);
   });
 
+  it('lets the author read their own review in any status, linked from the order; nobody else can', async () => {
+    const { w, order, client } = await purchase();
+    const before = await client.get(`/v1/orders/${order.orderId}`);
+    expect(before.body.data).toMatchObject({ canReview: true });
+    expect(before.body.data.reviewId).toBeUndefined();
+    const reviewId = (await client.post(`/v1/orders/${order.orderId}/reviews`, { rating: 5, body: 'Lovely saffron dates' }, { idempotencyKey: true })).body.data.id;
+
+    const linked = await client.get(`/v1/orders/${order.orderId}`);
+    expect(linked.body.data.reviewId).toBe(reviewId);
+    expect(linked.body.data.canReview).toBeUndefined();
+    expect((await client.get('/v1/me/orders')).body.data.find((o: { id: string }) => o.id === order.orderId).reviewId).toBe(reviewId);
+
+    const own = await client.get(`/v1/reviews/${reviewId}`);
+    expect(own.status).toBe(200);
+    expect(own.headers['cache-control']).toContain('no-store');
+    expect(own.body.data).toMatchObject({ id: reviewId, orderId: order.orderId, businessId: w.businessId, rating: 5, body: 'Lovely saffron dates', status: 'PUBLISHED' });
+
+    // Still readable by its author after moderation hides it from the public.
+    await t.db.exec(`UPDATE reviews SET status = 'HIDDEN', moderation_reason = 'Under review (synthetic)' WHERE id = $1`, [reviewId]);
+    expect((await client.get(`/v1/reviews/${reviewId}`)).body.data.status).toBe('HIDDEN');
+
+    const stranger = await t.client().actAs((await createUser(t.db)).id);
+    expect((await stranger.get(`/v1/reviews/${reviewId}`)).status).toBe(404);
+    expect((await stranger.get(`/v1/reviews/${crypto.randomUUID()}`)).status).toBe(404);
+    expect((await (await t.client().actAs(w.owner.id)).get(`/v1/reviews/${reviewId}`)).status).toBe(404);
+    expect((await t.client().get(`/v1/reviews/${reviewId}`)).status).toBe(401);
+    expect((await client.get('/v1/reviews/not-a-uuid')).status).toBe(400);
+  });
+
   it('hides other users orders, rejects incomplete orders, guests, self-reviews and unsafe input', async () => {
     const { w, order, customer } = await purchase();
     const stranger = await t.client().actAs((await createUser(t.db)).id);

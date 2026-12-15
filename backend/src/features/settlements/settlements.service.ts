@@ -44,13 +44,18 @@ type FactsRow = Row & {
   subsidy_minor: number;
   group_payables_minor: number;
   group_refunded_merchandise_minor: number;
+  order_reference: string;
+  order_group_reference: string;
+  business_name_en: string;
+  business_name_ar: string | null;
 };
 
 /** Live facts of settlements (one row each). `where` is a fixed fragment over `sa` and `o`, never request text. */
 const FACTS_SQL = (where: string, tail = '') => `
   SELECT sa.id, sa.order_id, sa.business_id, sa.region_id, sa.order_group_id, sa.amount_minor, sa.status AS recorded_status,
          sa.released_minor, sa.terms_snapshot, ${cursorAtSql('sa.created_at')} AS cursor_at,
-         o.status AS order_status, o.financial_status,
+         o.status AS order_status, o.financial_status, o.reference AS order_reference, g.reference AS order_group_reference,
+         b.name_en AS business_name_en, b.name_ar AS business_name_ar,
          COALESCE((SELECT sum(a.delta_minor) FROM settlement_adjustments a WHERE a.settlement_allocation_id = sa.id), 0)::bigint AS adjustment_minor,
          (SELECT count(*) FROM refunds r WHERE r.order_id = sa.order_id AND r.status IN ('REQUESTED','PENDING'))::int AS open_refunds,
          g.merchandise_minor, g.subsidy_minor,
@@ -62,6 +67,7 @@ const FACTS_SQL = (where: string, tail = '') => `
     FROM settlement_allocations sa
     JOIN orders o ON o.id = sa.order_id
     JOIN order_groups g ON g.id = sa.order_group_id
+    JOIN businesses b ON b.id = sa.business_id
    WHERE ${where}
    ${tail}`;
 
@@ -81,7 +87,8 @@ const FACTS_SQL = (where: string, tail = '') => `
  *
  * Documented read-only projections of other features (guide §3 rule 2): `order_groups`, `orders`, `order_lines`,
  * `checkout_lines`, `campaign_versions`, `campaign_products`, `campaign_participations`, `campaign_funding`,
- * `box_reservation_funding`, `refunds` and `refund_lines`. Nothing outside the two settlement tables is written.
+ * `box_reservation_funding`, `refunds`, `refund_lines` and `businesses` (display name). Nothing outside the two settlement
+ * tables is written.
  */
 @Injectable()
 export class SettlementsService {
@@ -449,6 +456,9 @@ export class SettlementsService {
       adjustmentMinor: Number(row.adjustment_minor),
       status,
       isSimulated: true,
+      businessName: row.business_name_ar ? { en: row.business_name_en, ar: row.business_name_ar } : { en: row.business_name_en },
+      orderReference: row.order_reference,
+      orderGroupReference: row.order_group_reference,
     };
   }
 

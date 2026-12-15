@@ -30,6 +30,7 @@ describe('buildReport (BE-034)', () => {
         { name: 'campaign_acceptances', value: 0, channel: 'ALL', assurance: 'ALL', definition: METRIC_DEFINITIONS.campaign_acceptances },
       ],
       warnings: [WARNINGS.noSales],
+      warningCodes: ['NO_SALES'],
     });
   });
 
@@ -40,6 +41,7 @@ describe('buildReport (BE-034)', () => {
     expect(find(r.metrics, 'fully_refunded_orders', 'IN_STORE', 'MERCHANT_CONFIRMED')).toMatchObject({ value: 0, denominator: 3 });
     expect(find(r.metrics, 'gross_sales_minor', 'IN_STORE', 'MERCHANT_CONFIRMED').denominator).toBeUndefined();
     expect(r.warnings).toEqual([]);
+    expect(r.warningCodes).toEqual([]);
   });
 
   it('never merges simulated activity into recorded rows, and says so', () => {
@@ -53,6 +55,7 @@ describe('buildReport (BE-034)', () => {
       ['SIMULATED', 4500],
     ]);
     expect(r.warnings).toContain(WARNINGS.simulated);
+    expect(r.warningCodes).toEqual(['SIMULATED']);
   });
 
   it('reports a zero denominator as zero and warns about unclaimed guest orders', () => {
@@ -62,6 +65,8 @@ describe('buildReport (BE-034)', () => {
     });
     expect(find(r.metrics, 'returning_customers', 'ALL', 'RECORDED')).toMatchObject({ value: 0, denominator: 0 });
     expect(r.warnings).toContain(WARNINGS.unclaimedGuests(2));
+    expect(r.warningCodes).toEqual(['NO_SALES', 'UNCLAIMED_GUESTS']);
+    expect(r.warnings).toEqual([WARNINGS.noSales, WARNINGS.unclaimedGuests(2)]);
   });
 
   it('uses no impact-score or charity wording anywhere', () => {

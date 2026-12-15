@@ -1,0 +1,699 @@
+/* Scan-to-pay, receipt claim and wallet screens. Mobile first; logical properties only (Arabic mirrors itself). */
+
+/* ---------- App chrome pieces ---------- */
+
+.back {
+  position: relative;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  height: 36px;
+  padding-block: 0;
+  padding-inline: 0.5rem 0.8rem;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-decoration: none;
+  user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.18s var(--ease-out);
+}
+
+/* 44px tall hit area around the 36px pill. */
+.back::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.back:active {
+  transform: scale(0.97);
+}
+
+/* The primary action, pinned above the tab bar within thumb reach. */
+.actionBar {
+  position: sticky;
+  z-index: 5;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 0.6rem);
+  display: grid;
+  gap: 0.5rem;
+  margin-inline: -0.5rem;
+  padding: 0.5rem;
+  border-radius: 22px;
+  background: var(--frost);
+  backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-m);
+}
+
+.actionBar > :global(a),
+.actionBar > :global(button) {
+  width: 100%;
+  min-height: 52px;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+@media (min-width: 900px) {
+  .actionBar {
+    position: static;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+
+.secondaryActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+}
+
+.secondaryActions > :global(a),
+.secondaryActions > :global(button) {
+  min-height: 44px;
+}
+
+/* An inline text link or button inside a sentence ("Not you? Sign out", "Check again"): still a 44px tap target. */
+.tapText {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.errorNote {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.errorFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.errorRetry {
+  min-height: 44px;
+  color: inherit;
+  text-decoration-color: currentColor;
+}
+
+.offlineNote {
+  color: var(--danger);
+  text-align: center;
+}
+
+/* Toasts: above the tab bar on phones, bottom end corner on desktop. Confirmations only. */
+.toastRegion {
+  position: fixed;
+  z-index: 60;
+  inset-inline: 12px;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 480px;
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: var(--shadow-l);
+  font-size: 0.95rem;
+  font-weight: 500;
+  pointer-events: auto;
+  animation: toastIn 0.3s var(--ease-out) both;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .toastRegion {
+    inset-inline: auto 24px;
+    bottom: 24px;
+    width: 360px;
+  }
+}
+
+/* ---------- Merchant header and amount ---------- */
+
+.merchant {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.merchantPhoto {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  object-fit: cover;
+  background: var(--surface-sunk);
+}
+
+.merchantText {
+  display: grid;
+  min-width: 0;
+}
+
+.merchantName {
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.amountBig {
+  font-size: 2.25rem;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+:global(html[dir='rtl']) .amountBig {
+  letter-spacing: 0;
+}
+
+.testPill {
+  justify-self: start;
+}
+
+.lineSub {
+  display: block;
+  color: var(--green);
+  font-size: 0.8rem;
+}
+
+.lineEnd {
+  display: grid;
+  justify-items: end;
+  text-align: end;
+}
+
+.sums {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+}
+
+.sumRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--muted);
+}
+
+.countdown {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Review → Pay → Collect ---------- */
+
+.progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.progress li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding-top: 0.6rem;
+  border-top: 3px solid var(--line-strong);
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition:
+    border-color 0.3s var(--ease-out),
+    color 0.3s var(--ease-out);
+}
+
+.dot {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.stepCurrent {
+  color: var(--ink) !important;
+  border-top-color: var(--ink) !important;
+}
+
+.stepCurrent .dot {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.stepDone {
+  color: var(--green) !important;
+  border-top-color: var(--green) !important;
+}
+
+.stepDone .dot {
+  background: var(--green);
+  color: #fff;
+}
+
+/* ---------- Method radio cards ---------- */
+
+.methods {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: 0.6rem;
+  padding: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.method {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 68px;
+  padding: 0.75rem 1rem;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    box-shadow 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.method:active {
+  transform: scale(0.98);
+}
+
+.method input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.method:has(input:checked) {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.method:has(input:focus-visible) {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--ink);
+}
+
+.method:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.methodIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface-sunk);
+}
+
+.methodText {
+  display: grid;
+  min-width: 0;
+}
+
+.methodName {
+  font-weight: 600;
+}
+
+.methodHint {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.radio {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px var(--line-strong);
+  transition: box-shadow 0.2s var(--ease-out);
+}
+
+.method:has(input:checked) .radio {
+  box-shadow: inset 0 0 0 7px var(--ink);
+}
+
+.walletLow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: -0.2rem;
+  padding-inline: 0.25rem;
+  font-size: 0.88rem;
+}
+
+.walletLow a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+/* ---------- Waiting for the merchant / checking ---------- */
+
+.waiting {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1.75rem 1.25rem;
+  text-align: center;
+}
+
+.pulse {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  animation: breathe 1.8s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(20, 21, 23, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 0 12px rgba(20, 21, 23, 0);
+  }
+}
+
+.spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--ink);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.statusLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 500;
+}
+
+/* ---------- Outcome ---------- */
+
+.successHead {
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+}
+
+.successIcon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 0.35rem;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+  animation: pop 0.3s var(--ease-spring) both;
+}
+
+.neutralIcon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 0.35rem;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink-2);
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.collect {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.reference {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.handedOver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--green);
+  font-weight: 600;
+}
+
+.receipt {
+  overflow: hidden;
+}
+
+.receipt summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 56px;
+  padding: 0 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.receipt summary::-webkit-details-marker {
+  display: none;
+}
+
+.receipt summary svg {
+  transition: transform 0.2s var(--ease-out);
+}
+
+.receipt[open] summary svg {
+  transform: rotate(90deg);
+}
+
+:global(html[dir='rtl']) .receipt[open] summary svg {
+  transform: scaleX(-1) rotate(90deg);
+}
+
+.receiptBody {
+  display: grid;
+  gap: 1rem;
+  padding: 0 1.25rem 1.25rem;
+}
+
+.receiptMeta {
+  display: grid;
+  gap: 0.2rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.saveCard {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* ---------- No code / claim illustration ---------- */
+
+.illustration {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-s);
+}
+
+.paste {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.input:focus {
+  outline: 2px solid transparent;
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1.5px var(--ink),
+    0 0 0 4px rgba(20, 21, 23, 0.06);
+}
+
+/* ---------- Reason chips ---------- */
+
+.reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reasons legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.reason {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    background-color 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.reason:active {
+  transform: scale(0.97);
+}
+
+.reason input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.reason:has(input:checked) {
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: none;
+}
+
+.reason:has(input:focus-visible) {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .spinner {
+    animation: none;
+  }
+}

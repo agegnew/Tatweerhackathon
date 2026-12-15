@@ -1,6 +1,7 @@
 import { createTestApp, TestApp } from '../support/harness';
 import { addMember, addRegionMember, createMerchantWorld, createRegion, createUser } from '../support/factories/identity';
 import { createPost, createReview, outboxEvents } from '../support/factories/merchant';
+import { createMediaAsset } from '../support/factories/media';
 import { ModerationService } from '../../src/features/moderation/moderation.service';
 
 describe('BE-035 region-scoped administration and moderation', () => {
@@ -14,7 +15,7 @@ describe('BE-035 region-scoped administration and moderation', () => {
   async function pendingWorld() {
     const w = await createMerchantWorld(t.db, { status: 'DRAFT' });
     const owner = await t.client().actAs(w.owner.id);
-    const evidence = [crypto.randomUUID()];
+    const evidence = [(await createMediaAsset(t.db, { businessId: w.businessId, regionId: w.regionId, uploadedBy: w.owner.id, kind: 'DOCUMENT' })).id];
     const submit = await owner.post(`/v1/businesses/${w.businessId}/submit-verification`, { evidenceMediaIds: evidence, producerType: 'HOME', notes: 'private' }, { idempotencyKey: true });
     expect(submit.status).toBe(201);
     const admin = await createUser(t.db);

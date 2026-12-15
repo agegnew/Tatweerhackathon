@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { pickText, type Locale } from '@liwa/i18n';
 import { api, type Page } from '@/core/api';
 import { cleanName, text, type LocalizedText, type OpeningHours } from '@/core/format';
 import { businessPhoto, photoUrl } from '@/core/photos';
@@ -13,6 +14,23 @@ export interface Region {
   passportProgramId: string | null;
 }
 
+/** Approved merchant media as public reads return it (`url` is absolute: use it as `src` as-is). */
+export interface PublicMedia {
+  id: string;
+  kind: 'IMAGE' | 'VIDEO';
+  url: string;
+  altText?: LocalizedText | null;
+  durationSeconds?: number;
+  /** In the contract, never sent today (videos have no poster). */
+  thumbnailUrl?: string;
+}
+
+export interface PublicContact {
+  phone?: string;
+  email?: string;
+  website?: string;
+}
+
 export interface Business {
   id: string;
   slug: string;
@@ -22,6 +40,12 @@ export interface Business {
   description?: LocalizedText;
   ratingAverage: number | null;
   ratingCount: number;
+  regionId?: string;
+  publicContact?: PublicContact;
+  /** Map locations (and the business read, once the backend sends them) carry the approved logo and cover. */
+  logo?: PublicMedia | null;
+  cover?: PublicMedia | null;
+  isDemo?: boolean;
 }
 
 export interface Branch {
@@ -32,7 +56,12 @@ export interface Branch {
   publicAddress: string;
   coordinates: { latitude: number; longitude: number };
   hours: OpeningHours[];
+  /** `/branches` sends a boolean; `/map/locations` sends `true` or omits it. Only `true` means open (see `isOpen`). */
   isOpenNow?: boolean;
+  timezone?: string;
+  status?: string;
+  validFrom?: string;
+  validUntil?: string;
 }
 
 export interface Variant {
@@ -43,6 +72,9 @@ export interface Variant {
   unit: string;
   active: boolean;
   availableQuantity: number | null;
+  productId?: string;
+  /** Free-form merchant details (at most 50 keys). Only string and number values are ever shown. */
+  attributes?: Record<string, unknown>;
 }
 
 export interface Product {
@@ -52,11 +84,18 @@ export interface Product {
   description?: LocalizedText;
   status: string;
   variants: Variant[];
+  category?: string;
+  attributes?: Record<string, unknown>;
+  /** Approved media only (public reads drop anything else). */
+  media?: PublicMedia[];
 }
 
 export interface Location {
   business: Business;
   branch: Branch;
+  categories?: string[];
+  activeOfferCount?: number;
+  eligibleChallengeIds?: string[];
 }
 
 /** The demo has one region (Al Dhafra); the first one returned is the visitor's region. */
@@ -68,13 +107,42 @@ export function useRegion() {
 /** Every verified business with a pin on the map, one entry per branch. */
 export function useLocations() {
   const { region, error: regionError } = useRegion();
-  const locations = useApi<Page<Location>>(region ? `/map/locations?regionId=${region.id}` : null);
+  // limit=100: the API default is 20, so a busy region would silently lose pins.
+  const locations = useApi<Page<Location>>(region ? `/map/locations?regionId=${region.id}&limit=100` : null);
   return {
     region,
     locations: locations.data?.data,
     error: regionError ?? locations.error,
     loading: !locations.data && !regionError && !locations.error,
   };
+}
+
+/** Lookup tables over the one map-locations call: business id → its first pin, branch id → its pin. */
+export function useLocationIndex() {
+  const { region, locations, error, loading } = useLocations();
+  const index = useMemo(() => {
+    const byBusiness = new Map<string, Location>();
+    const byBranch = new Map<string, Location>();
+    for (const l of locations ?? []) {
+      if (!byBusiness.has(l.business.id)) byBusiness.set(l.business.id, l);
+      byBranch.set(l.branch.id, l);
+    }
+    return { byBusiness, byBranch };
+  }, [locations]);
+  return { region, locations, byBusiness: index.byBusiness, byBranch: index.byBranch, error, loading };
+}
+
+/**
+ * Open right now. `/map/locations` sends `isOpenNow: true` when open and omits it when closed, so anything but an
+ * explicit `true` reads as closed (a missing value is never shown as open).
+ */
+export function isOpen(branch: Pick<Branch, 'isOpenNow'> | null | undefined): boolean {
+  return branch?.isOpenNow === true;
+}
+
+/** API content `{ en, ar }` in the reader's language, without the seed's "Demo " prefix. */
+export function localName(value: LocalizedText | string | null | undefined, locale: Locale): string {
+  return cleanName(pickText(value ?? undefined, locale).text);
 }
 
 /** The business name as visitors read it (without the demo prefix). */
@@ -128,7 +196,7 @@ export function toPlace(l: Location, extra: Partial<MapPlace> = {}): MapPlace {
     lng: l.branch.coordinates.longitude,
     lat: l.branch.coordinates.latitude,
     title: businessName(l.business),
-    photo: photoUrl(businessPhoto(l.business), 'sm'),
+    photo: l.business.logo?.kind === 'IMAGE' ? l.business.logo.url : photoUrl(businessPhoto(l.business), 'sm'),
     ...extra,
   };
 }

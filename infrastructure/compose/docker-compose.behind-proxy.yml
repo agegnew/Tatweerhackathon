@@ -2,8 +2,14 @@
 # (for example tatweer.42studio.fit behind the 42 Studio Caddy). Liwa's proxy then serves plain HTTP on
 # LIWA_HTTP_PORT, bound only to loopback (release.sh checks) and to LIWA_EDGE_BIND_IP, the address the front proxy
 # reaches (for a front proxy in a container: the gateway of its Docker network). Nothing is published publicly.
-#   COMPOSE_OVERRIDE=infrastructure/compose/docker-compose.behind-proxy.yml LIWA_IMAGE=... infrastructure/scripts/release.sh
-# staging.env needs LIWA_SITE_ADDRESS=:80, LIWA_HTTP_PORT=<port> and LIWA_EDGE_BIND_IP=<address>.
+#   COMPOSE_OVERRIDE=infrastructure/compose/docker-compose.behind-proxy.yml LIWA_IMAGE=liwa-backend:<sha> \
+#     [LIWA_CUSTOMER_IMAGE=liwa-customer:<sha>] [LIWA_BUSINESS_IMAGE=liwa-business:<sha>] \
+#     [LIWA_ADMIN_IMAGE=liwa-admin:<sha>] infrastructure/scripts/release.sh
+# staging.env needs LIWA_SITE_ADDRESS=:80, LIWA_HTTP_PORT=<port> and LIWA_EDGE_BIND_IP=<address>, and
+# PUBLIC_APP_BASE_URL=https://<the public hostname> (QR, claim and unsubscribe links are built from it).
+# The front proxy forwards the WHOLE hostname to this port: Liwa's own proxy routes /business, /admin, /v1 and /health
+# itself, so the business and admin services (staging file, LIWA_BUSINESS_IMAGE / LIWA_ADMIN_IMAGE) need no override
+# here. Like the customer app they publish no port; only this proxy does.
 services:
   proxy:
     ports: !override

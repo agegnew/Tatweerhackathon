@@ -8,6 +8,7 @@ import { RoutesModule } from '../routes/routes.module';
 import { AnthropicGuideLlm } from './anthropic-guide-llm';
 import { GuideCatalog } from './guide-catalog.service';
 import { DisabledGuideLlm, GuideLlm } from './guide-llm';
+import { FeaturesController } from './features.controller';
 import { GuideController } from './guide.controller';
 import { GuideService } from './guide.service';
 
@@ -17,7 +18,7 @@ import { GuideService } from './guide.service';
  */
 @Module({
   imports: [DiscoveryModule, RoutesModule, EventsModule, ChallengesModule, OffersModule],
-  controllers: [GuideController],
+  controllers: [GuideController, FeaturesController],
   providers: [
     GuideCatalog,
     GuideService,

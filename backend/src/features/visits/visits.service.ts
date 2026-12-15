@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../../core/audit/audit.service';
+import { AppConfig } from '../../core/config/app-config';
 import { Db, Row } from '../../core/database/db';
 import { DomainError, Errors } from '../../core/http/errors';
 import { Actor, requireUserId } from '../../core/security/actor';
@@ -31,6 +32,16 @@ export interface VisitChallengeDto {
   branchId: string;
   token: string;
   expiresAt: string;
+  /** Customer-app link to encode in the on-site QR: `${PUBLIC_APP_BASE_URL}/visit#<token>` (fragment: never sent to servers). */
+  url: string;
+}
+
+/** OpenAPI `MyVisitCheckin` (A9): the visitor's own check-in, polled after scanning until staff decide. */
+export interface MyCheckinDto extends CheckinDto {
+  businessId: string;
+  createdAt: string;
+  /** When staff confirmed or rejected it; null while PENDING_CONFIRMATION. */
+  decidedAt: string | null;
 }
 
 export interface CheckinDto {
@@ -70,7 +81,28 @@ export class VisitsService {
     private readonly crypto: CryptoService,
     private readonly audit: AuditService,
     private readonly limiter: RateLimiter,
+    private readonly config: AppConfig,
   ) {}
+
+  /**
+   * getMyVisitCheckin (A9): the caller's OWN check-in (any other id, including another visitor's, is 404). Lets the
+   * visitor see "Waiting for staff" → "Stamp added" / "Not confirmed" after scanning. No staff identity is exposed.
+   */
+  async getMyCheckin(actor: Actor, checkinId: string): Promise<MyCheckinDto> {
+    const userId = requireUserId(actor);
+    const row = await this.db.maybeOne(
+      `SELECT c.*, br.business_id FROM visit_checkins c JOIN branches br ON br.id = c.branch_id WHERE c.id = $1 AND c.user_id = $2`,
+      [checkinId, userId],
+    );
+    if (!row) throw Errors.notFound('Check-in not found');
+    const base = row.status === 'CONFIRMED' ? await this.withStamp(row) : toCheckinDto(row);
+    return {
+      ...base,
+      businessId: row.business_id,
+      createdAt: new Date(row.created_at).toISOString(),
+      decidedAt: row.status === 'PENDING_CONFIRMATION' ? null : new Date(row.updated_at).toISOString(),
+    };
+  }
 
   /** createVisitorProof: a single-use pairing token for staff-recorded visits/experiences (stored hashed). */
   async createVisitorProof(actor: Actor, purpose: ProofPurpose): Promise<VisitProofDto> {
@@ -106,7 +138,7 @@ export class VisitsService {
           WHERE branch_id = $1 AND issued_by = $2 AND id <> $3 AND revoked_at IS NULL AND expires_at > now()`,
         [branchId, access.userId, row.id],
       );
-      return { id: row.id, branchId, token, expiresAt: new Date(row.expires_at).toISOString() };
+      return { id: row.id, branchId, token, expiresAt: new Date(row.expires_at).toISOString(), url: this.challengeUrl(token) };
     });
   }
 
@@ -376,6 +408,11 @@ export class VisitsService {
       first ??= stamp.id;
     }
     return first;
+  }
+
+  /** Customer-app visit link; the token travels in the fragment so it never reaches access logs or Referer headers. */
+  private challengeUrl(token: string): string {
+    return `${this.config.env.PUBLIC_APP_BASE_URL.replace(/\/+$/, '')}/visit#${encodeURIComponent(token)}`;
   }
 
   private async withStamp(checkin: Row): Promise<CheckinDto> {

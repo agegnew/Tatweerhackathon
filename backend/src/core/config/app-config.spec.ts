@@ -32,3 +32,32 @@ describe('parseEnv environment guards', () => {
     expect(() => parseEnv({ ...base, APP_ENV: 'local', PAYMENT_LIVE_MODE: 'true' })).toThrow(/PAYMENT_LIVE_MODE/);
   });
 });
+
+describe('abuse limits from the environment', () => {
+  const local = { ...base, APP_ENV: 'local', PAYMENT_SIMULATOR_WEBHOOK_SECRET: undefined, COOKIE_SECURE: 'false' };
+
+  it('keeps the documented defaults when unset', () => {
+    const env = parseEnv(local);
+    expect({
+      otpId: env.RATE_LIMIT_OTP_REQUEST_PER_IDENTIFIER,
+      otpIp: env.RATE_LIMIT_OTP_REQUEST_PER_IP,
+      verifyIp: env.RATE_LIMIT_OTP_VERIFY_PER_IP,
+      guestIp: env.RATE_LIMIT_GUEST_SESSION_PER_IP,
+    }).toEqual({ otpId: 5, otpIp: 30, verifyIp: 60, guestIp: 120 });
+    expect([
+      env.RATE_LIMIT_AI_GUIDE_PER_SESSION_MINUTE,
+      env.RATE_LIMIT_AI_GUIDE_PER_SESSION_HOUR,
+      env.RATE_LIMIT_AI_GUIDE_PER_IP_MINUTE,
+      env.RATE_LIMIT_AI_GUIDE_PER_IP_HOUR,
+    ]).toEqual([8, 60, 30, 300]);
+  });
+
+  it('accepts raised limits for a crowded event and refuses zero, negative or non-numeric values', () => {
+    const env = parseEnv({ ...local, RATE_LIMIT_OTP_REQUEST_PER_IP: '300', RATE_LIMIT_AI_GUIDE_PER_IP_HOUR: '1500' });
+    expect(env.RATE_LIMIT_OTP_REQUEST_PER_IP).toBe(300);
+    expect(env.RATE_LIMIT_AI_GUIDE_PER_IP_HOUR).toBe(1500);
+    for (const bad of ['0', '-1', 'lots', '1.5']) {
+      expect(() => parseEnv({ ...local, RATE_LIMIT_GUEST_SESSION_PER_IP: bad })).toThrow(/RATE_LIMIT_GUEST_SESSION_PER_IP/);
+    }
+  });
+});

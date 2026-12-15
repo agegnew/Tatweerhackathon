@@ -264,7 +264,7 @@ export class GuideToolbox {
         ...(x.description ? { about: clip(x.description, 160) } : {}),
       })),
       offers: d.offers,
-      passportChallenges: d.challenges.map((c) => c.title),
+      passportChallenges: d.challenges.map((c) => ({ title: c.title, ...(c.titleAr ? { titleAr: c.titleAr } : {}) })),
     });
   }
 
@@ -319,6 +319,7 @@ export class GuideToolbox {
           businessId: s.businessId,
           branchId: s.branchId,
           name: place?.name.en ?? 'Unnamed stop (do not guess its name)',
+          ...(place?.name.ar ? { nameAr: place.name.ar } : {}),
           category: place?.category ?? null,
           arrive: localTimeOf(new Date(s.arrivalAt), tz),
           leave: localTimeOf(new Date(s.departureAt), tz),
@@ -353,14 +354,18 @@ export class GuideToolbox {
 
   private async listChallenges(): Promise<string> {
     const [challenges, places] = await Promise.all([this.catalog.liveChallenges(this.ctx.region.id), this.places()]);
-    const names = new Map(places.map((p) => [p.businessId, p.name.en]));
+    const names = new Map(places.map((p) => [p.businessId, p.name]));
     return JSON.stringify({
       challenges: challenges.map((c) => ({
         title: c.title.en,
         ...(c.title.ar ? { titleAr: c.title.ar } : {}),
         stampsNeeded: c.rules.targetCount,
         ...(c.rules.minimumDistinctBusinesses ? { distinctPlacesNeeded: c.rules.minimumDistinctBusinesses } : {}),
-        countsAt: (c.rules.eligibleBusinessIds ?? []).map((id) => names.get(id)).filter(Boolean),
+        // Place names in both languages, so an Arabic answer can name them in Arabic (nameAr when the shop has one).
+        countsAt: (c.rules.eligibleBusinessIds ?? [])
+          .map((id) => names.get(id))
+          .filter((n): n is GuidePlace['name'] => !!n)
+          .map((n) => ({ name: n.en, ...(n.ar ? { nameAr: n.ar } : {}) })),
         endsAt: c.endsAt.slice(0, 10),
         ...(c.rewardSummary ? { reward: c.rewardSummary } : {}),
       })),

@@ -1,0 +1,323 @@
+/* Fields and controls. Geometry from the customer .field/.label/.input/.hint/.error and explore .search. */
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.optional {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.error svg {
+  flex: none;
+  margin-block-start: 0.1rem;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--control-h, 52px);
+  padding-block: 0.5rem;
+  padding-inline: 1rem;
+  border: 0;
+  border-radius: var(--radius-input, 14px);
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  outline: 2px solid transparent;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition:
+    box-shadow var(--dur-fade, 200ms) var(--ease-out),
+    background-color var(--dur-fade, 200ms) var(--ease-out);
+}
+
+.input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.input:hover:not(:disabled, :focus) {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.input:focus,
+.input:focus-visible {
+  outline: 2px solid transparent;
+  background: var(--surface);
+  box-shadow: var(--ring-field, inset 0 0 0 1.5px var(--ink), 0 0 0 4px rgba(20, 21, 23, 0.06));
+}
+
+.input[aria-invalid='true'],
+.inputWrap[data-invalid] {
+  box-shadow: var(--ring-field-error, inset 0 0 0 1.5px var(--danger), 0 0 0 4px rgba(168, 50, 43, 0.1));
+}
+
+.input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.input:read-only:not(select) {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* Input with a leading adornment (AED). The wrapper carries the box look. */
+.inputWrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--control-h, 52px);
+  padding-inline: 1rem;
+  border-radius: var(--radius-input, 14px);
+  background: var(--surface-sunk);
+  outline: 2px solid transparent;
+  transition:
+    box-shadow var(--dur-fade, 200ms) var(--ease-out),
+    background-color var(--dur-fade, 200ms) var(--ease-out);
+}
+
+.inputWrap:focus-within {
+  background: var(--surface);
+  box-shadow: var(--ring-field, inset 0 0 0 1.5px var(--ink), 0 0 0 4px rgba(20, 21, 23, 0.06));
+}
+
+.inputBare.input,
+.inputBare.input:focus,
+.inputBare.input:hover {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.prefix {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.textarea {
+  display: block;
+  min-height: 120px;
+  padding-block: 0.85rem;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.textareaWrap {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.counter {
+  justify-self: end;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.counterOver {
+  color: var(--danger);
+}
+
+.selectWrap {
+  position: relative;
+  display: block;
+}
+
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: 2.75rem;
+  cursor: pointer;
+}
+
+.selectIcon {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 14px;
+  margin-block: auto;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+/* ---------- Search ---------- */
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 50px;
+  padding-inline: 1rem;
+  border-radius: var(--radius-input, 14px);
+  background: var(--surface-sunk);
+  outline: 2px solid transparent;
+  transition:
+    box-shadow var(--dur-fade, 200ms) var(--ease-out),
+    background-color var(--dur-fade, 200ms) var(--ease-out);
+}
+
+.search:focus-within {
+  background: var(--surface);
+  box-shadow: var(--ring-field, inset 0 0 0 1.5px var(--ink), 0 0 0 4px rgba(20, 21, 23, 0.06));
+}
+
+.searchIcon {
+  flex: none;
+  color: var(--muted);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--muted);
+}
+
+/* ---------- Checkbox and switch ---------- */
+
+.check,
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.checkInput {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+.checkInput:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-color, var(--ink));
+  outline-offset: var(--focus-offset, 2px);
+}
+
+.checkText {
+  display: grid;
+  gap: 0.1rem;
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+}
+
+.checkLabel {
+  font-weight: 500;
+}
+
+.checkDesc {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.switchRow {
+  width: 100%;
+  min-height: 52px;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.switchRow:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-color, var(--ink));
+  outline-offset: var(--focus-offset, 2px);
+  border-radius: var(--radius-s, 12px);
+}
+
+.switchRow:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.track {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: background-color var(--dur-fade, 200ms) var(--ease-out);
+}
+
+.thumb {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--green);
+  box-shadow: var(--shadow-s);
+  transition: inset-inline-start var(--dur-fade, 200ms) var(--ease-out);
+}
+
+.switchRow[aria-checked='true'] .track {
+  background: var(--green);
+}
+
+.switchRow[aria-checked='true'] .thumb {
+  inset-inline-start: 20px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

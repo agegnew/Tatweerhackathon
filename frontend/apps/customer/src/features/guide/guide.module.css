@@ -1,0 +1,832 @@
+/* Ask Liwa: launchers, the guide sheet and its answers. Tokens from app/globals.css, shared pieces from
+   core/ui/ui.module.css. Logical properties only, so Arabic mirrors without extra rules. */
+
+/* ---------- Launchers ---------- */
+
+.topbarButton {
+  position: relative;
+}
+
+/* 900 to 1199px: the label hides (the shell's .topbarLabel rule), so the button is a 40px square like the globe. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  /* "button" outranks the shared .btnSmall padding whatever order the two style sheets load in. */
+  button.topbarButton {
+    width: 40px;
+    padding: 0;
+  }
+}
+
+.launchIcon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+/* Pending: a thin ring turns around the sparkle. */
+.launchIcon[data-pending='true']::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  border-top-color: currentColor;
+  animation: spin 0.9s linear infinite;
+}
+
+.unreadDot {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--green);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.resting {
+  opacity: 0.55;
+}
+
+/* Phones, every page but the map: an ink pill above the tab bar, at the thumb's corner. */
+.fab {
+  position: fixed;
+  z-index: 40;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 14px);
+  inset-inline-end: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 48px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: var(--shadow-l);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  animation: fabIn 0.3s var(--ease-out) both;
+  transition:
+    transform 0.18s var(--ease-out),
+    bottom 0.25s var(--ease-out),
+    opacity 0.2s var(--ease-out);
+}
+
+.fab:active {
+  transform: scale(0.96);
+}
+
+.fab .unreadDot {
+  top: 4px;
+  inset-inline-end: 8px;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* Lift above a page's own sticky bottom bar (the store's order bar marks itself with data-floating-bar). */
+:global(body:has([data-floating-bar])) .fab {
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 86px);
+}
+
+/* Room for the pill at the end of the page: rendered in flow right after <main>, it adds to the shell's own
+   tab-bar padding (+2rem), so the last row ends 80px above the tab bar, clear of the pill (+14px to +62px). */
+.fabSpace {
+  height: 48px;
+}
+
+/* A page with its own sticky bar keeps its layout: the pill is lifted above that bar instead, and extra room here
+   would push an in-flow sticky bar up under the pill at the end of the page. */
+:global(body:has([data-floating-bar])) .fabSpace {
+  display: none;
+}
+
+/* Out of the way while the visitor types into the page (the keyboard is up). */
+:global(body:has(:is(input, textarea, select):focus)) .fab,
+:global(body:has(:is(input, textarea, select):focus)) .pillTop {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Phones, on the map: a frosted pill in the top bar row, just before the 2D/3D toggle. */
+.pillTop {
+  position: fixed;
+  z-index: 16;
+  top: calc(12px + var(--safe-top));
+  /* Physical, like Explore's own top corners (the 2D/3D toggle sits at right: 12px, 44px wide). */
+  right: 64px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 44px;
+  padding-block: 0;
+  padding-inline: 0.85rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--frost);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: var(--shadow-m);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition:
+    transform 0.18s var(--ease-out),
+    opacity 0.2s var(--ease-out);
+}
+
+.pillTop:active {
+  transform: scale(0.96);
+}
+
+.pillTop .unreadDot {
+  top: 3px;
+  inset-inline-end: 6px;
+}
+
+@keyframes fabIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .fab,
+  .fabSpace,
+  .pillTop {
+    display: none;
+  }
+}
+
+/* ---------- The sheet ---------- */
+
+.titleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.titleIcon {
+  color: var(--green);
+}
+
+/* Phones: (almost) full height, tracking the visual viewport so the composer stays above the keyboard. */
+@media (max-width: 899.98px) {
+  dialog.sheet {
+    inset-block: calc(var(--vvt, 0px) + var(--safe-top) + 8px) auto;
+    height: calc(var(--vvh, 100dvh) - var(--safe-top) - 8px);
+    max-height: none;
+  }
+}
+
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.toolbar {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.25rem;
+  margin-block: -0.25rem -0.5rem;
+  padding-block: 0.25rem;
+  background: var(--surface);
+}
+
+.toolButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition:
+    background-color 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.toolButton:hover {
+  background: rgba(20, 21, 23, 0.05);
+}
+
+.toolButton:active {
+  transform: scale(0.97);
+}
+
+.toolButton:lang(ar) {
+  font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+}
+
+/* ---------- Empty state ---------- */
+
+.empty {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.introIcon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.starters {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.starter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.7rem 0.9rem 0.7rem 1rem;
+  border: 0;
+  border-radius: 16px;
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.starter:hover {
+  background: #ececE8;
+}
+
+.starter:active {
+  transform: scale(0.98);
+}
+
+.starter:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.starter svg {
+  flex: none;
+  color: var(--muted);
+}
+
+/* ---------- Conversation ---------- */
+
+.thread {
+  display: grid;
+  gap: 1.1rem;
+  min-width: 0;
+}
+
+.userItem {
+  display: grid;
+  justify-items: end;
+}
+
+.userBubble {
+  max-width: 85%;
+  padding: 0.65rem 0.95rem;
+  border-radius: 20px;
+  border-end-end-radius: 6px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 1rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  animation: bubbleIn 0.25s var(--ease-out) both;
+}
+
+.answer {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+  scroll-margin-top: 56px;
+  animation: bubbleIn 0.3s var(--ease-out) both;
+}
+
+@keyframes bubbleIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.aiLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--green);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.replyText {
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.replyText:lang(ar) {
+  font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: 0;
+  line-height: 1.7;
+}
+
+/* Place cards: a horizontal snap row, like Plan my day's stops. */
+.places {
+  display: flex;
+  gap: 0.6rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin-inline: -1.25rem;
+  padding: 2px 1.25rem 4px;
+}
+
+.places::-webkit-scrollbar {
+  display: none;
+}
+
+.placeItem {
+  flex: none;
+  width: min(84%, 300px);
+  scroll-snap-align: start;
+  scroll-margin-inline-start: 1.25rem;
+}
+
+.place {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 0.8rem;
+  align-items: start;
+  height: 100%;
+  min-height: 44px;
+  padding: 0.7rem;
+  border-radius: 20px;
+  background: var(--canvas);
+  color: inherit;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition:
+    background-color 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.place:hover {
+  background: #ececE8;
+}
+
+.place:active {
+  transform: scale(0.98);
+}
+
+.placePhoto {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--surface-sunk);
+}
+
+.placeText {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.placeName {
+  font-weight: 600;
+  font-size: 0.98rem;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placeSecond {
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placeSecond:lang(ar) {
+  font-family: var(--font-arabic), sans-serif;
+}
+
+.placeMeta {
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+.placeHours {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.placeHoursOpen {
+  color: var(--green);
+}
+
+.placeWhy {
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Route card */
+.routeCard {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-s);
+}
+
+.routeHead {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.15rem 0.6rem;
+  align-items: center;
+}
+
+.routeHead svg {
+  grid-row: span 2;
+  color: var(--green);
+}
+
+.routeTitle {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.routeStops {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.routeStop {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 0.65rem;
+  align-items: start;
+}
+
+.stopNumber {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.stopBody {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.stopName {
+  font-weight: 600;
+  font-size: 0.92rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stopLine {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.stopChallenge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--green);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.routeTotals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+.routeTotals > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.routeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.routeActions > * {
+  min-height: 44px;
+}
+
+/* Follow-up questions (latest answer only): chips that may wrap onto two lines. */
+.followUps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.followUp {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.5rem 0.95rem;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    box-shadow 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.followUp:hover {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.followUp:active {
+  transform: scale(0.97);
+}
+
+.followUp:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Waiting for the answer */
+.pending {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 4px;
+  padding: 0.6rem 0.75rem;
+  border-radius: 16px;
+  background: var(--canvas);
+}
+
+.dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--muted);
+  animation: dot 1.2s ease-in-out infinite;
+}
+
+.dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: none;
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.failure {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.failureActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.failureActions > * {
+  min-height: 44px;
+}
+
+/* ---------- Composer (sheet footer) ---------- */
+
+.composerArea {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.locRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.locChip {
+  min-height: 44px;
+  height: auto;
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.35rem;
+  padding-inline-start: 1rem;
+  border-radius: 24px;
+  background: var(--surface-sunk);
+  transition:
+    box-shadow 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out);
+}
+
+.composer:focus-within {
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1.5px var(--ink),
+    0 0 0 4px rgba(20, 21, 23, 0.06);
+}
+
+.textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: calc(4 * 1.4em + 1.2rem);
+  padding: 0.6rem 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  /* 16px or more: no zoom on iOS. */
+  font-size: 1rem;
+  line-height: 1.4;
+  resize: none;
+  outline: none;
+  overflow-y: auto;
+}
+
+.textarea:focus-visible {
+  box-shadow: none;
+}
+
+.textarea::placeholder {
+  color: var(--faint);
+}
+
+.sendButton {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 0.18s var(--ease-out),
+    opacity 0.2s var(--ease-out);
+}
+
+.sendButton:active {
+  transform: scale(0.94);
+}
+
+.sendButton:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.privacy {
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 999px;
+  border: 2px solid rgba(252, 252, 251, 0.35);
+  border-top-color: currentColor;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Explore hook ("Ask Liwa about …") ---------- */
+
+.askAbout {
+  min-height: 44px;
+  text-align: start;
+}
+
+.askAbout svg {
+  flex: none;
+  color: var(--green);
+}

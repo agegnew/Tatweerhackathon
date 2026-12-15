@@ -1,6 +1,10 @@
+'use client';
+
 import type { CSSProperties } from 'react';
+import { useT } from '@liwa/i18n';
 import { photoUrl, type PhotoKey } from '@/core/photos';
 import u from '@/core/ui/ui.module.css';
+import { passportCopy } from './copy';
 import p from './passport.module.css';
 
 export interface StampCardProps {
@@ -16,6 +20,8 @@ export interface StampCardProps {
   status?: string;
   pending?: boolean;
   isNew?: boolean;
+  /** A shorter card (pending stamps, history). */
+  compact?: boolean;
   className?: string;
   style?: CSSProperties;
   onClick?: () => void;
@@ -23,14 +29,17 @@ export interface StampCardProps {
 }
 
 /** A passport stamp as a collectible photo card, Wallet style (approved Clean premium design). */
-export function StampCard({ name, arabic, photo, dateLabel, day, kind, status, pending, isNew, className, style, onClick, expanded }: StampCardProps) {
+export function StampCard({ name, arabic, photo, dateLabel, day, kind, status, pending, isNew, compact, className, style, onClick, expanded }: StampCardProps) {
+  const t = useT(passportCopy);
   const body = (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- placeholder photo until merchants upload their own */}
       <img className={p.cardPhoto} src={photoUrl(photo)} alt="" loading="lazy" />
       <span className={p.cardTop}>
         <span className={p.cardNames}>
-          <span className={p.cardName}>{name}</span>
+          <span className={p.cardName} dir="auto">
+            {name}
+          </span>
           {arabic && (
             <span className={`${u.arabic} ${p.cardArabic}`} lang="ar">
               {arabic}
@@ -41,15 +50,19 @@ export function StampCard({ name, arabic, photo, dateLabel, day, kind, status, p
       </span>
       <span className={p.cardBottom}>
         <span className={p.cardKind}>{kind}</span>
-        <span className={p.seal} aria-label={`Liwa seal, day ${day}`}>
-          <span className={p.sealWord}>LIWA</span>
-          <span className={p.sealDay}>{day}</span>
+        <span className={p.seal} role="img" aria-label={t('stamps.seal', { day })}>
+          <span className={p.sealWord} aria-hidden="true">
+            LIWA
+          </span>
+          <span className={p.sealDay} aria-hidden="true">
+            {day}
+          </span>
         </span>
       </span>
-      {isNew && <span className={p.newBadge}>New stamp</span>}
+      {isNew && <span className={p.newBadge}>{t('stamps.newStamp')}</span>}
     </>
   );
-  const classes = `${p.card} ${pending ? p.cardPending : ''} ${isNew ? p.cardNew : ''} ${className ?? ''}`;
+  const classes = `${p.card} ${compact ? p.cardCompact : ''} ${pending ? p.cardPending : ''} ${isNew ? p.cardNew : ''} ${className ?? ''}`;
   if (onClick) {
     return (
       <button type="button" className={classes} style={style} onClick={onClick} aria-expanded={expanded}>

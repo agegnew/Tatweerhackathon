@@ -82,7 +82,8 @@ export class OffersService {
     );
     const p = pageOf(rows, page.limit);
     const now = Date.now();
-    return { items: p.rows.map((r) => toOfferDto(r, termsFromRow(r.terms_row).terms, now)), nextCursor: p.nextCursor };
+    const items = await this.withUsage(p.rows.map((r) => toOfferDto(r, termsFromRow(r.terms_row).terms, now)));
+    return { items, nextCursor: p.nextCursor };
   }
 
   // ------------------------------------------------------------------------------------------ commands
@@ -98,7 +99,8 @@ export class OffersService {
         [access.businessId, input.title.en, input.title.ar?.trim() || null],
       );
       const v = await this.insertVersion(o.id, 1, input, false);
-      return toOfferDto(o, termsFromRow(v).terms);
+      // A new offer has no usage yet (managed view, B10).
+      return { ...toOfferDto(o, termsFromRow(v).terms), usage: { applied: 0, reserved: 0 } };
     });
   }
 
@@ -106,7 +108,7 @@ export class OffersService {
   async update(actor: Actor, businessId: string, offerId: string, expectedVersion: number, input: OfferInput): Promise<OfferDto> {
     const userId = requireUserId(actor);
     const access = await this.access.requireBusiness(actor, businessId, 'offers.manage');
-    return this.db.transaction(async () => {
+    const dto = await this.db.transaction(async () => {
       const o = await this.lockManaged(access, offerId);
       assertVersion(expectedVersion, o.version);
       const latestRow = (await this.store.latestVersion(o.id))!;
@@ -140,13 +142,14 @@ export class OffersService {
       if (economic && current.published_at) await this.published(updated, terms, access, userId, 'offer.revised');
       return toOfferDto(updated, terms);
     });
+    return (await this.withUsage([dto]))[0];
   }
 
   /** publishOffer (offers.manage, idempotent): DRAFT/PAUSED → PUBLISHED after validation; PUBLISHED is a no-op. */
   async publish(actor: Actor, businessId: string, offerId: string): Promise<OfferDto> {
     const userId = requireUserId(actor);
     const access = await this.access.requireBusiness(actor, businessId, 'offers.manage');
-    return this.db.transaction(async () => {
+    const dto = await this.db.transaction(async () => {
       const o = await this.lockManaged(access, offerId);
       const latestRow = (await this.store.latestVersion(o.id))!;
       const latest = termsFromRow(latestRow).terms;
@@ -164,13 +167,14 @@ export class OffersService {
       await this.published(updated, terms, access, userId, 'offer.published');
       return toOfferDto(updated, terms);
     });
+    return (await this.withUsage([dto]))[0];
   }
 
   /** pauseOffer (offers.manage, idempotent): stops new use; opened/paid checkouts keep their frozen terms. */
   async pause(actor: Actor, businessId: string, offerId: string): Promise<OfferDto> {
     const userId = requireUserId(actor);
     const access = await this.access.requireBusiness(actor, businessId, 'offers.manage');
-    return this.db.transaction(async () => {
+    const dto = await this.db.transaction(async () => {
       const o = await this.lockManaged(access, offerId);
       const latest = termsFromRow((await this.store.latestVersion(o.id))!).terms;
       if (o.status === 'PAUSED') return toOfferDto(o, latest);
@@ -196,6 +200,13 @@ export class OffersService {
       });
       return toOfferDto(updated, latest);
     });
+    return (await this.withUsage([dto]))[0];
+  }
+
+  /** Managed views (B10): adds how many checkouts applied or still hold each offer (counts only, never who). */
+  private async withUsage(dtos: OfferDto[]): Promise<OfferDto[]> {
+    const usage = await this.store.usageSummaries(dtos.map((d) => d.id));
+    return dtos.map((d) => ({ ...d, usage: usage.get(d.id) ?? { applied: 0, reserved: 0 } }));
   }
 
   // ------------------------------------------------------------------------------------------ async inputs

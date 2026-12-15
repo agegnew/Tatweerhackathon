@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AppConfig } from '../../core/config/app-config';
 import { UsersModule } from '../users/users.module';
+import { DevInvitationInboxController } from './dev-invitation-inbox.controller';
 import { DevInboxInvitationDelivery, DisabledInvitationDelivery, InvitationDelivery } from './invitation-delivery';
 import { InvitationsController } from './invitations.controller';
 import { InvitationsService } from './invitations.service';
@@ -12,7 +13,7 @@ import { MembershipsModule } from './memberships.module';
  */
 @Module({
   imports: [MembershipsModule, UsersModule],
-  controllers: [InvitationsController],
+  controllers: [InvitationsController, DevInvitationInboxController],
   providers: [
     InvitationsService,
     {

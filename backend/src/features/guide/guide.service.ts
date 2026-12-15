@@ -1,6 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { Injectable, Logger } from '@nestjs/common';
-import { AppConfig } from '../../core/config/app-config';
+import { AppConfig, Env } from '../../core/config/app-config';
 import { DomainError, Errors } from '../../core/http/errors';
 import { GeoPoint } from '../../core/maps/geo';
 import { Actor, actorScope } from '../../core/security/actor';
@@ -29,15 +29,27 @@ export const REQUEST_DEADLINE_MS = 75_000;
 export const FINAL_CALL_RESERVE_MS = 25_000;
 /** Guide requests running at once in one API process; more get 503 (each holds a slot for up to the deadline). */
 export const MAX_IN_FLIGHT = 16;
-/** Abuse and cost controls (not business rules). */
-export const GUIDE_LIMIT_PER_SESSION = [
-  { limit: 8, windowSeconds: 60 },
-  { limit: 60, windowSeconds: 3600 },
-] as const;
-export const GUIDE_LIMIT_PER_IP = [
-  { limit: 30, windowSeconds: 60 },
-  { limit: 300, windowSeconds: 3600 },
-] as const;
+export interface RateWindow {
+  limit: number;
+  windowSeconds: number;
+}
+/**
+ * Abuse and cost controls (not business rules): requests per session and per IP, per minute and per hour.
+ * Defaults 8/min and 60/h per session, 30/min and 300/h per IP; each is configurable (RATE_LIMIT_AI_GUIDE_*), so a
+ * venue where everyone shares one NAT address can raise the IP limits.
+ */
+export function guideLimits(env: Env): { perSession: RateWindow[]; perIp: RateWindow[] } {
+  return {
+    perSession: [
+      { limit: env.RATE_LIMIT_AI_GUIDE_PER_SESSION_MINUTE, windowSeconds: 60 },
+      { limit: env.RATE_LIMIT_AI_GUIDE_PER_SESSION_HOUR, windowSeconds: 3600 },
+    ],
+    perIp: [
+      { limit: env.RATE_LIMIT_AI_GUIDE_PER_IP_MINUTE, windowSeconds: 60 },
+      { limit: env.RATE_LIMIT_AI_GUIDE_PER_IP_HOUR, windowSeconds: 3600 },
+    ],
+  };
+}
 const MAX_REPLY_CHARS = 2000;
 const MAX_NOTE_CHARS = 300;
 const MAX_PLACE_CARDS = 6;
@@ -213,8 +225,9 @@ export class GuideService {
     if (this.llm.name === 'disabled' || !this.config.env.EXTERNAL_EFFECTS_ENABLED) {
       throw Errors.unavailable('AI_GUIDE_UNAVAILABLE', 'The Liwa Guide is not available right now; use search and the route planner');
     }
-    for (const w of GUIDE_LIMIT_PER_SESSION) this.limiter.consume(`ai-guide:session:${w.windowSeconds}`, scope, w.limit, w.windowSeconds);
-    if (actor.ip) for (const w of GUIDE_LIMIT_PER_IP) this.limiter.consume(`ai-guide:ip:${w.windowSeconds}`, actor.ip, w.limit, w.windowSeconds);
+    const limits = guideLimits(this.config.env);
+    for (const w of limits.perSession) this.limiter.consume(`ai-guide:session:${w.windowSeconds}`, scope, w.limit, w.windowSeconds);
+    if (actor.ip) for (const w of limits.perIp) this.limiter.consume(`ai-guide:ip:${w.windowSeconds}`, actor.ip, w.limit, w.windowSeconds);
     this.consumeDailyBudget();
     const region = await this.catalog.region(regionId);
     if (!region) throw Errors.notFound('Region not found');
@@ -222,6 +235,16 @@ export class GuideService {
     const centre = await this.catalog.regionCentre(region.id);
     if (!centre) throw Errors.unprocessable('GUIDE_NO_PLACES', 'There are no visible places in this region yet');
     return { region, origin: centre, originIsVisitor: false };
+  }
+
+  /**
+   * Whether a guide request could be served right now (feature flag for clients, A10): provider configured, external
+   * effects on and daily budget left. Rate limits are per caller and not reflected. Consumes nothing.
+   */
+  isAvailable(): boolean {
+    if (this.llm.name === 'disabled' || !this.config.env.EXTERNAL_EFFECTS_ENABLED) return false;
+    const used = Date.now() >= this.dailyResetAt ? 0 : this.dailyCount;
+    return used < this.config.env.AI_GUIDE_DAILY_LIMIT;
   }
 
   /** Process-wide daily cap on guide requests (cost control; 0 disables the guide). */

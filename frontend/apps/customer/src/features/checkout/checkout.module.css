@@ -1,16 +1,33 @@
 .back {
+  position: relative;
   justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
   height: 36px;
-  padding: 0 0.8rem 0 0.5rem;
+  padding-block: 0;
+  padding-inline: 0.5rem 0.8rem;
   border-radius: 999px;
   background: var(--surface-sunk);
   color: var(--ink);
   font-size: 0.88rem;
   font-weight: 500;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 0.18s var(--ease-out);
+}
+
+/* 44px touch target without a visual change. */
+.back::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.back:active {
+  transform: scale(0.97);
 }
 
 .progress {
@@ -72,6 +89,8 @@
 }
 
 .remove {
+  position: relative;
+  flex: none;
   display: grid;
   place-items: center;
   width: 32px;
@@ -81,6 +100,16 @@
   background: none;
   color: var(--muted);
   cursor: pointer;
+}
+
+.remove::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.remove:active {
+  transform: scale(0.92);
 }
 
 .remove:hover {
@@ -227,5 +256,363 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* ---------- Online order: line flags (FE-028 freshness) ---------- */
+
+.line {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.85rem;
+}
+
+.lineMain {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.lineName {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.lineAmount {
+  display: grid;
+  justify-items: end;
+  gap: 0.1rem;
+  padding-top: 0.15rem;
+}
+
+.was {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.lineIssue .lineName,
+.lineIssue .lineAmount > span:first-child {
+  color: var(--muted);
+}
+
+.flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.flag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0.1rem 0.65rem;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink-2);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.flagWarn {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.flagAction {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 0.18s var(--ease-out);
+}
+
+.flagAction::before {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+
+.flagAction:active {
+  transform: scale(0.96);
+}
+
+.goneRow {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 0.65rem 0.8rem;
+  border-radius: 14px;
+  background: var(--surface-sunk);
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.moneyRows {
+  display: grid;
+  gap: 0.35rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+
+.moneyRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Radio cards (how you get it, offers) ---------- */
+
+.choice {
+  margin: 0;
+  min-width: 0;
+  border: 0;
+}
+
+.choice:disabled {
+  opacity: 0.6;
+}
+
+.legend {
+  float: inline-start;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 0.1rem;
+}
+
+.legend + * {
+  clear: both;
+}
+
+.options {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  min-height: 56px;
+  padding: 0.85rem 1rem;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    box-shadow 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.option:active {
+  transform: scale(0.99);
+}
+
+.option:has(input:checked) {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.option input {
+  width: 20px;
+  height: 20px;
+  margin: 0.1rem 0 0;
+  accent-color: var(--ink);
+}
+
+.optionText {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.optionTitle {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-weight: 600;
+}
+
+.optionPrice {
+  flex: none;
+  font-weight: 600;
+}
+
+.textarea {
+  height: auto;
+  min-height: 96px;
+  padding-block: 0.85rem;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.fieldError {
+  color: var(--danger);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* ---------- Sticky primary action (thumb reach, above the tab bar) ---------- */
+
+.actionBar {
+  position: sticky;
+  z-index: 20;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 10px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.6rem;
+  padding-inline: 1.1rem 0.6rem;
+  border-radius: 20px;
+  background: var(--frost);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-l);
+  user-select: none;
+}
+
+.actionBar :where(button, a) {
+  flex: none;
+  min-height: 48px;
+  touch-action: manipulation;
+}
+
+.actionBarText {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.actionBarText strong {
+  font-size: 1.05rem;
+}
+
+@media (max-width: 380px) {
+  .actionBar :where(button, a) {
+    padding: 0 1rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .actionBar {
+    bottom: 16px;
+  }
+}
+
+/* ---------- AirPay panel extras ---------- */
+
+.airpayWrap {
+  display: grid;
+  gap: 1rem;
+}
+
+.cancelPayment {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--surface);
+  opacity: 0.75;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cancelPayment:disabled {
+  opacity: 0.4;
+}
+
+.approve,
+.decline {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.reorder {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.secondaryRow {
+  display: flex;
+  justify-content: center;
+}
+
+.secondaryRow button {
+  min-height: 44px;
+}
+
+/* ---------- Toast (above the tab bar) ---------- */
+
+.toastRegion {
+  position: fixed;
+  z-index: 60;
+  inset-inline: 0;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 84px);
+  display: flex;
+  justify-content: center;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  padding: 0.7rem 1rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-l);
+  animation: toastIn 0.28s var(--ease-out) both;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .toastRegion {
+    bottom: 96px;
   }
 }

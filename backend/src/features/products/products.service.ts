@@ -3,6 +3,7 @@ import { Db, Row } from '../../core/database/db';
 import { assertVersion } from '../../core/http/etag';
 import { Errors } from '../../core/http/errors';
 import { Cursor, decodeCursor, paginate } from '../../core/http/pagination';
+import { DomainEvent } from '../../core/messaging/outbox.types';
 import { Actor } from '../../core/security/actor';
 import { InventoryService, pgCode } from '../inventory/inventory.service';
 import { MediaService, PublicMediaDto } from '../media/media.service';
@@ -40,6 +41,11 @@ export interface ProductDto {
   variants: VariantDto[];
   version: number;
   media: Array<Omit<PublicMediaDto, 'altText'> & { altText: Localized }>;
+  /**
+   * Managed reads only (catalog, create/update responses): a regional moderation HIDE in force, with its reason, or
+   * null. A hidden product is absent from every public read whatever its status. Public reads omit the field.
+   */
+  moderation?: { hidden: true; reason: string } | null;
 }
 
 /** Read model for the checkout quote engine (current catalog data; the caller snapshots it). */
@@ -53,7 +59,13 @@ export interface SellableVariant {
   unitPriceMinor: number;
   taxCode: string | null;
   unit: string;
+  /**
+   * Whether this option can be sold now: the variant is active AND its product is not hidden by a regional moderation
+   * decision (A11). Quote/box/reservation callers refuse `active: false`, so a hidden product cannot be bought.
+   */
   active: boolean;
+  /** The product is hidden by a moderation decision (overlay; `productStatus` stays the merchant's own). */
+  moderationHidden: boolean;
   productStatus: ProductStatus;
   variantVersion: number;
 }
@@ -91,7 +103,7 @@ export class ProductsService {
     if (!isUuid(productId)) throw Errors.notFound('Product not found');
     const row = await this.db.maybeOne(
       `SELECT p.* FROM products p JOIN businesses b ON b.id = p.business_id
-        WHERE p.id = $1 AND p.status = 'ACTIVE' AND b.status = 'VERIFIED'
+        WHERE p.id = $1 AND p.status = 'ACTIVE' AND NOT p.moderation_hidden AND b.status = 'VERIFIED'
           AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.active)`,
       [productId],
     );
@@ -119,7 +131,11 @@ export class ProductsService {
     if (status === 'ARCHIVED') {
       throw Errors.unprocessable('INVALID_STATUS_TRANSITION', 'A new product starts as DRAFT or ACTIVE', [{ field: 'status' }]);
     }
-    if (status === 'ACTIVE') this.access.requireOperational(access);
+    if (status === 'ACTIVE') {
+      this.access.requireOperational(access);
+      // A product is created without options, so it cannot go on sale yet: add a price option, then publish.
+      throw noActiveVariants();
+    }
     return this.db.transaction(async () => {
       if (input.mediaIds?.length) await this.media.requireAttachable(access.businessId, input.mediaIds);
       const row = await this.db.one<{ id: string }>(
@@ -150,7 +166,15 @@ export class ProductsService {
       if (!row) throw Errors.notFound('Product not found');
       assertVersion(expectedVersion, row.version);
       const status: ProductStatus = input.status ?? row.status;
-      if (status === 'ACTIVE' && row.status !== 'ACTIVE') this.access.requireOperational(access);
+      if (status === 'ACTIVE' && row.status !== 'ACTIVE') {
+        this.access.requireOperational(access);
+        // Publishing needs at least one active price option, or the product would read "on sale" yet stay invisible.
+        const sellable = await this.db.maybeOne(`SELECT 1 FROM product_variants WHERE product_id = $1 AND business_id = $2 AND active LIMIT 1`, [
+          row.id,
+          access.businessId,
+        ]);
+        if (!sellable) throw noActiveVariants();
+      }
       if (input.mediaIds) {
         await this.media.requireAttachable(access.businessId, input.mediaIds);
         await this.replaceMedia(row.id, input.mediaIds);
@@ -261,6 +285,42 @@ export class ProductsService {
     });
   }
 
+  // --------------------------------------------------------------------------------------------- async inputs
+
+  /**
+   * `moderation.decided` consumer (resourceType PRODUCT). HIDE/RESTORE apply only when newer than the last applied
+   * decision (event occurredAt) and only to a product whose business is in the decision's region; DISMISS changes
+   * nothing. Moderation is an overlay: it never changes the merchant's status or bumps the product version, RESTORE
+   * never republishes a product the merchant took off sale, and publishing again cannot clear a HIDE.
+   */
+  async applyModerationDecision(event: DomainEvent): Promise<void> {
+    const p = event.payload as { reportId?: unknown; resourceType?: unknown; resourceId?: unknown; decision?: unknown; regionId?: unknown; reason?: unknown };
+    if (p.resourceType !== 'PRODUCT' || !isUuid(p.resourceId) || !isUuid(p.regionId)) return;
+    const decision = typeof p.decision === 'string' ? p.decision.trim().toUpperCase() : '';
+    const decidedAt = event.occurredAt;
+    if (decision === 'HIDE') {
+      const reason =
+        typeof p.reason === 'string' && p.reason.trim()
+          ? p.reason.trim().slice(0, 2000)
+          : `Hidden by moderation decision${isUuid(p.reportId) ? ` (report ${p.reportId})` : ''}`;
+      await this.db.exec(
+        `UPDATE products pr SET moderation_hidden = true, moderation_reason = $3, moderated_at = $4::timestamptz, updated_at = now()
+           FROM businesses b
+          WHERE pr.id = $1 AND b.id = pr.business_id AND b.region_id = $2
+            AND (pr.moderated_at IS NULL OR pr.moderated_at < $4::timestamptz)`,
+        [p.resourceId, p.regionId, reason, decidedAt],
+      );
+    } else if (decision === 'RESTORE') {
+      await this.db.exec(
+        `UPDATE products pr SET moderation_hidden = false, moderation_reason = NULL, moderated_at = $3::timestamptz, updated_at = now()
+           FROM businesses b
+          WHERE pr.id = $1 AND b.id = pr.business_id AND b.region_id = $2
+            AND (pr.moderated_at IS NULL OR pr.moderated_at < $3::timestamptz)`,
+        [p.resourceId, p.regionId, decidedAt],
+      );
+    }
+  }
+
   // --------------------------------------------------------------------------------------------- exported read
 
   /**
@@ -273,7 +333,7 @@ export class ProductsService {
     if (!ids.length || !isUuid(businessId)) return [];
     const rows = await this.db.query(
       `SELECT v.id, v.product_id, v.sku, v.label, v.price_minor, v.tax_code, v.unit, v.active, v.version,
-              p.name_en, p.name_ar, p.status AS product_status
+              p.name_en, p.name_ar, p.status AS product_status, p.moderation_hidden
          FROM product_variants v JOIN products p ON p.id = v.product_id AND p.business_id = v.business_id
         WHERE v.business_id = $1 AND v.id = ANY($2::uuid[])
         ORDER BY v.id`,
@@ -289,7 +349,8 @@ export class ProductsService {
       unitPriceMinor: Number(r.price_minor),
       taxCode: r.tax_code ?? null,
       unit: r.unit,
-      active: r.active,
+      active: r.active === true && r.moderation_hidden !== true,
+      moderationHidden: r.moderation_hidden === true,
       productStatus: r.product_status,
       variantVersion: r.version,
     }));
@@ -309,7 +370,7 @@ export class ProductsService {
     if (cursor && !validCursor(cursor)) throw Errors.badRequest('INVALID_CURSOR', 'The pagination cursor is invalid');
     const publicFilter =
       view === 'public'
-        ? `AND p.status = 'ACTIVE' AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.active)`
+        ? `AND p.status = 'ACTIVE' AND NOT p.moderation_hidden AND EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.active)`
         : '';
     const rows = await this.db.query<Row & { id: string; sort_key: number }>(
       `SELECT p.*, (extract(epoch FROM p.created_at) * 1000000)::bigint AS sort_key FROM products p
@@ -357,6 +418,11 @@ export class ProductsService {
         media: shown.map((m) => ({ ...m, altText: m.altText ?? name })),
       };
       if (p.description_en) dto.description = localized(p.description_en, p.description_ar);
+      if (view === 'managed') {
+        dto.moderation = p.moderation_hidden
+          ? { hidden: true, reason: String(p.moderation_reason ?? 'Hidden by moderation decision').slice(0, 2000) }
+          : null;
+      }
       return dto;
     });
   }
@@ -384,6 +450,12 @@ export class ProductsService {
       throw err;
     }
   }
+}
+
+function noActiveVariants() {
+  return Errors.unprocessable('NO_ACTIVE_VARIANTS', 'Add at least one active price option before putting this product on sale', [
+    { field: 'status', reason: 'NO_ACTIVE_VARIANTS' },
+  ]);
 }
 
 function skuTaken() {

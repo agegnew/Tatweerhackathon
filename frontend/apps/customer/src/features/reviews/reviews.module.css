@@ -1,0 +1,401 @@
+/* Ratings and reviews (cust-social). Logical properties only, so every piece reads right in Arabic.
+   Filled stars use one warm gold (3:1 or better on the surface), empty ones the faint line colour. */
+
+.stars,
+.starField,
+.fact,
+.summary {
+  --star: #a8731a;
+}
+
+/* ---------- Read-only stars ---------- */
+
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--star);
+  line-height: 0;
+}
+
+.star {
+  position: relative;
+  display: inline-flex;
+}
+
+.starHalf {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  clip-path: inset(0 50% 0 0);
+}
+
+:global(html[dir='rtl']) .starHalf {
+  clip-path: inset(0 0 0 50%);
+}
+
+/* ---------- Rating input: five radios drawn as stars ---------- */
+
+.starField {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.starRow {
+  display: flex;
+  gap: 0.15rem;
+  margin-inline-start: -0.4rem;
+}
+
+.starOption {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  color: var(--faint);
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    color 0.15s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.starOption:active {
+  transform: scale(0.9);
+}
+
+.starOn {
+  color: var(--star);
+}
+
+.starRadio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.starOption:has(.starRadio:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.starField:disabled .starOption {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.starWord {
+  min-height: 1.4em;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* ---------- Store page: rating fact and the reviews section ---------- */
+
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  margin-block: -10px;
+  color: inherit;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.fact:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.factStar {
+  color: var(--star);
+}
+
+.section {
+  display: grid;
+  gap: 1rem;
+  scroll-margin-block-start: 96px;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.summaryAverage {
+  font-size: 2.4rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+:global(html[dir='rtl']) .summaryAverage {
+  letter-spacing: 0;
+}
+
+.summaryText {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.more {
+  justify-self: start;
+}
+
+@media (max-width: 899px) {
+  .more {
+    width: 100%;
+  }
+}
+
+/* ---------- One review ---------- */
+
+.card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 1.15rem 0.5rem;
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.byline {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.author {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.assuranceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+}
+
+.refundPill {
+  height: 24px;
+  background: var(--surface-sunk);
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.body {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.reply {
+  display: grid;
+  gap: 0.25rem;
+  margin-block: 0.25rem;
+  padding-block: 0.35rem;
+  padding-inline: 0.85rem 0;
+  border-inline-start: 3px solid var(--green);
+}
+
+.replyLabel {
+  color: var(--green);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.cardFoot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---------- Order page: rate your visit ---------- */
+
+.later {
+  padding-inline: 0.25rem;
+}
+
+.mineSkeleton {
+  height: 140px;
+}
+
+.formCard {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.15rem 1.25rem 1.25rem;
+}
+
+.formHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: 0.85rem 1rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.textarea::placeholder {
+  color: var(--faint);
+}
+
+.textarea:focus {
+  outline: none;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.counter {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.formActions {
+  display: grid;
+  gap: 0.6rem;
+}
+
+@media (min-width: 900px) {
+  .formActions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .formActions > button {
+    width: auto;
+  }
+}
+
+.shownAs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.35rem;
+}
+
+.inlineAction {
+  justify-self: start;
+  min-height: 44px;
+}
+
+.nameBox {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: var(--surface-sunk);
+}
+
+.nameBox input {
+  background: var(--surface);
+}
+
+.nameActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.nameActions > button {
+  min-height: 44px;
+}
+
+.thanksHead {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.thanksIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.focusTarget:focus {
+  outline: none;
+}
+
+.focusTarget:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.mine {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: var(--surface-sunk);
+}
+
+.mineHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.mine .refundPill {
+  justify-self: start;
+  background: var(--surface);
+}
+
+.editButton {
+  min-height: 44px;
+}
+
+.stay {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  padding-block-start: 0.85rem;
+  border-block-start: 1px solid var(--line);
+}
+
+@media (max-width: 899px) {
+  .stay > button:first-of-type {
+    width: 100%;
+  }
+}

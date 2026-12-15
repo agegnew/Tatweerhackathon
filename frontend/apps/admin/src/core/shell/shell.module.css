@@ -1,0 +1,711 @@
+/* Admin shell (design §3.2/§3.3): 248px side nav from 1024px, frosted top bar + 5-slot tab bar below it.
+   Logical properties only, so everything mirrors in Arabic. */
+
+.app {
+  min-height: 100dvh;
+}
+
+.skip {
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-start: -100px;
+  z-index: calc(var(--z-toast) + 1);
+  padding: 0.6rem 1rem;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 600;
+  text-decoration: none;
+  --focus-color: var(--surface);
+}
+
+.skip:focus {
+  inset-block-start: 12px;
+}
+
+/* ---------- Side nav (desktop) ---------- */
+
+.sidebar {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: var(--z-chrome);
+    width: var(--sidebar-w);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 20px 12px 16px;
+    overflow-y: auto;
+    background: var(--surface);
+    border-inline-end: 1px solid var(--line);
+  }
+}
+
+.brandRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 8px 12px;
+}
+
+.brandLink {
+  display: inline-flex;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 10px;
+}
+
+.context {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+  margin-block-end: 8px;
+}
+
+.context:hover {
+  background: var(--press-wash);
+}
+
+.context:active {
+  transform: scale(0.98);
+}
+
+.contextText {
+  display: grid;
+  min-width: 0;
+}
+
+.contextName {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contextCaption {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.groupLabel {
+  padding: 16px 12px 6px;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.navList {
+  display: grid;
+  gap: 2px;
+}
+
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fade) var(--ease-out),
+    color var(--dur-fade) var(--ease-out);
+}
+
+.navLink:hover {
+  background: var(--hover-wash);
+  color: var(--ink);
+}
+
+.navLink:active {
+  background: var(--press-wash);
+}
+
+.navLink[aria-current='page'] {
+  background: var(--ink);
+  color: var(--surface);
+  --focus-color: var(--surface);
+}
+
+.navLabel {
+  flex: 1;
+  min-width: 0;
+}
+
+.navLink[aria-current='page'] .navCount {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.navCount {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  display: inline-grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.sideFooter {
+  margin-block-start: auto;
+  display: grid;
+  gap: 4px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--line);
+}
+
+.userRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 8px;
+}
+
+.userText {
+  display: grid;
+  min-width: 0;
+}
+
+.userName {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userRole {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.footerButton {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.footerButton:hover,
+.userButton:hover {
+  background: var(--hover-wash);
+}
+
+.footerButton:active,
+.userButton:active {
+  background: var(--press-wash);
+}
+
+/* The side nav's user row is the desktop way into the account sheet (visitor/business apps, sign-out explained). */
+.userButton {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--dur-fade) var(--ease-out);
+}
+
+.userButton > svg {
+  margin-inline-start: auto;
+  flex: none;
+  color: var(--muted);
+}
+
+.danger {
+  color: var(--danger);
+}
+
+/* ---------- Top bar (phones and tablets) ---------- */
+
+.topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-chrome);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: calc(var(--topbar-h) + var(--safe-top));
+  padding: var(--safe-top) var(--gutter) 0;
+  background: var(--frost);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  border-block-end: 1px solid var(--line);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (min-width: 1024px) {
+  .topbar {
+    display: none;
+  }
+}
+
+/* Sub-screens: a 44px back arrow where the brand sits, and the section title in the middle. */
+.backButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: -8px;
+  border-radius: 999px;
+  color: var(--ink);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: background-color var(--dur-fade) var(--ease-out);
+}
+
+.backButton:hover {
+  background: var(--hover-wash);
+}
+
+.backButton:active {
+  background: var(--press-wash);
+  transform: scale(0.94);
+}
+
+.topTitle {
+  justify-self: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 1.02rem;
+}
+
+.chipButton {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: var(--text-small);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fade) var(--ease-out),
+    transform var(--dur-press, 180ms) var(--ease-out);
+}
+
+.chipButton:active {
+  background: var(--press-wash);
+  transform: scale(0.97);
+}
+
+.chipButton span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avatarButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+  transition: transform var(--dur-press, 180ms) var(--ease-out);
+}
+
+.avatarButton:active {
+  transform: scale(0.94);
+}
+
+/* ---------- Content column ---------- */
+
+.column {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .column {
+    margin-inline-start: var(--sidebar-w);
+  }
+}
+
+.scope {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0.5rem var(--gutter);
+  color: var(--muted);
+  font-size: var(--text-small);
+  border-block-end: 1px solid var(--line);
+  background: var(--canvas);
+}
+
+.scope strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 1023px) {
+  .scope {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .scope {
+    padding-inline: var(--gutter-desktop);
+  }
+}
+
+.banners {
+  display: grid;
+  gap: 0;
+}
+
+.main {
+  padding: 20px var(--gutter) calc(var(--tabbar-h) + var(--safe-bottom) + 32px);
+}
+
+/* A sticky phone action bar sits above the tab bar: keep totals and buttons visible above both. */
+.app:has([data-action-bar]) .main {
+  padding-block-end: calc(var(--tabbar-h) + var(--safe-bottom) + 112px);
+}
+
+@media (min-width: 1024px) {
+  .main,
+  .app:has([data-action-bar]) .main {
+    padding: 28px var(--gutter-desktop) 64px;
+  }
+}
+
+.sectionTabs {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 16px var(--gutter) 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (min-width: 1024px) {
+  .sectionTabs {
+    padding-inline: var(--gutter-desktop);
+  }
+}
+
+.sectionTab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 500;
+  text-decoration: none;
+  transition: transform var(--dur-press, 180ms) var(--ease-out);
+}
+
+.sectionTab:active {
+  transform: scale(0.97);
+}
+
+.sectionTab[aria-current='page'] {
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: none;
+  --focus-color: var(--ink);
+}
+
+/* ---------- Tab bar (phones and tablets) ---------- */
+
+.tabbar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: var(--z-chrome);
+  height: calc(var(--tabbar-h) + var(--safe-bottom));
+  padding: 0 0.5rem var(--safe-bottom);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  background: var(--frost);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  border-block-start: 1px solid var(--line);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (min-width: 1024px) {
+  .tabbar {
+    display: none;
+  }
+}
+
+/* Hide the tab bar while typing on a phone, so the keyboard never covers a field (13-UI-UX §14). */
+@media (max-width: 1023px) {
+  .app:has(:is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):focus) .tabbar {
+    display: none;
+  }
+}
+
+.tab {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.2rem;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-micro);
+  font-weight: 500;
+  text-decoration: none;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: color var(--dur-fade) var(--ease-out);
+}
+
+.tab[aria-current='page'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tab:active {
+  transform: scale(0.96);
+}
+
+.tabLabel {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabBadge {
+  position: absolute;
+  inset-block-start: 9px;
+  inset-inline-start: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Sheets ---------- */
+
+.sheetList {
+  display: grid;
+  gap: 4px;
+}
+
+.sheetGroup {
+  padding: 12px 4px 4px;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.sheetRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--ink);
+  font-weight: 500;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    background-color var(--dur-fade) var(--ease-out),
+    transform var(--dur-press, 180ms) var(--ease-out);
+}
+
+.sheetRow:hover {
+  background: var(--hover-wash);
+}
+
+.sheetRow:active {
+  background: var(--press-wash);
+  transform: scale(0.98);
+}
+
+.sheetRow[aria-current='page'],
+.sheetRow[aria-current='true'] {
+  background: var(--surface-sunk);
+}
+
+.sheetIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--surface-sunk);
+  color: var(--ink-2);
+}
+
+.sheetText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.sheetCaption {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 400;
+}
+
+/* ---------- Gate and bare pages ---------- */
+
+.gate {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 2rem var(--gutter);
+}
+
+.gateInner {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.bare {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.bareTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: calc(16px + var(--safe-top)) var(--gutter) 0;
+}
+
+.bareMain {
+  width: 100%;
+  max-width: var(--content-narrow);
+  margin-inline: auto;
+  padding: 24px var(--gutter) 48px;
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+}
+
+.langButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--dur-press, 180ms) var(--ease-out);
+}
+
+.langButton:active {
+  transform: scale(0.97);
+}
+
+.offline {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-banner);
+}
+
+.needs {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+}
+
+.needs li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-small);
+}

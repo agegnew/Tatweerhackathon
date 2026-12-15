@@ -2,7 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { Db, Row } from '../../core/database/db';
 import { Errors } from '../../core/http/errors';
 import { Actor } from '../../core/security/actor';
-import { BusinessDto, VerificationDto } from '../businesses/business.dto';
+import { BranchesService } from '../businesses/branches.service';
+import {
+  AdminBusinessDetailDto,
+  AdminBusinessDto,
+  BusinessDto,
+  BusinessStatus,
+  BusinessStatusChangeDto,
+  VerificationDto,
+} from '../businesses/business.dto';
 import { BusinessLifecycleService, VerificationDecision } from '../businesses/business-lifecycle.service';
 import { BusinessesService } from '../businesses/businesses.service';
 import { AccessService } from '../memberships/access.service';
@@ -34,6 +42,7 @@ export class AdminService {
     private readonly access: AccessService,
     private readonly lifecycle: BusinessLifecycleService,
     private readonly businesses: BusinessesService,
+    private readonly branches: BranchesService,
   ) {}
 
   private async authorize(actor: Actor, regionId: string, permission: RegionPermission, businessId?: string): Promise<string> {
@@ -45,6 +54,75 @@ export class AdminService {
       }
     }
     return region.userId;
+  }
+
+  /** listRegionBusinesses — region.businesses.verify OR region.businesses.suspend; every status, newest first. */
+  async listBusinesses(
+    actor: Actor,
+    regionId: string,
+    filter: { status?: BusinessStatus; verificationStatus?: VerificationDto['status']; q?: string },
+    page: { cursor?: string; limit: number },
+  ): Promise<{ items: AdminBusinessDto[]; nextCursor: string | null }> {
+    await this.access.requireRegionAny(actor, regionId, BUSINESS_DIRECTORY_PERMISSIONS);
+    return this.lifecycle.listForRegion(regionId, filter, page);
+  }
+
+  /**
+   * getRegionBusiness — region.businesses.verify OR region.businesses.suspend. One business of the region in any
+   * status with its status reason and history, submissions, every branch and open-work counts. Read-only.
+   * Evidence references are private to reviewers: a member without region.businesses.verify (suspend duty only)
+   * sees every submission with an empty evidenceMediaIds list.
+   */
+  async getBusiness(actor: Actor, regionId: string, businessId: string): Promise<AdminBusinessDetailDto> {
+    const access = await this.access.requireRegionAny(actor, regionId, BUSINESS_DIRECTORY_PERMISSIONS);
+    const business = await this.lifecycle.getForRegion(regionId, businessId);
+    const submissions = await this.lifecycle.verificationsOf(businessId);
+    const verifications = access.permissions.has('region.businesses.verify')
+      ? submissions
+      : submissions.map((v) => ({ ...v, evidenceMediaIds: [] }));
+    const branches = await this.branches.listAllForBusiness(businessId);
+    const statusHistory = await this.statusHistory(businessId);
+    const counts = await this.openWork(regionId, businessId);
+    const detail: AdminBusinessDetailDto = { business, statusHistory, verifications, branches, counts };
+    const latest = verifications[0];
+    const current = statusHistory.find((h) => h.toStatus === business.status);
+    let reason: string | undefined;
+    if (business.status === 'REJECTED' && latest?.status === 'REJECTED') reason = latest.reason;
+    else if (business.status === 'DRAFT' && latest?.status === 'NEEDS_INFORMATION') reason = latest.reason;
+    else if (business.status === 'SUSPENDED' || business.status === 'ARCHIVED') reason = current?.reason;
+    if (reason) detail.statusReason = reason;
+    if (current) detail.statusChangedAt = current.at;
+    return detail;
+  }
+
+  /**
+   * Regulated status changes of one business from the audit trail (newest first, bounded). Named cross-feature
+   * administrative read over the core audit_events table, like listAudit.
+   */
+  private async statusHistory(businessId: string): Promise<BusinessStatusChangeDto[]> {
+    const rows = await this.db.query(
+      `SELECT a.action, a.resource_id, a.reason, a.detail, a.occurred_at FROM audit_events a
+        WHERE a.business_id = $1 AND a.action = ANY($2::text[])
+        ORDER BY a.occurred_at DESC, a.id DESC LIMIT 50`,
+      [businessId, Object.keys(STATUS_ACTIONS)],
+    );
+    return rows.map((r) => toStatusChange(r)).filter((c): c is BusinessStatusChangeDto => c !== null);
+  }
+
+  /**
+   * Open work about a business for the reviewer: active listings, open or appealed reports (on the business or its
+   * content) and unresolved help requests. Read-only counts over the products, moderation and support tables.
+   */
+  private async openWork(regionId: string, businessId: string): Promise<AdminBusinessDetailDto['counts']> {
+    return this.db.one(
+      `SELECT
+         (SELECT count(*) FROM products WHERE business_id = $1 AND status = 'ACTIVE')::int AS "activeProducts",
+         (SELECT count(*) FROM moderation_reports
+           WHERE region_id = $2 AND status IN ('OPEN','APPEALED')
+             AND (business_id = $1 OR (resource_type = 'BUSINESS' AND resource_id = $1)))::int AS "openReports",
+         (SELECT count(*) FROM support_cases WHERE business_id = $1 AND status IN ('OPEN','IN_PROGRESS','WAITING'))::int AS "openSupportCases"`,
+      [businessId, regionId],
+    );
   }
 
   async listPendingVerifications(actor: Actor, regionId: string, page: { cursor?: string; limit: number }) {
@@ -102,6 +180,55 @@ export class AdminService {
     );
     const { rows: items, nextCursor } = pageOf(rows as Array<Row & { id: string; cursor_at: string }>, page.limit);
     return { items: items.map(toAuditDto), nextCursor };
+  }
+}
+
+/** Either duty may open the regional business directory (reviewers verify, admins suspend and reinstate). */
+const BUSINESS_DIRECTORY_PERMISSIONS: readonly RegionPermission[] = ['region.businesses.verify', 'region.businesses.suspend'];
+
+const STATUS_ACTIONS: Record<string, true> = {
+  'business.created': true,
+  'business.verification.submitted': true,
+  'business.verification.decided': true,
+  'business.suspended': true,
+  'business.reinstated': true,
+  'business.archived': true,
+};
+
+const DECISIONS = new Set(['APPROVED', 'REJECTED', 'NEEDS_INFORMATION']);
+const STATUSES = new Set<string>(['DRAFT', 'PENDING_REVIEW', 'VERIFIED', 'REJECTED', 'SUSPENDED', 'ARCHIVED']);
+const asStatus = (v: unknown): BusinessStatus | undefined => (typeof v === 'string' && STATUSES.has(v) ? (v as BusinessStatus) : undefined);
+
+function toStatusChange(r: Row): BusinessStatusChangeDto | null {
+  const detail = (r.detail ?? {}) as Record<string, unknown>;
+  const at = new Date(r.occurred_at).toISOString();
+  const withReason = (c: BusinessStatusChangeDto): BusinessStatusChangeDto => (r.reason ? { ...c, reason: String(r.reason) } : c);
+  switch (r.action) {
+    case 'business.created':
+      return { event: 'CREATED', toStatus: 'DRAFT', at };
+    case 'business.verification.submitted': {
+      const c: BusinessStatusChangeDto = { event: 'SUBMITTED', toStatus: 'PENDING_REVIEW', at, verificationId: r.resource_id };
+      const from = asStatus(detail.fromStatus);
+      return from ? { ...c, fromStatus: from } : c;
+    }
+    case 'business.verification.decided': {
+      const to = asStatus(detail.toStatus);
+      if (!to || typeof detail.decision !== 'string' || !DECISIONS.has(detail.decision)) return null;
+      const c: BusinessStatusChangeDto = { event: detail.decision as BusinessStatusChangeDto['event'], toStatus: to, at, verificationId: r.resource_id };
+      return withReason({ ...c, fromStatus: asStatus(detail.fromStatus) ?? 'PENDING_REVIEW' });
+    }
+    case 'business.suspended':
+      return withReason({ event: 'SUSPENDED', fromStatus: 'VERIFIED', toStatus: 'SUSPENDED', at });
+    case 'business.reinstated': {
+      const c: BusinessStatusChangeDto = { event: 'REINSTATED', fromStatus: 'SUSPENDED', toStatus: 'VERIFIED', at };
+      return withReason(typeof detail.verificationId === 'string' ? { ...c, verificationId: detail.verificationId } : c);
+    }
+    case 'business.archived': {
+      const from = asStatus(detail.fromStatus);
+      return withReason({ event: 'ARCHIVED', ...(from ? { fromStatus: from } : {}), toStatus: 'ARCHIVED', at });
+    }
+    default:
+      return null;
   }
 }
 

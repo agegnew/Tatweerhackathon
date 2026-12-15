@@ -7,7 +7,7 @@ import { OutboxService } from '../../core/messaging/outbox.service';
 import { Actor, requireUserId } from '../../core/security/actor';
 import { AccessService } from '../memberships/access.service';
 import { cursorAtSql, pageOf, readCursor } from '../memberships/keyset';
-import { CampaignEconomicsService } from './campaign-economics.service';
+import { CampaignEconomicsService, ReadinessIssue, ReadinessReport } from './campaign-economics.service';
 import { CampaignStore } from './campaign-store';
 import {
   CampaignDto,
@@ -35,6 +35,19 @@ type Page = { cursor?: string; limit: number };
 export interface Ack {
   accepted: boolean;
   reference?: string;
+}
+
+/** getCampaignReadiness: the live publication checklist of the latest version (read-only). */
+export interface CampaignReadinessDto {
+  campaignId: string;
+  version: number;
+  ready: boolean;
+  /** The error publishCampaign would fail with now (null when ready). */
+  code: ReadinessReport['code'];
+  operatorAssigned: boolean;
+  funding: { committedMinor: number; commitments: number };
+  economics: { status: 'VALIDATED' | 'STALE' | 'NOT_VALIDATED'; validatedAt: string | null; costUpperBoundMinor: number | null };
+  issues: ReadinessIssue[];
 }
 
 /**
@@ -102,9 +115,39 @@ export class CampaignsService {
   }
 
   /**
+   * getCampaignReadiness (region.campaigns.manage): the publication checklist of the latest version, computed live by
+   * the same evaluation publishCampaign enforces (never stored, never a write): hub operator, recorded funding, the
+   * economics proof and every open gate. Lets any administrator's device show the same checklist.
+   */
+  async readiness(actor: Actor, regionId: string, campaignId: string): Promise<CampaignReadinessDto> {
+    await this.access.requireRegion(actor, regionId, 'region.campaigns.manage');
+    const c = await this.store.campaign(campaignId, regionId);
+    if (!c) throw Errors.notFound('Campaign not found');
+    const v = await this.store.latestVersion(c.id);
+    const report = await this.economics.evaluate(c, v);
+    const capacity = await this.store.capacity(v.id);
+    const funding = await this.store.funding(v.id);
+    const economicsIssue = report.issues.find((i) => i.gate === 'ECONOMICS');
+    return {
+      campaignId: c.id,
+      version: Number(v.version),
+      ready: report.ready,
+      code: report.code,
+      operatorAssigned: await this.store.hasActiveOperator(v.id, c.region_id),
+      funding: { committedMinor: funding.committedMinor, commitments: funding.commitments },
+      economics: {
+        status: economicsIssue ? (economicsIssue.reason as 'STALE' | 'NOT_VALIDATED') : 'VALIDATED',
+        validatedAt: capacity?.validated_at ? new Date(capacity.validated_at).toISOString() : null,
+        costUpperBoundMinor: capacity?.cost_upper_bound_minor !== null && capacity?.cost_upper_bound_minor !== undefined ? Number(capacity.cost_upper_bound_minor) : null,
+      },
+      issues: report.issues,
+    };
+  }
+
+  /**
    * listCampaignParticipations (region.campaigns.manage): participations of the latest version and, while a
    * successor is negotiated, of the published version (newest version first). Payouts are visible to the
-   * coordinating administrator but cannot be edited by them.
+   * coordinating administrator but cannot be edited by them. Items carry the business's public name (read-only join).
    */
   async listParticipations(actor: Actor, regionId: string, campaignId: string, page: Page): Promise<{ items: ParticipationDto[]; nextCursor: string | null }> {
     await this.access.requireRegion(actor, regionId, 'region.campaigns.manage');
@@ -114,8 +157,10 @@ export class CampaignsService {
     const versionIds = [latest.id, ...(c.published_version_id && c.published_version_id !== latest.id ? [c.published_version_id] : [])];
     const cur = readCursor(page.cursor);
     const rows = await this.db.query<Row & { id: string; cursor_at: string }>(
-      `SELECT p.*, v.version, v.campaign_id, v.terms_hash AS version_terms_hash, ${cursorAtSql('p.created_at')} AS cursor_at
+      `SELECT p.*, v.version, v.campaign_id, v.terms_hash AS version_terms_hash, ${cursorAtSql('p.created_at')} AS cursor_at,
+              b.name_en AS business_name_en, b.name_ar AS business_name_ar
          FROM campaign_participations p JOIN campaign_versions v ON v.id = p.campaign_version_id
+         JOIN businesses b ON b.id = p.business_id
         WHERE p.campaign_version_id = ANY($1::uuid[])
           AND ($2::timestamptz IS NULL OR (p.created_at, p.id) < ($2::timestamptz, $3::uuid))
         ORDER BY p.created_at DESC, p.id DESC LIMIT $4`,
@@ -663,9 +708,24 @@ export class CampaignsService {
       ...(await this.store.eligibleProducts(live, { maximumPerSku: perSku, available: true })),
       ...(await this.store.eligibleProducts(notLive, { maximumPerSku: perSku, available: false })),
     ]);
+    // Box availability of the served versions (counters owned by box checkout; read-only here).
+    const used = new Map(
+      (
+        await this.db.query<{ campaign_version_id: string; used: number }>(
+          `SELECT campaign_version_id, (reserved_boxes + sold_boxes)::int AS used FROM campaign_capacity WHERE campaign_version_id = ANY($1::uuid[])`,
+          [versions.map((v) => v.id)],
+        )
+      ).map((r) => [r.campaign_version_id, r.used]),
+    );
     return campaigns.map((c) => {
       const v = byId.get(c.published_version_id)!;
-      return toPublicCampaignDto(c, v, eligible.get(v.id) ?? [], statuses.get(c.id)!);
+      const dto = toPublicCampaignDto(c, v, eligible.get(v.id) ?? [], statuses.get(c.id)!);
+      const cap = c.kind === 'BOX' ? termsFromRow(v).rules?.maxBoxes : undefined;
+      if (typeof cap === 'number' && cap > 0) {
+        dto.remainingBoxes = Math.max(0, cap - (used.get(v.id) ?? 0));
+        dto.soldOut = dto.remainingBoxes === 0;
+      }
+      return dto;
     });
   }
 }

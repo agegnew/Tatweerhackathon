@@ -33,6 +33,14 @@ function idPath(prefix: string, id: unknown): string | undefined {
   return typeof id === 'string' ? `${prefix}/${id}` : undefined;
 }
 
+/**
+ * Paths are app routes, not API routes: customer pages live at the site root, merchant pages under the business app
+ * (`/business/{businessId}/…`, its own basePath). Links are only emitted to routes an app really serves.
+ */
+function businessAppPath(businessId: unknown, section: string, id: unknown): string | undefined {
+  return typeof businessId === 'string' && typeof id === 'string' ? `/business/${businessId}/${section}/${id}` : undefined;
+}
+
 export const TRANSACTIONAL_TEMPLATES: Record<string, TransactionalTemplate> = {
   'order.confirmed': {
     subjectField: 'orderId',
@@ -95,7 +103,7 @@ export const TRANSACTIONAL_TEMPLATES: Record<string, TransactionalTemplate> = {
       body: c.ar
         ? 'يمكنك تنزيل نسخة بياناتك الشخصية لفترة محدودة. سيُطلب منك تأكيد هويتك.'
         : 'You can download a copy of your personal data for a limited time. You will be asked to confirm it is you.',
-      actionPath: idPath('/settings/privacy', c.payload.privacyRequestId),
+      actionPath: '/account#privacy',
     }),
   },
   'reward.revoked': {
@@ -115,7 +123,16 @@ export const TRANSACTIONAL_TEMPLATES: Record<string, TransactionalTemplate> = {
       body: c.ar
         ? `تمت دعوة ${merchant(c)} إلى حملة مجتمعية. راجع الشروط بدقة؛ لا يوجد أي التزام قبل قبول عضو مخوّل.`
         : `${merchant(c)} was invited to a community campaign. Review the exact terms; nothing is committed until an authorized member accepts.`,
-      actionPath: idPath('/merchant/campaign-participations', c.payload.participationId),
+      actionPath: businessAppPath(c.payload.businessId, 'campaigns', c.payload.participationId),
+    }),
+  },
+  // A7: first merchant reply to a visitor's review (edits of the reply do not notify again). Recipient: `userId` = reviewer.
+  'review.replied': {
+    subjectField: 'reviewId',
+    render: (c) => ({
+      title: c.ar ? `ردّ ${merchant(c)} على تقييمك` : `${merchant(c)} replied to your review`,
+      body: c.ar ? 'افتح صفحة المتجر لقراءة الرد.' : 'Open the shop page to read the reply.',
+      actionPath: typeof c.payload.businessId === 'string' ? `/businesses/${c.payload.businessId}#reviews` : undefined,
     }),
   },
 };

@@ -1,9 +1,9 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, Patch, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Patch, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { requireIfMatch, setEtag } from '../../core/http/etag';
 import { Idempotent } from '../../core/http/idempotency';
-import { ok } from '../../core/http/pagination';
+import { list, ok } from '../../core/http/pagination';
 import { ZodPipe } from '../../core/http/zod.pipe';
 import { Actor, CurrentActor } from '../../core/security/actor';
 import { RequireActor, RequireUser } from '../../core/security/decorators';
@@ -27,6 +27,13 @@ const ClaimInput = z.strictObject({
   confirmedMerchantAndTotal: z.literal(true),
 });
 const TokenParam = z.string().min(1).max(512);
+const ListCheckoutsQuery = z.strictObject({
+  status: z.string().max(200).optional(),
+  source: z.string().max(50).optional(),
+  branchId: z.uuid().optional(),
+  cursor: z.string().max(500).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
 
 /** AirPay checkout composition, QR links and payer binding (BE-010, BE-011). */
 @Controller()
@@ -63,6 +70,21 @@ export class CheckoutsController {
     const checkout = await this.checkouts.edit(actor, businessId, checkoutId, requireIfMatch(ifMatch), body);
     setEtag(res, checkout.version);
     return ok(checkout);
+  }
+
+  /**
+   * listBusinessCheckouts — checkout.read, branch scope (B2): recent checkouts, newest first, to resume a sale on
+   * another device. `status` and `source` take comma-separated values; `source` defaults to IN_STORE.
+   */
+  @Get('businesses/:businessId/checkouts')
+  @RequireUser()
+  async listBusinessCheckouts(
+    @CurrentActor() actor: Actor,
+    @Param('businessId') businessId: string,
+    @Query(new ZodPipe(ListCheckoutsQuery)) query: z.infer<typeof ListCheckoutsQuery>,
+  ) {
+    const page = await this.checkouts.listForBusiness(actor, businessId, query);
+    return list(page.items, page.nextCursor);
   }
 
   /** getMerchantCheckout — checkout.read, branch scope. */

@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { createTestApp, TestApp } from '../support/harness';
 import { createUser } from '../support/factories/identity';
+import { contractProblems } from '../support/contract';
 import {
+  challengeInput,
   createActiveReward,
   createCustomer,
   createLoyaltyWorld,
@@ -116,10 +118,26 @@ describe('BE-018 funded rewards and atomic redemption', () => {
       expect(edited.status).toBe(200);
       expect(edited.body.data.quantityCap).toBe(7);
 
+      // B9: rewards are earned only by completing a challenge, so an unlinked reward cannot be activated.
+      const unlinked = await w.ownerClient.post(`${base}/${id}/activate`, undefined, { idempotencyKey: true });
+      expect(unlinked.status).toBe(422);
+      expect(unlinked.body.error.code).toBe('REWARD_NEEDS_CHALLENGE');
+      expect(unlinked.body.error.details).toEqual([{ field: 'challengeId' }]);
+      expect((await t.db.one(`SELECT status FROM reward_definitions WHERE id = $1`, [id])).status).toBe('DRAFT');
+      const challenge = await w.ownerClient.post(`/v1/businesses/${w.businessId}/challenges`, challengeInput(w.programId), { idempotencyKey: true });
+      expect(challenge.status).toBe(201);
+      const challengeId = challenge.body.data.id as string;
+      const linked = await w.ownerClient.patch(
+        `${base}/${id}`,
+        rewardInput(w.businessId, { challengeId, eligibleVariantIds: [w.variantId], quantityCap: 7, fundingReference: '  ' }),
+      );
+      expect(linked.status).toBe(200);
+      expect(linked.body.data.challengeId).toBe(challengeId);
+
       const unfunded = await w.ownerClient.post(`${base}/${id}/activate`, undefined, { idempotencyKey: true });
       expect(unfunded.status).toBe(422);
       expect(unfunded.body.error.code).toBe('UNFUNDED_REWARD');
-      await w.ownerClient.patch(`${base}/${id}`, rewardInput(w.businessId, { eligibleVariantIds: [w.variantId], quantityCap: 7 }));
+      await w.ownerClient.patch(`${base}/${id}`, rewardInput(w.businessId, { challengeId, eligibleVariantIds: [w.variantId], quantityCap: 7 }));
 
       // Unverified business cannot activate.
       await t.db.exec(`UPDATE businesses SET status = 'SUSPENDED' WHERE id = $1`, [w.businessId]);
@@ -135,7 +153,7 @@ describe('BE-018 funded rewards and atomic redemption', () => {
       expect(audit).toHaveLength(1);
       expect(audit[0].detail).toMatchObject({ quantityCap: 7, fundingReference: 'SIMULATED-MERCHANT-COMMITMENT-001' });
 
-      const locked = await w.ownerClient.patch(`${base}/${id}`, rewardInput(w.businessId, { eligibleVariantIds: [w.variantId], quantityCap: 9 }));
+      const locked = await w.ownerClient.patch(`${base}/${id}`, rewardInput(w.businessId, { challengeId, eligibleVariantIds: [w.variantId], quantityCap: 9 }));
       expect(locked.status).toBe(409);
       expect(locked.body.error.code).toBe('REWARD_NOT_DRAFT');
 
@@ -273,8 +291,11 @@ describe('BE-018 funded rewards and atomic redemption', () => {
         businessId: w.businessId,
         status: 'RESERVED',
         expiresAt: expect.any(String),
+        // B8: what is being redeemed, from the grant's frozen terms.
+        reward: { title: { en: 'Small coffee gift (synthetic)' }, kind: 'PRODUCT' },
         redemptionToken: expect.any(String),
       });
+      expect(contractProblems('Redemption', reservation)).toEqual([]);
       expect(reservation.redemptionToken.length).toBeGreaterThanOrEqual(32);
       expect(new Date(reservation.expiresAt).getTime() - Date.now()).toBeLessThanOrEqual(305_000); // 5 min TTL (DB clock tolerance)
       const stored = await t.db.one(`SELECT token_hash FROM reward_redemptions WHERE id = $1`, [reservation.id]);
@@ -315,6 +336,7 @@ describe('BE-018 funded rewards and atomic redemption', () => {
         businessId: w.businessId,
         status: 'CONFIRMED',
         expiresAt: expect.any(String),
+        reward: { title: { en: 'Small coffee gift (synthetic)' }, kind: 'PRODUCT' },
       });
       for (const r of confirms.filter((x) => x.status !== 201)) {
         expect(r.status).toBe(409);
@@ -337,6 +359,47 @@ describe('BE-018 funded rewards and atomic redemption', () => {
       expect(cancel.status).toBe(409);
       await t.drainOutbox();
       expect(await t.db.query(`SELECT * FROM notifications WHERE user_id = $1 AND deduplication_key LIKE 'tx:reward.redeemed:%'`, [customer.id])).toHaveLength(1);
+    });
+
+    it('B8: the owner and the redeeming business read a redemption with its reward summary, never the proof', async () => {
+      const { w, customer, grantId } = await grantWorld({ title: 'Free cardamom coffee (synthetic)' });
+      const reward = { title: { en: 'Free cardamom coffee (synthetic)' }, kind: 'PRODUCT' };
+      const first = await reserve(w, customer, grantId);
+      const own = await customer.client.get(`/v1/reward-redemptions/${first.id}`);
+      expect(own.status).toBe(200);
+      expect(own.body.data).toEqual({ id: first.id, rewardGrantId: grantId, businessId: w.businessId, status: 'RESERVED', expiresAt: first.expiresAt, reward });
+      expect(contractProblems('Redemption', own.body.data)).toEqual([]);
+
+      // The counter sees what a scanned code is for before confirming: same summary, never the proof or the customer.
+      const staff = await createStaff(t, w, ['rewards.redeem']);
+      const counterPath = `/v1/businesses/${w.businessId}/reward-redemptions/${first.id}`;
+      const counter = await staff.client.get(counterPath);
+      expect(counter.status).toBe(200);
+      expect(counter.body.data).toEqual(own.body.data);
+      expect(JSON.stringify(counter.body)).not.toContain(first.redemptionToken);
+      expect(JSON.stringify(counter.body)).not.toContain(customer.id);
+      expect((await (await createStaff(t, w, [])).client.get(counterPath)).status).toBe(403);
+      const other = await createLoyaltyWorld(t, { regionId: w.regionId });
+      expect((await other.ownerClient.get(`/v1/businesses/${other.businessId}/reward-redemptions/${first.id}`)).status).toBe(404);
+      expect((await (await createCustomer(t)).client.get(`/v1/reward-redemptions/${first.id}`)).status).toBe(404);
+      expect((await customer.client.get(counterPath)).status).toBe(404);
+      expect([400, 404]).toContain((await customer.client.get('/v1/reward-redemptions/not-a-uuid')).status);
+
+      // Cancel carries the summary too; the read follows the stored status.
+      const cancelled = await customer.client.post(`/v1/reward-redemptions/${first.id}/cancel`, undefined, { idempotencyKey: true });
+      expect(cancelled.status).toBe(201);
+      expect(cancelled.body.data).toMatchObject({ id: first.id, status: 'RELEASED', reward });
+      expect((await customer.client.get(`/v1/reward-redemptions/${first.id}`)).body.data.status).toBe('RELEASED');
+
+      // A RESERVED proof past its expiry reads EXPIRED before the expiry job records it (reads never write).
+      const second = await reserve(w, customer, grantId);
+      await t.db.exec(
+        `UPDATE reward_redemptions SET created_at = now() - interval '20 minutes', expires_at = now() - interval '1 minute' WHERE id = $1`,
+        [second.id],
+      );
+      expect((await customer.client.get(`/v1/reward-redemptions/${second.id}`)).body.data.status).toBe('EXPIRED');
+      expect((await staff.client.get(`/v1/businesses/${w.businessId}/reward-redemptions/${second.id}`)).body.data.status).toBe('EXPIRED');
+      expect((await t.db.one(`SELECT status FROM reward_redemptions WHERE id = $1`, [second.id])).status).toBe('RESERVED');
     });
 
     it('enforces ownership, merchant eligibility, self-dealing and staff branch coverage', async () => {

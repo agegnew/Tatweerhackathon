@@ -2,7 +2,7 @@
   "name": "@liwa/test-utils",
   "version": "0.1.0",
   "private": true,
-  "description": "Render helpers, fixture factories, mock handlers and fake clocks for tests. Owner: Simeion.",
+  "description": "Typed fixture factories built from real API samples, an ApiError factory and a fake clock, for unit tests.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
@@ -15,5 +15,8 @@
     "eslint": "10.16.0",
     "typescript": "5.9.3",
     "typescript-eslint": "8.74.0"
+  },
+  "dependencies": {
+    "@liwa/api-client": "workspace:*"
   }
 }

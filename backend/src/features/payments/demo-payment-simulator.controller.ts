@@ -42,6 +42,13 @@ export class DemoPaymentSimulatorController {
     const c = a ? await this.db.one(`SELECT * FROM checkouts WHERE id = $1`, [a.checkout_id]) : null;
     if (!a || !c || !this.checkouts.isBoundPayer(actor, c)) throw Errors.notFound('Payment attempt not found');
     if (!a.provider_reference) throw Errors.conflict('PAYMENT_NOT_STARTED', 'The simulated payment has not reached the provider yet');
+    // A real hosted payment page answers once: a second, contradictory outcome for a finished attempt would only
+    // produce a reconciliation case (the webhook path records every provider capture truthfully, never applies it).
+    if (a.status !== 'CREATED' && a.status !== 'PENDING') {
+      throw Errors.conflict('PAYMENT_STATE_CONFLICT', 'This simulated payment already has an outcome; start a new payment to try again', [
+        { status: a.status },
+      ]);
+    }
     sim.settle(a.provider_reference, body.outcome);
     const hook = sim.webhookFor(a.provider_reference, body.outcome);
     return ok(await this.webhooks.ingest(sim.name, Buffer.from(hook.rawBody, 'utf8'), hook.headers, actor.ip));

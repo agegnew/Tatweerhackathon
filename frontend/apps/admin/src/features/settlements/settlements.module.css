@@ -1,0 +1,83 @@
+/* Money › Settlements: cards only (phone and desktop), the release button full width inside its card. */
+
+.cards {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1024px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.card {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.1rem 1.15rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.card p {
+  margin: 0;
+}
+
+.business {
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.amounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1rem;
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--radius-m);
+  background: var(--surface-sunk);
+  font-variant-numeric: tabular-nums;
+}
+
+.amounts dt {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.amounts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.net {
+  grid-column: 1 / -1;
+}
+
+.net dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.35rem;
+}
+
+.recovery {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.none {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-m);
+  background: var(--surface-sunk);
+  color: var(--muted);
+  font-size: var(--text-small);
+}

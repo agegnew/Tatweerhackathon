@@ -1,0 +1,202 @@
+/* Shared biz-money pieces: the Simulated chip, tappable rows, chips, money rows. Logical properties only. */
+
+.sim {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 26px;
+  padding: 0 0.6rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.simSmall {
+  min-height: 22px;
+  padding: 0 0.5rem;
+  font-size: var(--text-micro);
+}
+
+/* Full-width tappable row (ListRow look): radius 20, card shadow, press feedback, chevron at the inline end. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 64px;
+  padding: 0.85rem 0.9rem 0.85rem 1rem;
+  border-radius: var(--radius-row, 20px);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform var(--dur-press, 120ms) var(--ease-out, ease-out), box-shadow var(--dur-press, 120ms) var(--ease-out, ease-out);
+}
+
+.row:active {
+  transform: scale(0.98);
+  box-shadow: var(--shadow-card), inset 0 0 0 100vmax var(--press-wash);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    box-shadow: var(--shadow-card-hover, var(--shadow-card));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .row:active {
+    transition: none;
+    transform: none;
+  }
+}
+
+.rowMain {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.rowTitle {
+  margin: 0;
+  overflow: hidden;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowCaption {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.rowBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.rowEnd {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--faint);
+}
+
+.rowValue {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rows {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Filter chips (more than 4 options): wrap, never scroll sideways. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform var(--dur-press, 120ms) var(--ease-out, ease-out);
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+.chip[aria-checked='true'],
+.chip[aria-pressed='true'] {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--surface);
+}
+
+.chipCount {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip,
+  .chip:active {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Label/amount lines (statements, summaries). */
+.moneyRows {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.moneyRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.moneyRow dt {
+  color: var(--muted);
+}
+
+.moneyRow dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.moneyTotal {
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.moneyTotal dt {
+  color: var(--ink);
+}
+
+.negative {
+  color: var(--danger);
+}
+
+.ltr {
+  unicode-bidi: isolate;
+}

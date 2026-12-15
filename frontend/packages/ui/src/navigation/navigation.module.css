@@ -1,0 +1,170 @@
+/* Segmented control, tabs, page header. */
+
+.segmented {
+  display: inline-grid;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-input, 14px);
+  background: var(--surface-sunk);
+}
+
+.segmentedBlock {
+  display: grid;
+  width: 100%;
+}
+
+.segment {
+  min-height: 40px;
+  padding: 0.35rem 0.85rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fade, 200ms) var(--ease-out),
+    color var(--dur-fade, 200ms) var(--ease-out),
+    box-shadow var(--dur-fade, 200ms) var(--ease-out);
+}
+
+.segment:hover:not([aria-checked='true'], :disabled) {
+  color: var(--ink);
+}
+
+.segment[aria-checked='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-s);
+}
+
+.segment:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.segment:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-color, var(--ink));
+  outline-offset: 1px;
+}
+
+/* ---------- Tabs ---------- */
+
+/* Scroll container: padding/margin 4px so focus outlines are never clipped. */
+.tabsScroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px;
+  margin: -4px;
+}
+
+.tabsScroll::-webkit-scrollbar {
+  display: none;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  min-width: max-content;
+  border-block-end: 1px solid var(--line);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  margin-block-end: -1px;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--dur-fade, 200ms) var(--ease-out),
+    border-color var(--dur-fade, 200ms) var(--ease-out);
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab[aria-selected='true'] {
+  border-block-end-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tab:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-color, var(--ink));
+  outline-offset: -2px;
+  border-radius: 10px 10px 0 0;
+}
+
+.tabPanel:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-color, var(--ink));
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+/* ---------- Page header ---------- */
+
+.pageHeader {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.pageBack {
+  justify-self: start;
+}
+
+.pageMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.pageHeadings {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: var(--text-title, clamp(1.6rem, 1.4rem + 0.8vw, 2rem));
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: var(--tracking-title, -0.025em);
+  overflow-wrap: anywhere;
+}
+
+.pageBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.pageSubtitle {
+  margin: 0;
+  color: var(--muted);
+}
+
+.pageActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}

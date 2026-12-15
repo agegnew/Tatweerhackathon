@@ -1,6 +1,6 @@
 import type { Row } from '../../core/database/db';
 import type { BusinessDto } from '../businesses/business.dto';
-import { Assurance, lineName, MoneySummary, PricedLineDto, SaleChannel, SaleLineSnapshot } from './sale-snapshot';
+import { Assurance, lineName, MoneySummary, PaymentMethod, PricedLineDto, SaleChannel, SaleLineSnapshot } from './sale-snapshot';
 
 export type OrderStatus = 'CONFIRMED' | 'PREPARING' | 'READY' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED';
 export type FinancialStatus = 'PAID' | 'REFUND_PENDING' | 'PARTIALLY_REFUNDED' | 'REFUNDED' | 'DISPUTED';
@@ -26,22 +26,46 @@ export interface FulfillmentViewDto {
   assignedOperatorDisplayName?: string;
 }
 
+/** Order line: the frozen PricedLine plus, for merchant views, what can still be refunded (B5). */
+export interface OrderLineDto extends PricedLineDto {
+  /** Merchant views only: paid allocation not yet refunded or reserved by an open refund, capped by the order's remainder. */
+  refundableMinor?: number;
+}
+
+/** Liwa Box child order, merchant views only (B5): the campaign and this merchant's payout frozen at payment. */
+export interface OrderBoxDto {
+  campaignId: string;
+  payoutMinor: number;
+}
+
 /** OpenAPI Order. */
 export interface OrderDto {
   id: string;
   reference: string;
   businessId: string;
+  /** The selling branch (B5). */
+  branchId?: string;
   checkoutId: string;
   orderGroupId?: string;
   channel: SaleChannel;
   status: OrderStatus;
   financialStatus: FinancialStatus;
-  lines: PricedLineDto[];
+  lines: OrderLineDto[];
   money: MoneySummary;
+  /** Merchant views only (B5): money still refundable on this order (completed and open refunds counted as used). */
+  refundableMinor?: number;
+  /** Merchant views of a Liwa Box child order only (B5). */
+  box?: OrderBoxDto;
   completedAt?: string;
+  /** When the order was placed (paid). */
+  createdAt?: string;
+  /** How the order was paid, from the frozen receipt header (absent on orders without one). */
+  paymentMethod?: PaymentMethod;
   assurance: Assurance;
   stampStatus: StampStatus;
   canReview?: true;
+  /** The signed-in buyer's own review of this order (GET /reviews/{reviewId}); customer viewer only. */
+  reviewId?: string;
   version: number;
   fulfillment: FulfillmentViewDto;
 }
@@ -52,8 +76,21 @@ export interface ReceiptDto {
   issuedAt: string;
   seller: BusinessDto;
   taxLabel?: string;
-  refunds: Array<{ refundId: string; amountMinor: number; status: string }>;
+  /** How the sale was paid, from the frozen receipt header (B4). */
+  paymentMethod?: PaymentMethod;
+  /** The selling branch name frozen at payment (B4). */
+  branchName?: string;
+  refunds: ReceiptRefundDto[];
   isDemo: true;
+}
+
+/** One refund on a receipt (B4 adds the reason and, once money is confirmed returned, when). */
+export interface ReceiptRefundDto {
+  refundId: string;
+  amountMinor: number;
+  status: string;
+  reason: string;
+  confirmedAt?: string;
 }
 
 /** OpenAPI ReceiptClaimProof. The raw claim secret appears only here, once, in a protected response. */

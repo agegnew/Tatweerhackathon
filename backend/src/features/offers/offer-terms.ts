@@ -215,6 +215,13 @@ export interface OfferDto {
   endsAt: string;
   status: OfferStatus;
   version: number;
+  /** Managed views only (B10): checkouts that used the offer (all versions) — paid (applied) and still holding a place (reserved). */
+  usage?: OfferUsageDto;
+}
+
+export interface OfferUsageDto {
+  applied: number;
+  reserved: number;
 }
 
 /** Status as observed now: a published/paused offer whose current terms ended reads ENDED even before the job runs. */

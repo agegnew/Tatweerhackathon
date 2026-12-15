@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AccountPage } from '@/features/auth';
+import { AccountPage } from '@/features/account';
 
 export const metadata: Metadata = { title: 'Your Liwa account' };
 

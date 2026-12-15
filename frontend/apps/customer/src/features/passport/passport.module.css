@@ -32,24 +32,33 @@
 
 .collect {
   text-decoration: none;
-  transition: box-shadow 0.2s var(--ease-out);
+  touch-action: manipulation;
+  transition:
+    box-shadow 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
 }
 
-.collect:hover {
-  box-shadow:
-    0 0 0 1px var(--line-strong),
-    var(--shadow-m);
+@media (hover: hover) {
+  .collect:hover {
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      var(--shadow-m);
+  }
+}
+
+.collect:active {
+  transform: scale(0.985);
 }
 
 .makers {
   display: flex;
-  padding-left: 12px;
+  padding-inline-start: 12px;
 }
 
 .makers img {
   width: 40px;
   height: 40px;
-  margin-left: -12px;
+  margin-inline-start: -12px;
   border-radius: 999px;
   object-fit: cover;
   border: 2.5px solid var(--surface);
@@ -77,6 +86,11 @@
   transition: transform 0.9s var(--ease-out);
 }
 
+/* transform-origin has no logical keyword: the fill grows from the inline start in Arabic too. */
+:global(html[dir='rtl']) .bar span {
+  transform-origin: right;
+}
+
 /* ---------- Stamp card ---------- */
 
 .card {
@@ -90,7 +104,7 @@
   overflow: hidden;
   isolation: isolate;
   color: #fff;
-  text-align: left;
+  text-align: start;
   font: inherit;
   background: #2b2d31;
   box-shadow:
@@ -125,8 +139,7 @@ button.card {
 .cardTop {
   position: absolute;
   top: 16px;
-  left: 18px;
-  right: 18px;
+  inset-inline: 18px;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -165,8 +178,7 @@ button.card {
 
 .cardBottom {
   position: absolute;
-  left: 16px;
-  right: 16px;
+  inset-inline: 16px;
   bottom: 16px;
   display: flex;
   justify-content: space-between;
@@ -204,7 +216,8 @@ button.card {
   font-size: 0.5rem;
   font-weight: 600;
   letter-spacing: 0.22em;
-  margin-right: -0.22em;
+  margin-inline-end: -0.22em;
+  direction: ltr;
   line-height: 1;
 }
 
@@ -217,6 +230,11 @@ button.card {
 
 .cardPending {
   filter: grayscale(0.55);
+}
+
+/* Pending and history cards: the same card, shorter. */
+.cardCompact {
+  height: 150px;
 }
 
 .cardPending::after {
@@ -261,17 +279,24 @@ button.card {
 .stacked {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline: 0;
   transition:
     transform 0.55s var(--ease-out),
     box-shadow 0.3s var(--ease-out);
 }
 
-.stacked:hover {
-  box-shadow:
-    0 2px 6px rgba(20, 21, 23, 0.14),
-    0 24px 48px rgba(20, 21, 23, 0.24);
+@media (hover: hover) {
+  .stacked:hover {
+    box-shadow:
+      0 2px 6px rgba(20, 21, 23, 0.14),
+      0 24px 48px rgba(20, 21, 23, 0.24);
+  }
+}
+
+button.card {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* The newest stamp drops into place with a short spring (approved motion note). */

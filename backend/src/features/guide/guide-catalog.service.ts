@@ -42,7 +42,7 @@ export interface GuidePlaceDetails extends GuidePlace {
   publicAddress: string | null;
   products: Array<RouteCandidate['products'][number] & { description: string }>;
   offers: string[];
-  challenges: Array<{ id: string; title: string }>;
+  challenges: Array<{ id: string; title: string; titleAr: string | null }>;
 }
 
 /**
@@ -137,7 +137,7 @@ export class GuideCatalog {
         `SELECT p.name_en, p.name_ar, p.category, p.description_en, min(v.price_minor) AS min_price
            FROM products p
            JOIN product_variants v ON v.product_id = p.id AND v.business_id = p.business_id AND v.active
-          WHERE p.business_id = $1 AND p.status = 'ACTIVE'
+          WHERE p.business_id = $1 AND p.status = 'ACTIVE' AND NOT p.moderation_hidden
           GROUP BY p.id ORDER BY min(v.price_minor), p.id LIMIT 15`,
         [place.businessId],
       ),
@@ -155,7 +155,7 @@ export class GuideCatalog {
         description: p.description_en,
       })),
       offers: offers.items.map((o) => o.title.en),
-      challenges: challenges.filter((c) => c !== null).map((c) => ({ id: c.id, title: c.title.en })),
+      challenges: challenges.filter((c) => c !== null).map((c) => ({ id: c.id, title: c.title.en, titleAr: c.title.ar ?? null })),
     };
   }
 

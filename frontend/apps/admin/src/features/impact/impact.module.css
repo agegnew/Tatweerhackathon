@@ -1,0 +1,622 @@
+/* Impact dashboard (admin-programs §2.1). Phone first: one column, tiles 2 per row at 360px, nothing scrolls sideways
+   except the chart inside its own card. Desktop (≥ 1024px): Who / What / Proof side by side. Logical properties only. */
+
+.page {
+  min-width: 0;
+}
+
+.body {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  transition: opacity var(--dur-fade) var(--ease-out);
+}
+
+/* The previous period stays on screen while the next one loads. */
+.stale {
+  opacity: 0.55;
+}
+
+/* ---- Hero ---------------------------------------------------------------------------------------------------- */
+
+.hero {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1.4rem 1.35rem 1.5rem;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.kicker {
+  margin: 0;
+  color: var(--green);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.heroLabel {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.heroValue {
+  margin: 0;
+  font-size: clamp(2.9rem, 2.2rem + 3.2vw, 4.25rem);
+  font-weight: 650;
+  line-height: 1.02;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.heroSplit {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.headline {
+  margin: 0.6rem 0 0;
+  max-width: 46rem;
+  font-size: 1.08rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* ---- Sections: Who / What / Proof ------------------------------------------------------------------------------ */
+
+.sections {
+  display: grid;
+  gap: 1.75rem;
+  min-width: 0;
+}
+
+.section {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.sectionHead {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-h2);
+  font-weight: 600;
+  letter-spacing: var(--tracking-h2);
+}
+
+.sectionHint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+/* Money values need the full row on phones. */
+.wide {
+  grid-column: 1 / -1;
+}
+
+.splitSub {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.titleIcon {
+  vertical-align: -3px;
+  color: var(--green);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: 600;
+  letter-spacing: var(--tracking-h3);
+}
+
+.cardSub {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+.defNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.45;
+}
+
+.figureWide {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1024px) {
+  .sections {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .section .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Trend and simulated activity: side by side when there is room. */
+.pair {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .pair {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* ---- What these numbers mean -------------------------------------------------------------------------------- */
+
+.meaning {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem 1.3rem;
+  border-radius: var(--radius-l);
+  background: var(--surface-sunk);
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .meaning {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.meaningList {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.55rem 0 0;
+  padding-inline-start: 1.1rem;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+/* ---- Daily trend chart ---------------------------------------------------------------------------------------- */
+
+.chartCard {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.2rem 1.2rem 1rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.chartHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.chartTitles {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.chartEmpty {
+  margin: 0;
+  padding: 1.5rem 0.5rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.swatchRecorded {
+  background: var(--green);
+}
+
+.swatchSimulated {
+  background: repeating-linear-gradient(45deg, var(--faint) 0 1.6px, #b4b6ba 1.6px 3.6px);
+}
+
+.plotFrame {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.yAxis {
+  position: relative;
+  min-width: 2.4rem;
+  color: var(--muted);
+  font-size: var(--text-micro);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.yUnit {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  font-weight: 600;
+}
+
+.yTick {
+  position: absolute;
+  inset-inline-end: 0;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.plotScroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  border-radius: 10px;
+  min-width: 0;
+  touch-action: pan-x pan-y;
+}
+
+.plotScroll:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+.plotInner {
+  position: relative;
+}
+
+.plotSvg {
+  display: block;
+  overflow: visible;
+}
+
+.gridLine {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.baseline {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.activeBand {
+  fill: var(--hover-wash);
+}
+
+.barRecorded {
+  fill: var(--green);
+}
+
+.barSimulated {
+  stroke: none;
+}
+
+.hatchBase {
+  fill: #b4b6ba;
+}
+
+.hatchLine {
+  fill: var(--faint);
+}
+
+.peakLabel {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.xLabel {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.tooltip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  gap: 0.3rem;
+  min-width: 11rem;
+  max-width: 15rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-l);
+  transform: translateX(-50%);
+  pointer-events: none;
+  font-size: var(--text-caption);
+}
+
+.tipDate {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.tipRow {
+  display: grid;
+  grid-template-columns: 10px auto;
+  align-items: center;
+  column-gap: 0.45rem;
+  margin: 0;
+}
+
+.tipRow strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.tipName {
+  grid-column: 2;
+  color: var(--muted);
+}
+
+.tipKey {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.tableCaption {
+  caption-side: bottom;
+  padding-block-start: 0.6rem;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  text-align: start;
+}
+
+.table th,
+.table td {
+  padding: 0.6rem 0.5rem;
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table thead th {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.table tbody th {
+  font-weight: 500;
+}
+
+.cellSub {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Present (full-screen slides) ------------------------------------------------------------------------------ */
+
+.present {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--ink);
+  color: var(--surface);
+  --focus-color: var(--surface);
+}
+
+.present::backdrop {
+  background: var(--ink);
+}
+
+.presentBody {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+  padding: calc(var(--safe-top) + 1rem) 1.25rem calc(var(--safe-bottom) + 1rem);
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.presentTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.presentMeta {
+  color: rgba(252, 252, 251, 0.72);
+  font-size: var(--text-small);
+}
+
+.presentClose,
+.presentButton {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgba(252, 252, 251, 0.1);
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-press) var(--ease-out), background var(--dur-press) var(--ease-out);
+}
+
+.presentClose:active,
+.presentButton:active {
+  transform: scale(0.96);
+}
+
+.presentButton:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.presentSlide {
+  display: grid;
+  align-content: center;
+  gap: 2rem;
+  max-width: 72rem;
+  width: 100%;
+  margin-inline: auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.presentTitle {
+  margin: 0;
+  color: #9fd3b9;
+  font-size: clamp(1.4rem, 1rem + 2vw, 2.2rem);
+  font-weight: 600;
+}
+
+.presentFigures {
+  display: grid;
+  gap: 1.5rem 2.5rem;
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .presentFigures {
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  }
+}
+
+.presentFigure {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.presentFigure dt {
+  color: rgba(252, 252, 251, 0.72);
+  font-size: clamp(0.95rem, 0.85rem + 0.4vw, 1.15rem);
+}
+
+.presentFigure dd {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+}
+
+.presentValue {
+  font-size: clamp(2.4rem, 1.6rem + 4vw, 4.5rem);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.presentNote {
+  margin: 0;
+  color: rgba(252, 252, 251, 0.72);
+  font-size: var(--text-small);
+}
+
+.presentNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+}
+
+.presentDots {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.dot,
+.dotOn {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(252, 252, 251, 0.3);
+}
+
+.dotOn {
+  width: 22px;
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body,
+  .presentClose,
+  .presentButton {
+    transition: none;
+  }
+}

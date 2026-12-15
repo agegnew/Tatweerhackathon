@@ -325,8 +325,9 @@ describe('BE-009 public map and discovery', () => {
       expect(all.body.data).toHaveLength(5);
       const flags = Object.fromEntries(all.body.data.map((l: any) => [l.branch.id, l.branch.isOpenNow]));
       for (const id of openIds) expect(flags[id]).toBe(true);
-      expect(flags[closedBranch.id]).toBeUndefined();
-      expect(flags[noHoursBranch.id]).toBeUndefined();
+      // A4: always a boolean — false when closed today or without weekly hours.
+      expect(flags[closedBranch.id]).toBe(false);
+      expect(flags[noHoursBranch.id]).toBe(false);
 
       const seen: string[] = [];
       let cursor: string | null = null;

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, errorMessage, resetCsrf } from '@/core/api';
 import { useSession } from '@/core/session';
 import { IconChevronLeft } from '@/core/ui/icons';
@@ -11,9 +11,9 @@ import a from './auth.module.css';
 
 const TERMS_VERSION = '2026-12-01';
 export const DEMO_VISITORS = [
-  { email: 'visitor@example.invalid', note: 'Has one stamp' },
-  { email: 'visitor2@example.invalid', note: 'Empty passport' },
-];
+  { account: 'visitor', email: 'visitor@example.invalid', name: 'Mariam', note: 'Visitor' },
+  { account: 'visitor2', email: 'visitor2@example.invalid', name: 'Omar', note: 'New visitor' },
+] as const;
 
 /** Only same-site paths, so a crafted link cannot send a signed-in visitor elsewhere. */
 function safeNext(raw: string | null): string {
@@ -31,10 +31,42 @@ export function SignInPage() {
   const [demoCode, setDemoCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [showEmail, setShowEmail] = useState(() => Boolean(params.get('email')));
+  const [demoBusy, setDemoBusy] = useState<string | null>(null);
+  const autoDemo = useRef(false);
 
   useEffect(() => {
     if (me) router.replace(next);
   }, [me, next, router]);
+
+  /** One tap: the demo server issues the session directly (no OTP). */
+  async function demoSignIn(account: string) {
+    setDemoBusy(account);
+    setError('');
+    try {
+      await api.post('/dev/demo-sessions', { account });
+      resetCsrf();
+      await refresh();
+      router.replace(next);
+    } catch (err) {
+      setError(errorMessage(err));
+      setDemoBusy(null);
+    }
+  }
+
+  // `?demo=visitor` signs straight in (links from the /demo hub).
+  useEffect(() => {
+    const wanted = params.get('demo');
+    if (autoDemo.current || !wanted) return;
+    if (!DEMO_VISITORS.some((d) => d.account === wanted)) return;
+    const id = setTimeout(() => {
+      if (autoDemo.current) return;
+      autoDemo.current = true;
+      void demoSignIn(wanted);
+    }, 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per page load
+  }, [params]);
 
   async function requestCode(id = identifier) {
     setBusy(true);
@@ -83,10 +115,10 @@ export function SignInPage() {
             ليوا
           </span>
         </span>
-        <h1 className={u.title}>{challenge ? 'Enter your code' : 'Sign in to Liwa'}</h1>
-        <p className={u.muted}>
-          {challenge ? `We sent a 6-digit code to ${challenge.destination}.` : 'Use your email or UAE mobile number. We send a one-time code, so there is no password to remember.'}
-        </p>
+        <h1 className={u.title}>{challenge ? 'Enter your code' : 'Sign in'}</h1>
+        {(challenge || showEmail) && (
+          <p className={u.muted}>{challenge ? `Code sent to ${challenge.destination}` : 'We send a one-time code.'}</p>
+        )}
       </div>
 
       {error && (
@@ -95,7 +127,38 @@ export function SignInPage() {
         </p>
       )}
 
-      {!challenge ? (
+      {!challenge && !showEmail ? (
+        <section className={a.roles} aria-label="Pick a role">
+          <div className={a.roleGrid}>
+            {DEMO_VISITORS.map((d) => (
+              <button
+                key={d.account}
+                type="button"
+                className={a.roleCard}
+                disabled={demoBusy !== null}
+                aria-busy={demoBusy === d.account}
+                onClick={() => void demoSignIn(d.account)}
+              >
+                <span className={a.roleAvatar} aria-hidden="true">
+                  {d.name.slice(0, 1)}
+                </span>
+                <span className={a.roleText}>
+                  <span className={a.roleName}>{d.name}</span>
+                </span>
+                <span className={a.roleChip}>{demoBusy === d.account ? '…' : d.note}</span>
+              </button>
+            ))}
+          </div>
+          <div className={a.roleLinks}>
+            <button type="button" className={u.textButton} onClick={() => setShowEmail(true)}>
+              Use email instead
+            </button>
+            <a className={u.textButton} href="/business/sign-in">
+              I sell in Liwa
+            </a>
+          </div>
+        </section>
+      ) : !challenge ? (
         <form
           className={`${u.card} ${u.cardPad}`}
           onSubmit={(e) => {
@@ -172,38 +235,9 @@ export function SignInPage() {
         </form>
       )}
 
-      {!challenge && (
-        <section className={a.demo} aria-labelledby="demo-title">
-          <h2 id="demo-title" className={u.h3}>
-            Trying the demo?
-          </h2>
-          <p className={`${u.small} ${u.muted}`}>Sign in as a demo visitor. The code shows on screen and payments use the AirPay simulator, so no card is charged.</p>
-          <div className={a.demoList}>
-            {DEMO_VISITORS.map((d) => (
-              <button
-                key={d.email}
-                type="button"
-                className={a.demoVisitor}
-                disabled={busy}
-                onClick={() => {
-                  setIdentifier(d.email);
-                  void requestCode(d.email);
-                }}
-              >
-                <span className={a.demoEmail}>{d.email}</span>
-                <span className={`${u.caption} ${u.muted}`}>{d.note}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <p className={`${u.small} ${u.muted}`}>
-        New to Liwa? Signing in with a new email creates your visitor account.{' '}
-        <Link className={u.link} href="/">
-          Back to the map
-        </Link>
-      </p>
+      <Link className={`${u.small} ${u.link}`} href="/">
+        Back to the map
+      </Link>
     </div>
   );
 }

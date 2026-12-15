@@ -107,7 +107,7 @@
 .tabBadge {
   position: absolute;
   top: 9px;
-  left: calc(50% + 6px);
+  inset-inline-start: calc(50% + 6px);
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
@@ -136,7 +136,8 @@
     left: 16px;
     right: 16px;
     height: 60px;
-    padding: 0 0.6rem 0 1.25rem;
+    padding-block: 0;
+    padding-inline: 1.25rem 0.6rem;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
@@ -203,6 +204,74 @@
   .mainImmersive {
     padding: 0;
   }
+}
+
+/* Desktop top bar fit (design §7.3): from 900 to 1199px "Plan my day" becomes "Plan" and the right-group buttons show
+   only their icon and count (their aria-label keeps the full words). From 1200px everything shows in full. */
+.navShort,
+.topbarCount {
+  display: none;
+}
+
+/* Language switch in the top bar: a globe and the other language's name, in that language's font. */
+.langToggle {
+  gap: 0.4rem;
+}
+
+.langLabel:lang(ar) {
+  font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+@media (min-width: 900px) and (max-width: 1199px) {
+  .navLong,
+  .topbarLabel {
+    display: none;
+  }
+
+  .navShort,
+  .topbarCount {
+    display: inline;
+  }
+
+  /* Globe only; the name stays in the accessibility tree (not display: none), so the button keeps its name. */
+  .langToggle {
+    width: 40px;
+    padding: 0;
+  }
+
+  .langLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Arabic (html dir="rtl", set by LocaleRoot) ---------- */
+
+/* Noto Sans Arabic first, and no negative tracking: it breaks cursive joining. */
+:global(html[dir='rtl']) .shell {
+  font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+:global(html[dir='rtl']) .display,
+:global(html[dir='rtl']) .title,
+:global(html[dir='rtl']) .h2,
+:global(html[dir='rtl']) .h3,
+:global(html[dir='rtl']) .btn,
+:global(html[dir='rtl']) .totalAmount {
+  letter-spacing: 0;
+}
+
+/* Directional icons (chevrons, back arrows, sign-out) mirror in Arabic: className={ICON_FLIP_RTL} from ./icons.
+   Never QR codes, logos, photos or the map. */
+:global(html[dir='rtl']) .shell :global(.liwa-flip-rtl) {
+  transform: scaleX(-1);
 }
 
 /* ---------- Layout ---------- */

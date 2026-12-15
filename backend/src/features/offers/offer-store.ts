@@ -72,6 +72,30 @@ export class OfferStore {
     return { total: row.total, mine: row.mine };
   }
 
+  /**
+   * Usage summary per offer for the managed views (B10), with the same liveness rule as {@link usageCounts}: APPLIED
+   * usages, and RESERVED usages whose checkout still holds capacity (paid, payment pending, or open within its hold).
+   */
+  async usageSummaries(offerIds: string[]): Promise<Map<string, { applied: number; reserved: number }>> {
+    const ids = [...new Set(offerIds)].filter(isUuid);
+    const out = new Map<string, { applied: number; reserved: number }>();
+    if (!ids.length) return out;
+    const rows = await this.db.query<{ offer_id: string; applied: number; reserved: number }>(
+      `SELECT v.offer_id,
+              count(*) FILTER (WHERE u.status = 'APPLIED')::int AS applied,
+              count(*) FILTER (WHERE u.status = 'RESERVED' AND (c.status IN ('PAYMENT_PENDING','PAID')
+                                                               OR (c.status = 'OPEN' AND c.reservation_expires_at > now())))::int AS reserved
+         FROM offer_usages u
+         JOIN offer_versions v ON v.id = u.offer_version_id
+         JOIN checkouts c ON c.id = u.checkout_id
+        WHERE v.offer_id = ANY($1::uuid[])
+        GROUP BY v.offer_id`,
+      [ids],
+    );
+    for (const r of rows) out.set(r.offer_id, { applied: r.applied, reserved: r.reserved });
+    return out;
+  }
+
   /** Audience evidence for an authenticated user (ALL needs none). */
   async audienceMet(audience: OfferAudience, businessId: string, userId: string | null): Promise<boolean> {
     if (audience === 'ALL') return true;

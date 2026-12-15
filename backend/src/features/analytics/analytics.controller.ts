@@ -34,3 +34,16 @@ export class RegionalAnalyticsController {
     return ok(await this.analytics.regionalReport(actor, regionId, window));
   }
 }
+
+/** The admin Impact page (FE admin landing). Private aggregates: default Cache-Control: no-store. */
+@Controller('admin/regions/:regionId/impact')
+@RequireUser()
+export class RegionalImpactController {
+  constructor(private readonly analytics: AnalyticsService) {}
+
+  /** getRegionalImpact - region.analytics.read. */
+  @Get()
+  async getRegionalImpact(@CurrentActor() actor: Actor, @Param('regionId', Uuid) regionId: string, @Query(Window) window: ReportWindow) {
+    return ok(await this.analytics.regionalImpact(actor, regionId, window));
+  }
+}

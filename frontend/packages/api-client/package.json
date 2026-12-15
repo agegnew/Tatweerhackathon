@@ -2,18 +2,26 @@
   "name": "@liwa/api-client",
   "version": "0.1.0",
   "private": true,
-  "description": "Client generated from api/openapi.yaml plus the transport wrapper (cookies, CSRF, Idempotency-Key, If-Match). Owner: Simeion.",
+  "description": "Types generated from docs/.../api/openapi.yaml plus a small same-origin transport (CSRF, Idempotency-Key, If-Match, typed errors).",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./extras": "./src/extras.ts",
+    "./schema": "./src/generated/schema.d.ts"
   },
   "scripts": {
+    "generate": "node scripts/generate.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run"
   },
   "devDependencies": {
     "eslint": "10.16.0",
+    "openapi-typescript": "7.10.1",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.74.0"
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.3",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   }
 }

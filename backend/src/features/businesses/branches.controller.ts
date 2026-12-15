@@ -1,16 +1,24 @@
-import { Body, Controller, Get, Header, Headers, HttpCode, Param, Patch, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Headers, HttpCode, Param, Patch, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { requireIfMatch, setEtag } from '../../core/http/etag';
 import { Idempotent } from '../../core/http/idempotency';
 import { list, ok, PageQuery } from '../../core/http/pagination';
-import { ZodPipe } from '../../core/http/zod.pipe';
+import { ZodPipe, zQueryInt } from '../../core/http/zod.pipe';
 import { Actor, CurrentActor } from '../../core/security/actor';
 import { RequireUser } from '../../core/security/decorators';
 import { BranchesService } from './branches.service';
 import { BranchExceptionInput, BranchInput } from './schemas';
 
 const Uuid = new ZodPipe(z.uuid());
+const LocalDate = new ZodPipe(z.iso.date());
+
+/** listBranchExceptions query: `from` is a branch-local date (default today); keyset cursor by local date. */
+const ExceptionListQuery = z.strictObject({
+  from: z.iso.date().optional(),
+  cursor: z.string().min(1).max(200).optional(),
+  limit: zQueryInt(1, 100).default(50),
+});
 
 @Controller('businesses/:businessId')
 export class BranchesController {
@@ -67,6 +75,32 @@ export class BranchesController {
     const branch = await this.branches.update(actor, businessId, branchId, expected, body);
     setEtag(res, branch.version);
     return ok(branch);
+  }
+
+  /** listBranchExceptions — branches.read for that branch; special days from `from` (default today), soonest first. */
+  @Get('branches/:branchId/exceptions')
+  @RequireUser()
+  async listBranchExceptions(
+    @CurrentActor() actor: Actor,
+    @Param('businessId', Uuid) businessId: string,
+    @Param('branchId', Uuid) branchId: string,
+    @Query(new ZodPipe(ExceptionListQuery)) query: z.infer<typeof ExceptionListQuery>,
+  ) {
+    const { items, nextCursor } = await this.branches.listExceptions(actor, businessId, branchId, query);
+    return list(items, nextCursor);
+  }
+
+  /** removeBranchException — branches.write for that branch; the weekly hours apply again on that date (audited). */
+  @Delete('branches/:branchId/exceptions/:localDate')
+  @HttpCode(200)
+  @RequireUser()
+  async removeBranchException(
+    @CurrentActor() actor: Actor,
+    @Param('businessId', Uuid) businessId: string,
+    @Param('branchId', Uuid) branchId: string,
+    @Param('localDate', LocalDate) localDate: string,
+  ) {
+    return ok(await this.branches.removeException(actor, businessId, branchId, localDate));
   }
 
   /** setBranchException — branches.write for that branch; closure/override for one local date. */

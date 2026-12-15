@@ -1,16 +1,32 @@
+/* Back pill: 36px to look at, 44px to tap (the ::before widens the hit area). Logical padding for Arabic. */
 .back {
+  position: relative;
   justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
   height: 36px;
-  padding: 0 0.8rem 0 0.5rem;
+  padding-block: 0;
+  padding-inline: 0.5rem 0.8rem;
   border-radius: 999px;
   background: var(--surface-sunk);
   color: var(--ink);
   font-size: 0.88rem;
   font-weight: 500;
   text-decoration: none;
+  user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.18s var(--ease-out);
+}
+
+.back::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.back:active {
+  transform: scale(0.97);
 }
 
 .list {
@@ -20,7 +36,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 64px 1fr auto;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.9rem;
   padding: 0.75rem;
@@ -31,19 +47,22 @@
     var(--shadow-s);
   color: inherit;
   text-decoration: none;
+  touch-action: manipulation;
   transition:
     box-shadow 0.2s var(--ease-out),
     transform 0.18s var(--ease-out);
 }
 
-.row:hover {
-  box-shadow:
-    0 0 0 1px var(--line-strong),
-    var(--shadow-m);
+@media (hover: hover) {
+  .row:hover {
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      var(--shadow-m);
+  }
 }
 
 .row:active {
-  transform: scale(0.99);
+  transform: scale(0.98);
 }
 
 .rowPhoto {
@@ -62,10 +81,20 @@
 .rowName {
   font-weight: 600;
   letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowCaption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .badges {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.35rem;
   margin-top: 0.2rem;
 }
@@ -80,6 +109,12 @@
 
 .rowEnd svg {
   color: var(--faint);
+}
+
+.more {
+  justify-self: center;
+  min-height: 44px;
+  touch-action: manipulation;
 }
 
 .empty {
@@ -116,7 +151,7 @@
   border-radius: 999px;
   background: var(--green-soft);
   color: var(--green);
-  animation: pop 0.6s var(--ease-spring) both;
+  animation: pop 0.3s var(--ease-spring) both;
 }
 
 @keyframes pop {
@@ -130,41 +165,119 @@
   }
 }
 
-.timeline {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
+/* ---------- Order progress (vertical steps: readable at 360px, the same in both directions) ---------- */
+
+.progressCard {
+  gap: 0.85rem;
 }
 
-.timeline li {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding-top: 0.65rem;
-  border-top: 3px solid var(--line-strong);
+.steps {
+  display: grid;
+  margin: 0;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  padding-bottom: 1rem;
   color: var(--muted);
-  font-size: 0.88rem;
   font-weight: 500;
 }
 
-.tick {
-  display: inline-grid;
+.step:last-child {
+  padding-bottom: 0;
+}
+
+.step::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 11px;
+  top: 26px;
+  bottom: 2px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+
+.step:last-child::before {
+  display: none;
+}
+
+.stepLineDone::before {
+  background: var(--green);
+}
+
+.stepDot {
+  display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line-strong);
+}
+
+.stepText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-height: 24px;
+  line-height: 1.35;
+}
+
+.stepReached {
+  color: var(--ink);
+}
+
+.stepReached .stepDot {
+  background: var(--green);
+  color: #fff;
+  box-shadow: none;
+}
+
+.stepCurrent {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.stepCurrent .stepDot {
+  background: var(--ink);
+  box-shadow: 0 0 0 4px rgba(20, 21, 23, 0.08);
+}
+
+.nowPill {
+  height: 22px;
+  font-size: 0.72rem;
+}
+
+.cancelled {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.collect {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  border-radius: 16px;
   background: var(--surface-sunk);
 }
 
-.reached {
-  color: var(--green) !important;
-  border-top-color: var(--green) !important;
+.reference {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  user-select: all;
 }
 
-.reached .tick {
-  background: var(--green);
-  color: #fff;
-}
+/* ---------- Meta list ---------- */
 
 .meta {
   display: grid;
@@ -189,11 +302,115 @@
 }
 
 .meta dt {
+  flex: none;
   color: var(--muted);
 }
 
 .meta dd {
   margin: 0;
+  min-width: 0;
   font-weight: 500;
-  text-align: right;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+/* Subtotal, discount, delivery and fee under the items (only when one of them is not zero). */
+.sums {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+}
+
+.sums div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--muted);
+}
+
+.sums dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Refunds ---------- */
+
+.refunds {
+  display: grid;
+  padding: 0.25rem 1.1rem;
+}
+
+.refundRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.85rem;
+  padding: 0.85rem 0;
+}
+
+.refundRow + .refundRow {
+  border-top: 1px solid var(--line);
+}
+
+.refundAmount {
+  font-weight: 600;
+}
+
+/* ---------- Need help ---------- */
+
+.helpLinks {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.helpLink {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 56px;
+  padding: 0.6rem 0.9rem;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+  touch-action: manipulation;
+  transition: transform 0.18s var(--ease-out);
+}
+
+.helpLink:active {
+  transform: scale(0.98);
+}
+
+.helpLink > svg:last-child {
+  color: var(--faint);
+}
+
+.helpLinkText {
+  display: grid;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Text links in the actions row ("Back to the map") are 44px tap targets too. */
+.actions > :global(a),
+.actions > :global(button) {
+  min-height: 44px;
+}
+
+@media (max-width: 480px) {
+  .actions > :global(a),
+  .actions > :global(button) {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
 }

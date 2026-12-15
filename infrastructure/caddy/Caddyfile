@@ -1,10 +1,48 @@
 # Public edge for staging/demo (16-DEPLOYMENT §2). TLS certificates are obtained automatically for LIWA_SITE_ADDRESS.
+# One origin, four upstreams: /v1 + /health -> API, /business -> business app, /admin -> admin app, the rest -> customer.
+# The compose file mounts this DIRECTORY (not the file), so after an edit on a running host apply it without downtime:
+#   docker compose ... exec -T proxy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+# (release.sh does this on every release). An invalid file is rejected and the running config stays.
+
+# What the edge never logs. Used by the access log (site block) and by Caddy's own log (global options), which records
+# the full request when a proxied response is cut short, e.g. a phone that loses signal mid-download.
+# - Cookies, authorization and CSRF headers.
+# - Next's router headers: on a client navigation they carry the current route's params (an invite token included).
+# - One-time secrets in a path, in the request URI, the Referer of every request made from such a page, and the
+#   Location of a redirect to one: team invitations (/business/invite/<t>, /invitations/<t>, /v1/invitations/<t>/accept),
+#   unsubscribe links (/unsubscribe/<t>, /v1/unsubscribe/<t>), checkout QR tokens (/v1/checkout-links/<t>[/claim], also
+#   as /api/v1/...), receipt claims (/v1/receipt-claims/<t>) and signed media URLs (/v1/media/objects/upload|private/<t>).
+#   Also when URL-encoded (once or twice) inside a ?next= sign-in return path. The pages /pay#<t>, /claim#<t> and
+#   /visit#<t> keep the token in the #fragment, which browsers never send, but the API calls they make carry it in the path.
+# The three regexps must stay identical.
+(edge_log_redaction) {
+	request>headers>Cookie delete
+	request>headers>Authorization delete
+	request>headers>X-Csrf-Token delete
+	request>headers>Next-Router-State-Tree delete
+	request>headers>Next-Url delete
+	resp_headers>Set-Cookie delete
+	request>uri regexp "(?i)(/|%(?:25)?2F)(business(?:/|%(?:25)?2F)invite|invitations|unsubscribe|checkout-links|receipt-claims|media(?:/|%(?:25)?2F)objects(?:/|%(?:25)?2F)(?:upload|private))(/|%(?:25)?2F)[^/?&#]+" "${1}${2}${3}[redacted]"
+	request>headers>Referer regexp "(?i)(/|%(?:25)?2F)(business(?:/|%(?:25)?2F)invite|invitations|unsubscribe|checkout-links|receipt-claims|media(?:/|%(?:25)?2F)objects(?:/|%(?:25)?2F)(?:upload|private))(/|%(?:25)?2F)[^/?&#]+" "${1}${2}${3}[redacted]"
+	resp_headers>Location regexp "(?i)(/|%(?:25)?2F)(business(?:/|%(?:25)?2F)invite|invitations|unsubscribe|checkout-links|receipt-claims|media(?:/|%(?:25)?2F)objects(?:/|%(?:25)?2F)(?:upload|private))(/|%(?:25)?2F)[^/?&#]+" "${1}${2}${3}[redacted]"
+}
+
 {
 	email {$LIWA_ACME_EMAIL}
 	# Behind a front proxy (docker-compose.behind-proxy.yml) the peer is a private address: read the client from its
 	# X-Forwarded-For. As the public edge, clients are public addresses, so their own X-Forwarded-For is ignored.
 	servers {
 		trusted_proxies static private_ranges
+	}
+	# Caddy's own log (stderr, JSON as before), with the same redaction as the access log.
+	log default {
+		output stderr
+		format filter {
+			wrap json
+			fields {
+				import edge_log_redaction
+			}
+		}
 	}
 }
 
@@ -17,10 +55,15 @@
 	}
 
 	# Operational endpoints are never public; metrics are scraped on the private network only.
-	@internal path /internal/*
-	respond @internal 404
+	# A handle block, not a bare `respond`: handle blocks are mutually exclusive and ordered by path specificity, so
+	# this one wins over the customer catch-all below (a bare respond was sorted after it and never ran).
+	@internal path /internal /internal/*
+	handle @internal {
+		respond 404
+	}
 
 	# One client address for the API (TRUST_PROXY=1): the real client, whether or not a front proxy is in between.
+	# Includes /v1/admin/... and /v1/businesses/...: the API paths are matched before the web apps.
 	handle /v1/* {
 		reverse_proxy api:4000 {
 			header_up X-Forwarded-For {client_ip}
@@ -32,24 +75,60 @@
 		}
 	}
 
-	# Customer app (FE-001); its /api/v1 rewrite reaches the API server-side. Business and admin apps follow.
+	# Business (merchant) app, Next basePath /business. Exactly /business and /business/...: never a /business* prefix,
+	# which would also take the visitor store pages /businesses/<id> (and /businessx) away from the customer app.
+	@business path /business /business/*
+	handle @business {
+		reverse_proxy business:3001 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	# Admin (regional operator) app, Next basePath /admin. Exactly /admin and /admin/... (not /administrator).
+	@admin path /admin /admin/*
+	handle @admin {
+		reverse_proxy admin:3002 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	# Customer app (FE-001): everything else (/, /businesses/<id>, /pay, /claim, /photos/*, /vendor/*, ...).
+	# Its /api/v1 rewrite reaches the API server-side.
 	handle {
 		reverse_proxy customer:3000 {
 			header_up X-Forwarded-For {client_ip}
 		}
 	}
 
+	# A stopped or restarting container answers a short notice instead of a bare 502. API paths keep the JSON error
+	# envelope. One AND-ed named matcher per case: `handle_errors 502 503 504 { ... }` drops inner path matchers on 2.8.
+	handle_errors {
+		@apiDown {
+			path /v1/* /health/*
+			expression `{http.error.status_code} in [502, 503, 504]`
+		}
+		handle @apiDown {
+			header Content-Type application/json
+			header Retry-After 30
+			respond `{"error":{"code":"SERVICE_UNAVAILABLE","message":"Liwa is restarting. Please try again in a minute."}}` 503
+		}
+		@appDown expression `{http.error.status_code} in [502, 503, 504]`
+		handle @appDown {
+			header Content-Type "text/html; charset=utf-8"
+			header Cache-Control no-store
+			header Retry-After 30
+			respond `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Liwa</title><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:20vh auto;padding:0 1.5rem;color:#1f2a24;line-height:1.5"><h1 style="font-size:1.4rem">Liwa is restarting this page</h1><p>Please try again in a minute.</p><p dir="rtl" lang="ar">ليوا تعيد تشغيل هذه الصفحة. يرجى المحاولة مرة أخرى بعد دقيقة.</p><p><a href="/">Back to the map</a></p></body></html>` 503
+		}
+	}
+
 	log {
 		output stdout
-		format json
-		# Never log cookies or authorization headers at the edge.
+		# No cookies, credentials or one-time secrets (edge_log_redaction, top of this file). One `format` per log
+		# block: `filter` wraps json.
 		format filter {
 			wrap json
 			fields {
-				request>headers>Cookie delete
-				request>headers>Authorization delete
-				request>headers>X-Csrf-Token delete
-				resp_headers>Set-Cookie delete
+				import edge_log_redaction
 			}
 		}
 	}

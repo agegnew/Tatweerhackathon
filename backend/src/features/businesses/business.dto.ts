@@ -14,6 +14,15 @@ export interface PublicContact {
   website?: string;
 }
 
+/** OpenAPI `PublicMedia` for a business logo or cover: approved derivative only, alt text falls back to the name. */
+export interface BusinessMediaDto {
+  id: string;
+  kind: 'IMAGE' | 'VIDEO';
+  url: string;
+  altText: LocalizedText;
+  durationSeconds?: number;
+}
+
 /** OpenAPI `Business`. Never carries owner identity, memberships, verification evidence or notes. */
 export interface BusinessDto {
   id: string;
@@ -28,6 +37,13 @@ export interface BusinessDto {
   ratingAverage: number | null;
   ratingCount: number;
   isDemo?: true;
+  /**
+   * Storefront and management reads (getBusiness, getManagedBusiness and the owner's commands) always carry these:
+   * the approved logo/cover of this business, or null when none is set or it is not (or no longer) publishable.
+   * Regional admin projections omit them.
+   */
+  logo?: BusinessMediaDto | null;
+  cover?: BusinessMediaDto | null;
 }
 
 /** OpenAPI `Verification`. Evidence references are private media ids: owner and assigned admins only. */
@@ -40,6 +56,54 @@ export interface VerificationDto {
   reason?: string;
   reviewedAt?: string;
   business?: BusinessDto;
+}
+
+/** Latest verification submission of a business, as shown in the regional business list. */
+export interface VerificationSummaryDto {
+  id: string;
+  status: VerificationDto['status'];
+  submittedAt: string;
+  reviewedAt?: string;
+}
+
+/** OpenAPI `AdminBusiness`: a business of any status, as region staff see it in the business list (no owner identity). */
+export interface AdminBusinessDto extends BusinessDto {
+  createdAt: string;
+  latestVerification?: VerificationSummaryDto;
+}
+
+export type BusinessStatusEvent =
+  | 'CREATED'
+  | 'SUBMITTED'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'NEEDS_INFORMATION'
+  | 'SUSPENDED'
+  | 'REINSTATED'
+  | 'ARCHIVED';
+
+/** One regulated status change of a business, from the audit trail (newest first in AdminBusinessDetail). */
+export interface BusinessStatusChangeDto {
+  event: BusinessStatusEvent;
+  fromStatus?: BusinessStatus;
+  toStatus: BusinessStatus;
+  reason?: string;
+  at: string;
+  verificationId?: string;
+}
+
+/** OpenAPI `AdminBusinessDetail`: everything a reviewer or region admin needs to decide about one business. */
+export interface AdminBusinessDetailDto {
+  business: AdminBusinessDto;
+  /** Why the business is in its current state: the suspension, rejection, change-request or archive reason. */
+  statusReason?: string;
+  statusChangedAt?: string;
+  statusHistory: BusinessStatusChangeDto[];
+  /** Every submission, newest first (evidence ids are private references for verification review). */
+  verifications: VerificationDto[];
+  /** Every branch in any status (management projection). */
+  branches: BranchDto[];
+  counts: { activeProducts: number; openReports: number; openSupportCases: number };
 }
 
 export interface BranchDto {
@@ -64,7 +128,7 @@ export interface BranchDto {
  */
 export const BUSINESS_SELECT = `
   SELECT b.id, b.region_id, b.slug, b.name_en, b.name_ar, b.description_en, b.description_ar, b.category, b.status,
-         b.version, b.public_contact, b.is_demo, rt.rating_count, rt.rating_average
+         b.version, b.public_contact, b.is_demo, b.logo_media_id, b.cover_media_id, rt.rating_count, rt.rating_average
     FROM businesses b
     LEFT JOIN LATERAL (
       SELECT count(*)::int AS rating_count, round(avg(rv.rating)::numeric, 2)::float8 AS rating_average

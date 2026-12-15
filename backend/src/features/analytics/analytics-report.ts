@@ -1,4 +1,4 @@
-import { METRIC_DEFINITIONS, MetricName, WARNINGS } from './metric-definitions';
+import { METRIC_DEFINITIONS, MetricName, ReportWarningCode, WARNINGS, warningList } from './metric-definitions';
 import type { ReportWindow } from './report-window';
 
 export interface SalesRow {
@@ -54,6 +54,8 @@ export interface AnalyticsReport {
   currency: 'AED';
   metrics: Metric[];
   warnings: string[];
+  /** Stable code of each warning, same order as `warnings`. */
+  warningCodes: ReportWarningCode[];
 }
 
 /** Pure: turns scoped aggregate rows into contract metrics. Rows never mix assurance classes. */
@@ -82,12 +84,19 @@ export function buildReport(window: ReportWindow, rows: ReportRows): AnalyticsRe
   add('rewards_redeemed', rows.activity.rewardsRedeemed, 'ALL', 'ALL');
   add('campaign_acceptances', rows.activity.campaignAcceptances, 'ALL', 'ALL');
 
-  const warnings: string[] = [];
-  if (rows.sales.length === 0) warnings.push(WARNINGS.noSales);
+  const notes = warningList<ReportWarningCode>();
+  if (rows.sales.length === 0) notes.add('NO_SALES', WARNINGS.noSales);
   const simulated = rows.sales.some((s) => s.assurance === 'SIMULATED') || rows.stamps.some((s) => s.assurance === 'SIMULATED');
-  if (simulated) warnings.push(WARNINGS.simulated);
+  if (simulated) notes.add('SIMULATED', WARNINGS.simulated);
   const guests = rows.customers.reduce((n, c) => n + c.guestOrders, 0);
-  if (guests > 0) warnings.push(WARNINGS.unclaimedGuests(guests));
+  if (guests > 0) notes.add('UNCLAIMED_GUESTS', WARNINGS.unclaimedGuests(guests));
 
-  return { from: window.from.toISOString(), to: window.to.toISOString(), currency: 'AED', metrics, warnings };
+  return {
+    from: window.from.toISOString(),
+    to: window.to.toISOString(),
+    currency: 'AED',
+    metrics,
+    warnings: notes.warnings,
+    warningCodes: notes.codes,
+  };
 }

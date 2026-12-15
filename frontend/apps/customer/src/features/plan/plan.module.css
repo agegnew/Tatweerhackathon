@@ -531,3 +531,175 @@
   grid-template-columns: 1fr auto;
   gap: 0.6rem;
 }
+
+/* ---------- The AI assistant and resilience (cust-ai) ---------- */
+
+.aiBlock {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  background: var(--green-soft);
+}
+
+.aiLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--green);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.aiLabel svg {
+  flex: none;
+}
+
+.aiText {
+  color: var(--ink-2);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.aiText:lang(ar),
+.stopNote:lang(ar),
+.followUp:lang(ar) {
+  font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+.stopNote {
+  margin-top: 0.15rem;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Text buttons in a row of their own: a full 44px touch target, icon and words together. */
+.inlineAction {
+  justify-self: start;
+  min-height: 44px;
+  gap: 0.35rem;
+  text-align: start;
+}
+
+.inlineAction svg {
+  flex: none;
+}
+
+.modeRow,
+.sourceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+}
+
+.sourceText {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.declined {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.planStatus {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  text-align: center;
+  min-height: 1.4em;
+}
+
+.routeTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+}
+
+.askNext {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.followUps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.followUps .followUp {
+  height: auto;
+  min-height: 44px;
+  max-width: 100%;
+  padding-block: 0.5rem;
+  white-space: normal;
+  text-align: start;
+  line-height: 1.3;
+  border-radius: 18px;
+}
+
+.followUps .followUp svg {
+  flex: none;
+  color: var(--green);
+}
+
+.actionsWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* The planner is offline: open places with directions. */
+.outageList {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.outageRow {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  gap: 0.85rem;
+  align-items: center;
+  min-height: 64px;
+  padding: 0.65rem 0.9rem 0.65rem 0.65rem;
+  border-radius: 18px;
+  background: var(--canvas);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    background-color 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.outageRow:hover {
+  background: #ececE8;
+}
+
+.outageRow:active {
+  transform: scale(0.98);
+}
+
+.outageRow > svg {
+  color: var(--ink-2);
+}
+
+.outagePhoto {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+}

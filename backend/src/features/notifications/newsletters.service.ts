@@ -18,6 +18,18 @@ export interface NewsletterDto {
   sendAt?: string;
   status: NewsletterStatus;
   eligibleRecipientCount: number;
+  /**
+   * B11: delivery outcomes so far — delivered, failed after bounded retries, and suppressed (consent withdrawn, opted
+   * out or no destination). Present once sending started (SENDING, SENT, CANCELLED); absent while DRAFT or SCHEDULED
+   * (nothing was sent). A SENT newsletter may still show failures: it is never claimed delivered to everyone.
+   */
+  delivery?: NewsletterDeliveryDto;
+}
+
+export interface NewsletterDeliveryDto {
+  sent: number;
+  failed: number;
+  suppressed: number;
 }
 
 export interface NewsletterInput {
@@ -207,18 +219,21 @@ export class NewslettersService {
    * still targeted (queued, delivered or failed) — suppressed/withdrawn recipients are not counted.
    */
   private async toDto(r: Row, sender: Sender, knownCount?: number): Promise<NewsletterDto> {
-    let count = knownCount;
-    if (count === undefined) {
-      if (r.status === 'DRAFT' || r.status === 'SCHEDULED') {
-        count = await this.eligibleCount(sender, r.channel, r.audience_rules.audience);
-      } else {
-        const row = await this.db.one<{ n: number }>(
-          `SELECT count(*)::int AS n FROM notifications WHERE campaign_id = $1 AND status IN ('QUEUED','SENT','FAILED')`,
+    const unsent = r.status === 'DRAFT' || r.status === 'SCHEDULED';
+    // B11: per-recipient delivery outcomes (aggregate counts only); none exist before materialization.
+    const outcomes = unsent
+      ? null
+      : await this.db.one<{ queued: number; sent: number; failed: number; suppressed: number }>(
+          `SELECT count(*) FILTER (WHERE status = 'QUEUED')::int AS queued, count(*) FILTER (WHERE status = 'SENT')::int AS sent,
+                  count(*) FILTER (WHERE status = 'FAILED')::int AS failed, count(*) FILTER (WHERE status = 'SUPPRESSED')::int AS suppressed
+             FROM notifications WHERE campaign_id = $1`,
           [r.id],
         );
-        count = row.n;
-      }
+    let count = knownCount;
+    if (count === undefined) {
+      count = outcomes ? outcomes.queued + outcomes.sent + outcomes.failed : await this.eligibleCount(sender, r.channel, r.audience_rules.audience);
     }
+    const cap = (n: number) => Math.min(n, 1_000_000);
     const dto: NewsletterDto = {
       id: r.id,
       channel: r.channel,
@@ -226,8 +241,9 @@ export class NewslettersService {
       body: String(r.content?.body ?? ''),
       audience: r.audience_rules.audience,
       status: r.status,
-      eligibleRecipientCount: Math.min(count, 1_000_000),
+      eligibleRecipientCount: cap(count),
     };
+    if (outcomes) dto.delivery = { sent: cap(outcomes.sent), failed: cap(outcomes.failed), suppressed: cap(outcomes.suppressed) };
     if (r.send_at) dto.sendAt = new Date(r.send_at).toISOString();
     return dto;
   }

@@ -1,0 +1,118 @@
+/*
+ * @liwa/ui base: reset, typography, focus outline, RTL. Business and admin import it after tokens.css; the customer app
+ * keeps its own globals.css and .shell resets. Logical properties only (never left/right).
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--canvas);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--canvas);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: var(--leading-body);
+  letter-spacing: var(--tracking-body);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Arabic UI: Noto Sans Arabic first; Latin digits and words fall back to Instrument Sans. */
+html[dir='rtl'] body,
+:lang(ar) {
+  font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+}
+
+:where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, dd, figure, blockquote) {
+  margin: 0;
+}
+
+:where(h1, h2, h3, h4, h5, h6) {
+  font-size: inherit;
+  font-weight: 600;
+}
+
+:where(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+
+:where(a) {
+  color: inherit;
+}
+
+:where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+:where(img, svg, video, canvas) {
+  display: block;
+  max-width: 100%;
+}
+
+:where(table) {
+  border-collapse: collapse;
+}
+
+/* Safety net only: components declare their own ring. Outline-based: visible in forced colours, no box-shadow fights. */
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+::selection {
+  background: rgba(31, 107, 79, 0.18);
+}
+
+/* Scroll lock under open sheets and dialogs. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* Codes, references, phone numbers: keep them left-to-right inside Arabic text. */
+.liwa-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Directional icons (chevrons, back arrows, sign-out, send) mirror in right-to-left. Never QR codes, logos or maps. */
+[dir='rtl'] .liwa-flip-rtl {
+  transform: scaleX(-1);
+}
+
+.liwa-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

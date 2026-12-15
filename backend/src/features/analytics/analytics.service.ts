@@ -4,6 +4,8 @@ import { Actor } from '../../core/security/actor';
 import { AccessService } from '../memberships/access.service';
 import { AnalyticsReport, buildReport } from './analytics-report';
 import { AnalyticsQueries } from './analytics.queries';
+import { buildImpact, RegionalImpact } from './impact-report';
+import { ImpactQueries } from './impact.queries';
 import type { ReportWindow } from './report-window';
 
 /** Internal business and community reporting (BE-034, FE-039): authorization first, then one scoped read. */
@@ -12,6 +14,7 @@ export class AnalyticsService {
   constructor(
     private readonly access: AccessService,
     private readonly queries: AnalyticsQueries,
+    private readonly impact: ImpactQueries,
   ) {}
 
   /**
@@ -31,5 +34,15 @@ export class AnalyticsService {
   async regionalReport(actor: Actor, regionId: string, window: ReportWindow): Promise<AnalyticsReport> {
     await this.access.requireRegion(actor, regionId, 'region.analytics.read');
     return buildReport(window, await this.queries.load({ kind: 'region', regionId }, window));
+  }
+
+  /**
+   * getRegionalImpact: the Impact page in one read (who took part, what they gained, the evidence behind it, a daily
+   * series). Same permission and window rules as the regional report; aggregates only, never names or identifiers.
+   */
+  async regionalImpact(actor: Actor, regionId: string, window: ReportWindow): Promise<RegionalImpact> {
+    await this.access.requireRegion(actor, regionId, 'region.analytics.read');
+    const { row, days, timezone } = await this.impact.load(regionId, window);
+    return buildImpact({ regionId, timezone, window }, row, days);
   }
 }

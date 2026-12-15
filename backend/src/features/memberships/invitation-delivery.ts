@@ -9,7 +9,7 @@ export interface InvitationMessage {
   kind: 'PHONE' | 'EMAIL';
   /** The only copy of the raw invitation token; the database keeps its hash. */
   token: string;
-  /** App path the invitee opens; it posts to POST /v1/invitations/{token}/accept. */
+  /** Business-app path the invitee opens (`/business/invite/{token}`); it posts to POST /v1/invitations/{token}/accept. */
   acceptPath: string;
   expiresAt: Date;
 }

@@ -1,0 +1,70 @@
+/* Regional newsletter: list rows, composer preview, review sheet. Logical properties, 44px+ targets. */
+
+.row {
+  align-items: start;
+}
+
+.subject {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 639px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rowActions {
+    justify-content: stretch;
+  }
+
+  .rowActions > * {
+    flex: 1 1 0;
+  }
+}
+
+.previewCard {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius-l);
+  background: var(--surface-sunk);
+  min-width: 0;
+}
+
+.previewCard h2 {
+  margin: 0;
+}
+
+.preview {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.previewTitle {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.previewBody {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.sheetActions {
+  display: grid;
+  gap: 0.5rem;
+  padding-block-start: 0.25rem;
+}

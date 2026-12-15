@@ -5,6 +5,13 @@ import { PostKind } from './posts.schemas';
 
 export type PostStatus = 'DRAFT' | 'PUBLISHED' | 'HIDDEN' | 'EXPIRED';
 
+/** The publishing business as shown on public post cards (feed items and the public post page). */
+export interface PostBusinessDto {
+  id: string;
+  name: LocalizedTextDto;
+  slug: string;
+}
+
 /** OpenAPI Post (additionalProperties: false — the version travels in the ETag header only). */
 export interface PostDto {
   id: string;
@@ -20,6 +27,8 @@ export interface PostDto {
   endsAt?: string;
   status: PostStatus;
   media?: { id: string; kind: 'IMAGE' | 'VIDEO'; url: string; altText: LocalizedTextDto; durationSeconds?: number };
+  /** Public reads only (listFeed, getPublicPost): who published it. */
+  business?: PostBusinessDto;
 }
 
 /**
@@ -69,6 +78,10 @@ export function toPostDto(row: Row, media: Map<string, PublicMediaDto>, status: 
   if (m) {
     dto.media = { id: m.id, kind: m.kind, url: m.url, altText: m.altText ?? title };
     if (m.durationSeconds) dto.media.durationSeconds = m.durationSeconds;
+  }
+  // Public projections select the business's public identity (aliased business_*); management reads do not.
+  if (typeof row.business_slug === 'string' && typeof row.business_name_en === 'string') {
+    dto.business = { id: row.business_id, name: localized(row.business_name_en, row.business_name_ar), slug: row.business_slug };
   }
   return dto;
 }

@@ -267,7 +267,7 @@ Agegnew's next free numbers are 0480–0499, then 0600–0699.
 - A missing (channel, assurance) row means zero. `rewards_redeemed` and `campaign_acceptances` are always present, so an empty period returns just those two rows plus the warning "No completed orders in this period."
 - Never add `SIMULATED` rows to other rows. Show them apart, labelled as simulated (payment simulator or demo wallet).
 - Show `definition` as the card tooltip. `denominator` is present only on ratio metrics (it may be 0).
-- `warnings` are display text: no completed orders, simulated activity present, and guest orders not linked to a signed-in customer.
+- `warnings` are English display text: no completed orders, simulated activity present, and guest orders not linked to a signed-in customer. `warningCodes` (`NO_SALES`, `SIMULATED`, `UNCLAIMED_GUESTS`) gives the stable code of each one in the same order, so the business and admin apps render their own Arabic copy and detect an empty period by `NO_SALES` instead of matching English text.
 - Refunds are attached to the period in which the order completed. A past period's `refunded_minor` and `net_sales_minor` can therefore change when a late refund succeeds.
 
 **Evidence (9 Dec 2026, macOS, PostGIS 17 in Docker).**
@@ -313,3 +313,117 @@ Agegnew's next free numbers are 0480–0499, then 0600–0699.
 - Integration `box-economics.spec.ts` (17): real validate → publish, T-038 publication blocked until funded, stale proof after a payout change, authorization (404/403/401/400), quote shape and stored seam row, reproducibility, guest binding, rule/version/mode errors, paused and draft campaigns, stock and merchant withdrawal, sold out, funding withdrawal at quote and at reservation, delivery charge, quote → prepareBoxOrder → payment with exact allocations and payouts.
 - `campaigns.spec.ts` (24) and `liwa-box.spec.ts` (22) still pass; run in band: 4 suites, 81/81. `pnpm typecheck` and `pnpm lint` clean.
 - Full suite on the branch before merge: **541/541 tests, 49 suites** (`--maxWorkers=2`); `smoke:demo` OK. Integrated run with BE-032 and BE-034 in §2.
+
+## 9. Lead items for the finals UI (14 Dec 2026, branch `feat/liwa-complete`)
+
+Contract: every new or changed operation is in `openapi.yaml` (SHA256SUMS regenerated; `sha256sum -c` passes). After merge, platform-fe regenerates the api-client and can drop the matching blocks from `api-client/src/extras.ts`.
+
+**New endpoints**
+- `GET /v1/admin/regions/{regionId}/impact?from&to` (getRegionalImpact, `region.analytics.read`; 404 non-member, 403 without the grant, 400 bad window over 366 days). Implements admin-programs §6.1 as written: one REPEATABLE READ snapshot (`analytics/impact.queries.ts`), pure mapping and warnings in `impact-report.ts` (each with a stable code in `warningCodes`: `DEMO_BUSINESSES`, `SIMULATED`, `UNCLAIMED_GUESTS`, `SMALL_NUMBERS`, `NO_SALES`; the guest count is `proof.guestOrders`), definitions in `metric-definitions.ts` (`IMPACT_DEFINITIONS`, keyed by dotted path). RECORDED and SIMULATED are never added together; Liwa Box money is always `isSimulated: true`. Aggregates only: the body has no business, customer or owner id or name. On the local demo data it returns the spec's verified sample (3 earning businesses, 9 recorded orders, gross 29 500 fils, refunds 3 500, largest share 8077 bp).
+- `GET /v1/admin/regions/{regionId}/businesses` (listRegionBusinesses) and `GET …/businesses/{businessId}` (getRegionBusiness). Allowed with `region.businesses.verify` OR `region.businesses.suspend` (`AccessService.requireRegionAny`). The list covers every status, newest first, with keyset paging and the latest submission; filters `status`, `verificationStatus` (DRAFT + NEEDS_INFORMATION = "changes requested") and `q` (English/Arabic name or slug, LIKE wildcards escaped). The detail adds `statusReason`, `statusChangedAt`, `statusHistory` (from the audit trail), every submission (its private `evidenceMediaIds` only for `region.businesses.verify`; suspend-only members get an empty list), every branch, and counts (active products, open or appealed reports, unresolved help requests). Read-only; suspend and reinstate stay separate audited commands.
+- `GET /v1/reviews/{reviewId}` (getMyReview): the author's own review in any status (including HIDDEN); anyone else gets 404.
+- `GET /v1/dev/invitation-inbox/latest?destination=` (getDevInvitationInboxLatest): the twin of the dev OTP inbox, with the same gating (404 unless dev-inbox delivery, `DEMO_FEATURES_ENABLED=true` and not staging/production). It returns the invitation link, token, business and live status.
+
+**Changed**
+- Invitation `acceptPath` is now `/business/invite/{token}`. Notice links: campaign invitation → `/business/{businessId}/campaigns/{participationId}`, data export ready → `/account#privacy`.
+- `Order` gains `createdAt`, `paymentMethod` (from the sale snapshot) and `reviewId` (the buyer's own review; `canReview` stays for an unreviewed completed order).
+- Guide tools pass Arabic names to the model: `nameAr` on route stops, `countsAt: [{name, nameAr?}]` on challenges, `passportChallenges: [{title, titleAr?}]` on place details.
+- Abuse limits are configurable, with the same defaults: `RATE_LIMIT_OTP_REQUEST_PER_IDENTIFIER` (5/15 min), `_OTP_REQUEST_PER_IP` (30/15 min), `_OTP_VERIFY_PER_IP` (60/15 min), `_GUEST_SESSION_PER_IP` (120/h), `_AI_GUIDE_PER_SESSION_MINUTE|HOUR` (8, 60), `_AI_GUIDE_PER_IP_MINUTE|HOUR` (30, 300). They are documented in `.env.example` and `infrastructure/compose/staging.env.example`, with suggested finals-day values for a venue where everyone shares one IP.
+- Demo fixtures: the operator also gets `region.analytics.read`, `campaigns.finance`, `fulfillment.read`, `support.manage` and `marketing.send`. The seed's region membership insert now merges grants (`ON CONFLICT DO UPDATE`, a union that keeps manual extras and does nothing when nothing is new). This was checked on a temporary table only; the local demo DB was not reseeded.
+- The reconciliation-case endpoints were already in the contract (`listReconciliation`, `recheckPayment`, `refundUnappliedCapture`), so nothing changed there.
+
+**Evidence** (in band): new `impact.spec.ts` (5), `admin-businesses.spec.ts` (4), dev invitation inbox in `dev-otp-inbox.spec.ts` (+2), `reviews.spec.ts` (+1), `guide.spec.ts` (+1), `auth.spec.ts` (+1, configurable limits), and unit tests `impact-report.spec.ts`, `templates.spec.ts`, `guide-limits.spec.ts` and `app-config.spec.ts` (+2). `typecheck` and `lint` are clean. Test responses are checked against the contract schemas by `tests/support/contract.ts`. Related suites still pass in band: auth, orders-receipts, memberships, notifications, businesses, admin-moderation, analytics, campaigns (8 suites, 111/111), guide 13/13, dev-otp-inbox 4/4, reviews. Two guide route tests used to fail after 21:00 Dubai time, because the stall fixture closes then. They now open their stalls all day.
+
+## 10. backend-A additions for the finals UI (15 Dec 2026, branch `feat/liwa-complete`)
+
+Items A1–A11 of the Phase 3 plan plus biz-core G2/G3/G5/G6/G7. All additive; every new operation and field is in `openapi.yaml` (SHA256SUMS **not** regenerated by this change: the lead regenerates it once both backend agents are done). Deviations and extras are listed under "backend-A implementation notes" in the Phase 3 `_backend-additions.md`.
+
+**Before restarting the local API:** run `pnpm db:migrate` (new migration `0610_product_moderation.sql`: `products.moderation_hidden`, `moderation_reason`, `moderated_at`).
+
+**New endpoints**
+- `GET /v1/posts/{postId}` (getPublicPost, public, 60 s): a feed item; status `PUBLISHED` or `EXPIRED`; drafts, scheduled, unpublished, moderation-hidden posts and posts of non-verified businesses are 404.
+- `GET /v1/features` (getFeatures, public, 30 s): `{aiGuide, aiDrafts}` booleans.
+- `GET /v1/me/follows/{businessId}` (getFollowStatus): `{following}`.
+- `POST /v1/me/notifications/read-all` (markAllNotificationsRead): `{updated}`.
+- `GET /v1/businesses/{id}/management/reviews?unanswered&cursor&limit` (listManagedReviews, `reviews.reply`, no-store): PUBLISHED and HIDDEN reviews with `reply: {body, repliedAt} | null`; page `unansweredCount`.
+- `GET /v1/me/visit-checkins/{checkinId}` (getMyVisitCheckin): the caller's own check-in only.
+- `GET /v1/businesses/{id}/branches/{branchId}/exceptions?from&cursor&limit` (listBranchExceptions, `branches.read` in branch scope) and `DELETE …/exceptions/{localDate}` (removeBranchException, `branches.write`, audited `branch.exception.removed`, 422 `DATE_IN_PAST`, 404 when none).
+
+**Changed responses**
+- Business: `logo`/`cover` (PublicMedia or null) on getBusiness, getManagedBusiness and the owner's commands; ids are validated (422 `MEDIA_NOT_ATTACHABLE`).
+- Feed: optional `businessId`; every public post carries `business {id, name, slug}`.
+- Map locations: `isOpenNow` is always a boolean.
+- Notifications: page `unreadCount`; `sender {type, id, name}` on marketing notices (null otherwise). New transactional notice `review.replied` (first reply to a published review, en/ar, link `/businesses/{id}#reviews`).
+- Visit challenge: `url` = `${PUBLIC_APP_BASE_URL}/visit#<token>`.
+- Memberships: `member {displayName, contactHint}` with a masked contact (email preferred). Invitations: `role`, effective `permissions`, `allBranches`, `branchIds`, masked `destinationHint`, `createdAt`.
+- Products: managed `moderation {hidden, reason} | null`; public product cache 10 s.
+
+**Behaviour changes to know**
+- A `moderation.decided` HIDE of a PRODUCT (consumer `products.moderation-decisions`) hides it everywhere public: product reads, discovery category match, guide, feed promotions; new posts cannot promote it (`PRODUCT_NOT_LINKABLE`); `getSellableVariants` reports it `active: false` (`moderationHidden: true`), so it cannot be quoted or bought. RESTORE undoes it; the merchant's status and version are never touched.
+- Putting a product on sale needs an active option: PATCH to ACTIVE or create with ACTIVE → 422 `NO_ACTIVE_VARIANTS`.
+- `submit-verification` needs at least one APPROVED document/photo uploaded by the business (422 `EVIDENCE_NOT_AVAILABLE`, details name the bad ids or `reason: REQUIRED`). `demo-story.mjs` and the business app already upload a document first.
+
+**Evidence** (all in band): new `storefront-feed-additions.spec.ts` (5), `visitor-engagement-additions.spec.ts` (6), `merchant-workspace-additions.spec.ts` (6), `guide.spec.ts` (+1, feature flags); updated products, businesses, admin-businesses, admin-moderation, discovery, live-liwa, memberships and visits specs for the new rules and fields. Passing: products + businesses 28/28, admin-businesses + admin-moderation 15/15, discovery + live-liwa 23/23, memberships + visits 19/19, guide + reviews 22/22, notifications + follows-consents 21/21, media + access 17/17, checkout 22/22, unit specs of the touched features 18/18. `typecheck` and `lint` are clean.
+
+## 11. backend-B additions for the finals UI (15 Dec 2026, branch `feat/liwa-complete`)
+
+Items B1–B12 of the Phase 3 plan, plus the backend-B lines of `_requests/backend.md`. Everything is additive: every new operation and field is in `openapi.yaml`, and new fields are optional. No migration is needed. SHA256SUMS is **not** regenerated (the lead does that once both backend agents are done). Deviations and extras are listed under "backend-B implementation notes" in the Phase 3 `_backend-additions.md`.
+
+**New endpoints**
+- `GET /v1/businesses/{id}/checkouts?status&source&branchId&cursor&limit` (listBusinessCheckouts, `checkout.read`, branch-scoped): recent checkouts, newest first; `source` defaults to `IN_STORE`; lapsed OPEN holds are expired on read.
+- `POST /v1/checkouts/{id}/receipt-claim` (issuePayerReceiptClaim, Idempotency-Key, sensitive replay): the guest bound as payer of a PAID checkout gets the one-time `ReceiptClaimProof`. A signed-in payer or a claimed purchase gets 409 `RECEIPT_ALREADY_CLAIMED`; anyone else gets 404. Audited `receipt.claim_issued_to_payer` without the secret.
+- `GET /v1/reward-redemptions/{id}` (getMyRedemption, owner) and `GET /v1/businesses/{id}/reward-redemptions/{id}` (getBusinessRedemption, `rewards.redeem`): status and reward summary, never the proof. A lapsed RESERVED proof reads `EXPIRED`.
+- `GET /v1/admin/regions/{r}/campaigns/{id}/readiness` (getCampaignReadiness, `region.campaigns.manage`, no-store): the live publication checklist publishCampaign enforces.
+
+**Changed responses**
+- Checkout: `branchDisplayName` (null for a Liwa Box). Merchant views add `payer {bound, boundAt}`; confirm-manual-payment and a merchant cancel now answer with the merchant view. CheckoutLink: `branchDisplayName`.
+- Order: `branchId` on all views. Merchant views add order and line `refundableMinor`, computed with the refund workflow's own allocation rules (open refunds count as used; 0 when disputed or not captured), and, for BOX children, `box {campaignId, payoutMinor}`. `listMerchantOrders` accepts `channel=IN_STORE|ONLINE|BOX`. `canReview` is omitted for members and owners of the business.
+- Receipt: `paymentMethod`, `branchName`; `refunds[]` add `reason` and `confirmedAt`.
+- Redemption: `reward {title, kind}` from the grant's frozen terms.
+- Offer (managed views): `usage {applied, reserved}` across all versions.
+- Newsletter: `delivery {sent, failed, suppressed}` once sending started.
+- Participation lists: `campaign {name, kind, status, startsAt, endsAt}` and `businessName`. Settlement: `businessName`, `orderReference`, `orderGroupReference`. PublicCampaign: `remainingBoxes`, `soldOut` for capped BOX campaigns.
+
+**Behaviour changes to know**
+- `activateMerchantReward` without a linked challenge → 422 `REWARD_NEEDS_CHALLENGE` (`details: [{field: 'challengeId'}]`). Active rewards are untouched; the demo fixture reward is linked.
+- The demo payment simulator refuses a second outcome for a finished attempt (409 `PAYMENT_STATE_CONFLICT`). Before this, FAILED then SUCCEEDED left the attempt SUCCEEDED on an OPEN checkout (as a reconciliation case).
+- `smoke-demo.mjs` checks the QR `checkoutUrl`:
+  - it must start with `<origin>/pay#`, where the origin is `EXPECT_PUBLIC_ORIGIN` or a non-loopback base URL;
+  - on a local loopback run it checks the shape only.
+- demo-fixtures.json: the operator also gets `region.payments.refund`. This takes effect on the next demo re-seed (the lead's step).
+
+**Evidence** (all `--runInBand`):
+- New specs:
+  - `merchant-sale-views.spec.ts` (7, B1–B7);
+  - `newsletters-delivery.spec.ts` (2, B11).
+- Updated specs:
+  - rewards (+1 test, B8/B9 shapes);
+  - offers (+1, B10);
+  - campaigns (+2, B12 and readiness);
+  - liwa-box (+1 box payout/channel; G4 on the sold-out race);
+  - payments (+1, simulator);
+  - settlements (display fields).
+- Passing:
+
+  | Spec | Result |
+  |---|---|
+  | merchant-sale-views | 7/7 |
+  | rewards | 13/13 |
+  | newsletters-delivery | 2/2 |
+  | offers | 17/17 |
+  | campaigns | 27/27 |
+  | liwa-box | 23/23, then the 2 changed tests again after G4 |
+  | checkout | 22/22 |
+  | orders-receipts | 11/11 |
+  | payments | 24/24 |
+  | refunds | 16/16 |
+  | challenges | 11/11 |
+  | online-orders | 11/11 |
+  | notifications | 14/14 |
+  | settlements | 21/21 |
+  | demo-wallet + settlements | 35/35 |
+  | reviews | 8/8 |
+  | box-economics | 17/17 |
+  | unit specs of the touched features | 13/13 |
+
+- `typecheck` and `lint` are clean.

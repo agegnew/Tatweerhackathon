@@ -15,6 +15,12 @@
     "db:migrate": "pnpm --filter @liwa/backend db:migrate",
     "demo:seed": "pnpm --filter @liwa/backend demo:seed",
     "demo:reset": "pnpm --filter @liwa/backend demo:reset",
-    "api:op": "pnpm --filter @liwa/backend api:op"
+    "api:op": "pnpm --filter @liwa/backend api:op",
+    "api:generate": "pnpm --filter @liwa/api-client generate",
+    "test:frontend": "pnpm --filter \"./frontend/**\" test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.11.0",
+    "@playwright/test": "1.63.0"
   }
 }

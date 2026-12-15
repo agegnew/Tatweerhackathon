@@ -65,6 +65,10 @@ describe('BE-011/BE-015 orders, fulfillment and receipts', () => {
     expect((await customer.get(`/v1/checkouts/${o.checkout.id}`)).body.data.loyaltyStatus).toBe('AWARDED');
     const mine = await customer.get('/v1/me/orders');
     expect(mine.body.data.map((x: { id: string }) => x.id)).toEqual([orderId]);
+    // The order list carries when it was placed and how it was paid (from the sale snapshot), for the history rows.
+    expect(mine.body.data[0]).toMatchObject({ paymentMethod: 'CASH', createdAt: expect.any(String) });
+    expect(Date.parse(mine.body.data[0].createdAt)).toBeLessThanOrEqual(Date.parse(mine.body.data[0].completedAt));
+    expect(after.body.data.paymentMethod).toBe('CASH');
   });
 
   describe('receipts and order access', () => {

@@ -1,0 +1,134 @@
+/*
+ * @liwa/ui tokens. Shared names are copied 1:1 from apps/customer/src/app/globals.css (Nati, "Clean premium").
+ * Change a shared value in both files or in neither (scripts/check-tokens.mjs enforces it). NEW = additions.
+ * Only the business and admin apps import this file; the customer app already defines the shared names.
+ */
+:root {
+  /* Surfaces and ink (shared) */
+  --canvas: #f2f2ef;
+  --surface: #fcfcfb;
+  --surface-sunk: #ebebe6;
+  --ink: #141517;
+  --ink-2: #2b2d31;
+  --muted: #63666b; /* 5.14:1 on canvas, 4.82:1 on surface-sunk: OK for text */
+  --faint: #8c8f94; /* 2.7–3.2:1: icons and dots only, NEVER text or placeholders */
+  --line: rgba(20, 21, 23, 0.08);
+  --line-strong: rgba(20, 21, 23, 0.16);
+  --green: #1f6b4f; /* 6.25:1 on surface; white on green 6.41:1 */
+  --green-soft: #e2eee8; /* green on green-soft 5.38:1 */
+  --danger: #a8322b; /* white on danger 6.65:1 */
+  --danger-soft: #f6e4e2; /* danger on danger-soft 5.42:1 */
+  --frost: rgba(252, 252, 251, 0.84);
+
+  /* NEW: tones the customer app lacks (pending must not look like success or neutral) */
+  --amber: #7a5300; /* on --amber-soft 6.05:1 */
+  --amber-soft: #fbf0d6;
+  --info: #2f5d6b; /* on --info-soft 6.13:1 */
+  --info-soft: #e3eef1;
+  --green-hover: #195a42; /* value Nati hard-codes in .btnGreen:hover */
+  --danger-hover: #8f2a24;
+  --hover-wash: rgba(20, 21, 23, 0.04);
+  --press-wash: rgba(20, 21, 23, 0.07);
+
+  /* Radii (shared) */
+  --radius-s: 12px;
+  --radius-m: 18px;
+  --radius-l: 24px;
+  --radius-xl: 28px;
+  /* NEW: names for values Nati hard-codes */
+  --radius-input: 14px;
+  --radius-button: 16px;
+  --radius-row: 20px;
+  --radius-pill: 999px;
+
+  /* Shadows (shared) */
+  --shadow-s: 0 1px 2px rgba(20, 21, 23, 0.06);
+  --shadow-m: 0 1px 2px rgba(20, 21, 23, 0.05), 0 8px 24px rgba(20, 21, 23, 0.07);
+  --shadow-l: 0 2px 6px rgba(20, 21, 23, 0.06), 0 24px 48px rgba(20, 21, 23, 0.14);
+  /* NEW */
+  --shadow-hover: 0 6px 18px rgba(20, 21, 23, 0.18);
+  --shadow-card: 0 0 0 1px var(--line), var(--shadow-s);
+  --shadow-card-hover: 0 0 0 1px var(--line-strong), var(--shadow-m);
+  --ring-field: inset 0 0 0 1.5px var(--ink), 0 0 0 4px rgba(20, 21, 23, 0.06);
+  --ring-field-error: inset 0 0 0 1.5px var(--danger), 0 0 0 4px rgba(168, 50, 43, 0.1);
+  --focus-color: var(--ink); /* containers with an ink background set it to var(--surface) */
+  --focus-width: 2px;
+  --focus-offset: 2px;
+
+  /* Motion (shared) */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* NEW */
+  --dur-press: 180ms;
+  --dur-fade: 200ms;
+  --dur-sheet: 450ms;
+  --dur-enter: 600ms;
+
+  /* Chrome (shared) */
+  --tabbar-h: 72px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  /* NEW: app layout */
+  --topbar-h: 56px;
+  --sidebar-w: 248px;
+  --gutter: 1.25rem;
+  --gutter-desktop: 2rem;
+  --content-narrow: 600px;
+  --content-form: 720px;
+  --content-list: 1120px;
+  --content-wide: 1280px;
+  --touch: 44px;
+  --control-h: 52px;
+  --control-h-s: 40px;
+  --control-h-l: 56px;
+
+  /* NEW: type scale (values from the customer ui.module.css) */
+  --text-display: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);
+  --text-title: clamp(1.6rem, 1.4rem + 0.8vw, 2rem);
+  --text-h2: 1.3rem;
+  --text-h3: 1.05rem;
+  --text-body: 1rem;
+  --text-small: 0.875rem;
+  --text-caption: 0.8125rem;
+  --text-micro: 0.72rem;
+  --text-amount: 2.4rem;
+  --tracking-display: -0.03em;
+  --tracking-title: -0.025em;
+  --tracking-h2: -0.02em;
+  --tracking-h3: -0.01em;
+  --tracking-body: -0.005em;
+  --leading-body: 1.5;
+
+  /* NEW: spacing (Nati's rhythm) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* NEW: z-index ladder (matches the customer app's implicit one) */
+  --z-overlay: 15;
+  --z-mapsheet: 20;
+  --z-actionbar: 30;
+  --z-fab: 40;
+  --z-chrome: 50;
+  --z-banner: 55; /* offline pill, above the chrome */
+  --z-toast: 60; /* native <dialog> is in the top layer and needs no z-index */
+
+  color-scheme: light;
+}
+
+/* Arabic: negative tracking breaks cursive joining; Arabic needs more line height. */
+[dir='rtl'] {
+  --tracking-display: 0;
+  --tracking-title: 0;
+  --tracking-h2: 0;
+  --tracking-h3: 0;
+  --tracking-body: 0;
+  --leading-body: 1.65;
+}

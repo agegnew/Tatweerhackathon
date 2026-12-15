@@ -8,10 +8,12 @@ import { RateLimiter } from '../../core/security/rate-limiter.service';
 import { IdentifierKind, normalizeIdentifier } from '../auth/identifier';
 import { UsersService } from '../users/users.service';
 import { AccessService } from './access.service';
+import { contactHint } from './contact-hint';
 import { assertGrantAllowed, EmployeeRole, GrantRequest } from './grants';
 import { InvitationDelivery, InvitationDeliveryStatus } from './invitation-delivery';
 import { cursorAtSql, pageOf, readCursor } from './keyset';
 import { MembershipDto, MembershipsService } from './memberships.service';
+import { BusinessRole, effectiveBusinessPermissions } from './permissions';
 
 export const INVITATION_TTL_DAYS = 7;
 const TOKEN_FORMAT = /^[A-Za-z0-9_-]{16,512}$/;
@@ -29,15 +31,32 @@ export interface InvitationDto {
   expiresAt: string;
   status: 'PENDING' | 'ACCEPTED' | 'REVOKED';
   deliveryStatus: InvitationDeliveryStatus;
+  /** What the invitation grants and to whom (masked), for the team screen (biz-core G3). */
+  role?: EmployeeRole;
+  /** Effective permissions the invitee gets on acceptance (role defaults plus explicit grants). */
+  permissions?: string[];
+  allBranches?: boolean;
+  branchIds?: string[];
+  destinationHint?: string | null;
+  createdAt?: string;
 }
 
-function toInvitationDto(r: Row): InvitationDto {
-  return {
+function toInvitationDto(r: Row, destinationHint?: string | null): InvitationDto {
+  const dto: InvitationDto = {
     id: r.id,
     expiresAt: new Date(r.expires_at).toISOString(),
     status: r.accepted_at ? 'ACCEPTED' : r.revoked_at ? 'REVOKED' : 'PENDING',
     deliveryStatus: r.delivery_status,
   };
+  if (r.role) {
+    dto.role = r.role;
+    dto.permissions = [...effectiveBusinessPermissions(r.role as BusinessRole, r.permissions ?? [])].sort();
+    dto.allBranches = r.all_branches === true;
+    dto.branchIds = r.all_branches === true ? [] : ((r.branch_ids ?? []) as string[]);
+  }
+  if (destinationHint !== undefined) dto.destinationHint = destinationHint;
+  if (r.created_at) dto.createdAt = new Date(r.created_at).toISOString();
+  return dto;
 }
 
 /**
@@ -133,12 +152,13 @@ export class InvitationsService {
         destination: normalized,
         kind,
         token,
-        acceptPath: `/invitations/${token}`,
+        // Served by the business app (basePath /business); the page posts to POST /v1/invitations/{token}/accept.
+        acceptPath: `/business/invite/${token}`,
         expiresAt,
       };
       // Hand the token to the delivery adapter only once the invitation is durably committed.
       this.db.afterCommit(() => this.delivery.send(message));
-      return toInvitationDto(row);
+      return toInvitationDto(row, contactHint(kind, normalized));
     });
   }
 
@@ -146,7 +166,8 @@ export class InvitationsService {
     await this.access.requireBusiness(actor, businessId, 'memberships.read');
     const after = readCursor(page.cursor);
     const rows = await this.db.query(
-      `SELECT id, expires_at, accepted_at, revoked_at, delivery_status, ${cursorAtSql('created_at')} AS cursor_at
+      `SELECT id, expires_at, accepted_at, revoked_at, delivery_status, role, permissions, all_branches, branch_ids, created_at,
+              destination_encrypted, ${cursorAtSql('created_at')} AS cursor_at
          FROM membership_invitations
         WHERE business_id = $1 AND accepted_at IS NULL AND revoked_at IS NULL
           AND ($2::timestamptz IS NULL OR (created_at, id) < ($2::timestamptz, $3::uuid))
@@ -154,7 +175,26 @@ export class InvitationsService {
       [businessId, after?.at ?? null, after?.id ?? null, page.limit + 1],
     );
     const { rows: items, nextCursor } = pageOf(rows as Array<Row & { id: string; cursor_at: string }>, page.limit);
-    return { items: items.map(toInvitationDto), nextCursor };
+    return { items: items.map((r) => toInvitationDto(r, this.destinationHint(r.destination_encrypted))), nextCursor };
+  }
+
+  /** Masked invited contact (`ca•••@example.invalid`); null when the stored destination cannot be read. */
+  private destinationHint(encrypted: Buffer | null): string | null {
+    if (!encrypted) return null;
+    try {
+      const dest = JSON.parse(this.crypto.decrypt(encrypted)) as { kind?: string; value?: string };
+      return contactHint(dest.kind, dest.value);
+    } catch {
+      return null;
+    }
+  }
+
+  /** Current status of one invitation (dev inbox display only); null when it does not exist. */
+  async statusOf(invitationId: string): Promise<InvitationDto['status'] | null> {
+    const row = await this.db.maybeOne(`SELECT id, expires_at, accepted_at, revoked_at, delivery_status FROM membership_invitations WHERE id = $1`, [
+      invitationId,
+    ]);
+    return row ? toInvitationDto(row).status : null;
   }
 
   /** Revokes an unaccepted invitation. It never touches an accepted membership (use updateMembership). */

@@ -1,0 +1,382 @@
+/* Liwa Box campaigns: list, builder, detail, boxes. Phone first, logical properties, 44px+ targets. */
+
+/* ---- List ---------------------------------------------------------------------------------------------------- */
+
+.campaignRow {
+  align-items: start;
+  padding-block: 1rem;
+}
+
+.chevron {
+  align-self: center;
+  color: var(--faint);
+}
+
+.nextLine {
+  margin: 0.2rem 0 0;
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+
+.none {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-m);
+  background: var(--surface-sunk);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+/* ---- Builder ------------------------------------------------------------------------------------------------- */
+
+.formCard {
+  gap: 1rem;
+}
+
+.formHead {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.dateTime {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+.ruleSentence {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-m);
+  background: var(--green-soft);
+  color: var(--green);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.modeCards {
+  display: grid;
+  gap: 0.6rem;
+}
+
+@media (min-width: 768px) {
+  .modeCards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.modeCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  min-height: 56px;
+  padding: 0.85rem 0.9rem;
+  border-radius: var(--radius-m);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: box-shadow var(--dur-press) var(--ease-out), background var(--dur-press) var(--ease-out);
+}
+
+.modeCard:has(input:checked) {
+  background: var(--surface-sunk);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.modeCard:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+.modeCard input {
+  flex: none;
+  margin-block-start: 0.2rem;
+  inline-size: 18px;
+  block-size: 18px;
+  accent-color: var(--ink);
+}
+
+.modeTitle {
+  font-weight: 600;
+}
+
+.coverageRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+
+.areaChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.areaChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 40px;
+  padding-inline: 0.9rem 0.2rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunk);
+  font-size: var(--text-small);
+  max-width: 100%;
+}
+
+.areaChip bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.areaChip button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.areaChip button:active {
+  background: var(--press-wash);
+}
+
+.afford {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-m);
+  background: var(--info-soft);
+  color: var(--info);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+.afford p {
+  margin: 0;
+}
+
+.affordBad {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.affordLabel {
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.sealed {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-m);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.sealed p {
+  margin: 0;
+}
+
+.sheetFooter {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 0.75rem calc(0.25rem + var(--safe-bottom));
+  background: linear-gradient(to bottom, transparent, var(--surface) 28%);
+}
+
+/* ---- Detail -------------------------------------------------------------------------------------------------- */
+
+.detailMain {
+  min-width: 0;
+}
+
+.checklist {
+  gap: 0.9rem;
+}
+
+.checkRows {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkRow {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 0.6rem;
+  padding-block: 0.55rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.checkRow:last-child {
+  border-block-end: 0;
+}
+
+.checkMark {
+  display: inline-grid;
+  place-items: center;
+  height: 24px;
+  color: var(--muted);
+}
+
+.checkRow[data-state='ok'] .checkMark {
+  color: var(--green);
+}
+
+.checkRow[data-state='fail'] .checkMark {
+  color: var(--danger);
+}
+
+.checkRow[data-state='todo'] .checkMark {
+  color: var(--amber);
+}
+
+.checkText {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+  min-width: 0;
+}
+
+.checkText p {
+  margin: 0;
+}
+
+.checkTitle {
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.issueList {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.merchant {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.merchant p {
+  margin: 0;
+}
+
+.pickList {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---- Boxes --------------------------------------------------------------------------------------------------- */
+
+.boxes {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.boxCard {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.1rem 1.15rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.boxCard h3,
+.boxCard p {
+  margin: 0;
+}
+
+.parts {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius-m);
+  background: var(--surface-sunk);
+  min-width: 0;
+}
+
+.partWaiting {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.partName {
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lines {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-small);
+}
+
+.lines li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.15rem 0.75rem;
+}
+
+.boxActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 639px) {
+  .boxActions > * {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modeCard {
+    transition: none;
+  }
+}

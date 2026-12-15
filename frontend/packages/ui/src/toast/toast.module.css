@@ -1,0 +1,105 @@
+/* Phone: above the tab bar, full width minus 12px. From 1024px: bottom inline-end corner, 360px. */
+.region {
+  position: fixed;
+  z-index: var(--z-toast, 60);
+  inset-inline: 12px;
+  bottom: calc(var(--tabbar-h, 72px) + var(--safe-bottom, 0px) + 12px);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.toast {
+  --focus-color: var(--surface);
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  max-width: 480px;
+  min-height: 48px;
+  padding-block: 0.6rem;
+  padding-inline: 1rem 0.5rem;
+  border-radius: var(--radius-button, 16px);
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: var(--shadow-l);
+  font-size: 0.92rem;
+  font-weight: 500;
+  pointer-events: auto;
+  animation: toastIn 300ms var(--ease-out) both;
+}
+
+.toast > svg {
+  flex: none;
+}
+
+.message {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.action {
+  flex: none;
+  min-height: 40px;
+  padding: 0 0.6rem;
+  border: 0;
+  background: none;
+  color: var(--surface);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(252, 252, 251, 0.75);
+  cursor: pointer;
+}
+
+.close:hover {
+  color: var(--surface);
+}
+
+.action:focus-visible,
+.close:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus-color);
+  outline-offset: 1px;
+  border-radius: 10px;
+}
+
+@media (min-width: 1024px) {
+  .region {
+    inset-inline: auto 24px;
+    bottom: 24px;
+    width: 360px;
+    justify-content: flex-end;
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

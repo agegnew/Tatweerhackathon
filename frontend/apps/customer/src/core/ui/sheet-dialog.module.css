@@ -1,0 +1,229 @@
+/* Modal sheet / dialog for the customer app (core/ui/sheet.tsx). Bottom sheet below 900px; centred dialog or an
+   inline-end side panel from 900px. Logical properties only, so it is right in Arabic too. */
+
+.sheet {
+  --sheet-w: 480px;
+  position: fixed;
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: min(88dvh, calc(100dvh - var(--safe-top) - 24px));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-l);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -0.005em;
+}
+
+:global(html[dir='rtl']) .sheet {
+  font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  animation: sheetUp 0.45s var(--ease-out) both;
+}
+
+/* Literal colour: custom properties are unreliable on ::backdrop in older Safari and Chrome. */
+.sheet::backdrop {
+  background: rgba(20, 21, 23, 0.32);
+}
+
+.s {
+  --sheet-w: 400px;
+}
+
+.m {
+  --sheet-w: 480px;
+}
+
+.l {
+  --sheet-w: 640px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding-block-end: var(--safe-bottom);
+}
+
+.grip {
+  flex: none;
+  align-self: center;
+  width: 40px;
+  height: 5px;
+  margin-block-start: 8px;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+.header {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 0.75rem;
+  padding-block: 0.75rem 0.5rem;
+  padding-inline: 1.25rem 0.75rem;
+}
+
+.headings {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  padding-block-start: 0.55rem;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--ease-out),
+    color 0.2s var(--ease-out);
+}
+
+.close:hover {
+  background: rgba(20, 21, 23, 0.05);
+  color: var(--ink);
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 0.85rem;
+  padding-block: 0.25rem 1.25rem;
+  padding-inline: 1.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.footer {
+  flex: none;
+  padding: 0.75rem 1.25rem;
+  border-block-start: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.actions {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.actions .btnDanger {
+  --btn-bg: var(--danger);
+  --btn-fg: #fff;
+}
+
+.actions .btnDanger:hover {
+  --btn-bg: #8f2a24;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 2px solid rgba(252, 252, 251, 0.3);
+  border-top-color: var(--surface);
+  border-radius: 999px;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (min-width: 900px) {
+  .center {
+    inset: 0;
+    width: min(var(--sheet-w), calc(100% - 32px));
+    height: fit-content;
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    border-radius: var(--radius-l);
+  }
+
+  .center[open] {
+    animation-name: popIn;
+  }
+
+  .side {
+    inset-block: 16px;
+    inset-inline: auto 16px;
+    width: min(var(--sheet-w), calc(100% - 32px));
+    height: calc(100dvh - 32px);
+    max-height: calc(100dvh - 32px);
+    border-radius: var(--radius-l);
+  }
+
+  .side[open] {
+    animation-name: popIn;
+  }
+
+  .grip {
+    display: none;
+  }
+
+  .header {
+    padding-block-start: 1rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+  }
+
+  .actions > * {
+    width: auto;
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes popIn {
+  from {
+    transform: scale(0.98);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

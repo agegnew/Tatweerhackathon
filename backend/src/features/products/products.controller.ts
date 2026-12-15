@@ -15,9 +15,12 @@ import { ProductsService } from './products.service';
 export class BusinessProductsController {
   constructor(private readonly products: ProductsService) {}
 
-  /** listProducts — public: VERIFIED business, ACTIVE products, active variants, approved media only. */
+  /**
+   * listProducts — public: VERIFIED business, ACTIVE products not hidden by moderation, active variants, approved media
+   * only. Cached for 10 s so a price or stock edit shows up almost at once (the quote re-prices on the server anyway).
+   */
   @Get('products')
-  @Header('Cache-Control', 'public, max-age=60')
+  @Header('Cache-Control', 'public, max-age=10')
   async listProducts(@Param('businessId') businessId: string, @Query(new ZodPipe(PageQuery)) query: z.infer<typeof PageQuery>) {
     const page = await this.products.listPublic(businessId, query);
     return list(page.items, page.nextCursor);
@@ -122,9 +125,9 @@ export class BusinessProductsController {
 export class PublicProductsController {
   constructor(private readonly products: ProductsService) {}
 
-  /** getProduct — public. */
+  /** getProduct — public (same visibility and 10 s cache as listProducts). */
   @Get(':productId')
-  @Header('Cache-Control', 'public, max-age=60')
+  @Header('Cache-Control', 'public, max-age=10')
   async getProduct(@Param('productId') productId: string) {
     return ok(await this.products.getPublic(productId));
   }

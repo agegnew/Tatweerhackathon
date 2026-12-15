@@ -1,3 +1,5 @@
+import { AppConfig } from '../../src/core/config/app-config';
+import { RateLimiter } from '../../src/core/security/rate-limiter.service';
 import { createTestApp, TestApp } from '../support/harness';
 import { uniquePhone } from '../support/client';
 
@@ -90,6 +92,32 @@ describe('BE-003 OTP authentication and sessions', () => {
     const again = await c.post('/v1/auth/otp/request', { identifier: phone, channel: 'PHONE', purpose: 'LOGIN' });
     expect(again.status).toBe(429);
     expect(Number(again.headers['retry-after'])).toBeGreaterThan(0);
+  });
+
+  it('takes the per-IP abuse limits from configuration (raised for a venue on one shared network)', async () => {
+    const env = t.app.get(AppConfig).env;
+    const limiter = t.app.get(RateLimiter);
+    const saved = { guest: env.RATE_LIMIT_GUEST_SESSION_PER_IP, otp: env.RATE_LIMIT_OTP_REQUEST_PER_IP };
+    try {
+      limiter.reset();
+      env.RATE_LIMIT_GUEST_SESSION_PER_IP = 2;
+      expect((await t.client().get('/v1/auth/csrf')).status).toBe(200);
+      expect((await t.client().get('/v1/auth/csrf')).status).toBe(200);
+      const third = await t.client().get('/v1/auth/csrf');
+      expect(third.status).toBe(429);
+      expect(third.body.error.code).toBe('RATE_LIMITED');
+
+      limiter.reset();
+      env.RATE_LIMIT_GUEST_SESSION_PER_IP = saved.guest;
+      env.RATE_LIMIT_OTP_REQUEST_PER_IP = 1;
+      const c = t.client();
+      expect((await c.post('/v1/auth/otp/request', { identifier: uniquePhone(), channel: 'PHONE', purpose: 'LOGIN' })).status).toBe(202);
+      expect((await c.post('/v1/auth/otp/request', { identifier: uniquePhone(), channel: 'PHONE', purpose: 'LOGIN' })).status).toBe(429);
+    } finally {
+      env.RATE_LIMIT_GUEST_SESSION_PER_IP = saved.guest;
+      env.RATE_LIMIT_OTP_REQUEST_PER_IP = saved.otp;
+      limiter.reset();
+    }
   });
 
   it('binds STEP_UP to the initiating session and its own identity', async () => {
