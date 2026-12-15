@@ -34,7 +34,7 @@ export function HomePage({ cards }: { cards?: ReactNode }) {
   return (
     <div className={h.page}>
       <header className={h.hello}>
-        <h1 className={h.helloTitle}>{t('greeting', { name: me?.displayName ?? '' })}</h1>
+        <h1 className={h.helloTitle}>{t('greeting', { name: `\u2068${me?.displayName ?? ''}\u2069` })}</h1>
         <div className={h.helloMeta}>
           <StatusChip family="Business" value={status} label={needsChanges ? tc('banner.needsChangesChip') : undefined} />
           <span className={h.helloRole}>

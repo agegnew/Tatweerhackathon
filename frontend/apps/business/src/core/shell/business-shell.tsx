@@ -144,7 +144,9 @@ function Chrome({ children }: { children: ReactNode }) {
           <div className={s.userRow}>
             <Avatar name={me?.displayName} size={36} />
             <div className={s.rowText}>
-              <span className={s.userName}>{me?.displayName}</span>
+              <span className={s.userName} dir="auto">
+                {me?.displayName}
+              </span>
               <span className={s.userCaption}>{t('shell.roleScope', { role: t(`role.${biz.role}`), scope: scopeLabel(biz.membership, biz.branches) })}</span>
             </div>
           </div>
