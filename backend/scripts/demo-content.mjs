@@ -473,12 +473,15 @@ async function ensureOpenOrders() {
   const owner = await as(ownerEmailOf(BOARD_BUSINESS));
   const before = await owner.listAll(`/v1/businesses/${BOARD_BUSINESS}/orders`);
   const open = before.filter((o) => OPEN.has(o.status)).length;
-  if (open >= 4) {
+  const fresh = before.filter((o) => o.status === 'CONFIRMED').length;
+  if (open >= 4 && fresh >= 3) {
     step(`orders board of ${businessName(BOARD_BUSINESS)}: ${open} open order(s) already present`);
     return;
   }
+  // A board already in use (cards moved on during a demo) only gets its New column topped up to three.
+  const plan = open >= 4 ? BOARD_ORDERS.filter((o) => !o[3]).slice(0, 3 - fresh) : BOARD_ORDERS;
   const products = productsOf(BOARD_BUSINESS);
-  for (const [visitorKey, lines, mode, target] of BOARD_ORDERS) {
+  for (const [visitorKey, lines, mode, target] of plan) {
     const visitor = await as(emailOf(visitorKey));
     const intent = (
       await visitor.expect(201, 'POST', '/v1/orders', {
