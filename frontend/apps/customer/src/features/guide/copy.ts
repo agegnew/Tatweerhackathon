@@ -64,6 +64,8 @@ export const guideCopy = defineMessages({
       CRAFTS_AND_WEAVING: 'Crafts and weaving',
       COFFEE_ROASTERY: 'Coffee roastery',
       HERITAGE_POTTERY_AND_PRINTS: 'Heritage pottery and prints',
+      HOME_FOOD_AND_SWEETS: 'Home food and sweets',
+      EXPERIENCES_AND_TOURS: 'Rides and experiences',
     },
     route: {
       title: 'Your route',
@@ -165,6 +167,8 @@ export const guideCopy = defineMessages({
       CRAFTS_AND_WEAVING: 'حِرف ونسيج',
       COFFEE_ROASTERY: 'محمصة قهوة',
       HERITAGE_POTTERY_AND_PRINTS: 'فخار ومطبوعات تراثية',
+      HOME_FOOD_AND_SWEETS: 'أكل بيتي وحلويات',
+      EXPERIENCES_AND_TOURS: 'جولات وتجارب',
     },
     route: {
       title: 'مسارك',

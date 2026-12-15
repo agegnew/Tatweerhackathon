@@ -71,7 +71,7 @@ export function hoursText(card: { openNow: boolean; hoursNext24h: string }, t: G
   return { text: t(card.openNow ? 'hours.openNow' : 'hours.closed'), lang: f.locale };
 }
 
-const CATEGORIES = new Set(['DATES_AND_HONEY', 'CRAFTS_AND_WEAVING', 'COFFEE_ROASTERY', 'HERITAGE_POTTERY_AND_PRINTS']);
+const CATEGORIES = new Set(['DATES_AND_HONEY', 'CRAFTS_AND_WEAVING', 'COFFEE_ROASTERY', 'HERITAGE_POTTERY_AND_PRINTS', 'HOME_FOOD_AND_SWEETS', 'EXPERIENCES_AND_TOURS']);
 
 /** "Dates and honey"; an unknown code reads as sentence case ("FARM_STAY" → "Farm stay"). */
 export function categoryText(code: string, t: GuideT): string {

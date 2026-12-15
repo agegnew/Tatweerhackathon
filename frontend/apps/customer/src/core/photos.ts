@@ -2,7 +2,33 @@
 // These are AI placeholder photos from the approved Figma design, chosen by keyword. Replace them with the
 // merchants' real photos before anything public; a business or product that has its own media should win.
 
-export type PhotoKey = 'dates' | 'weaving' | 'soap' | 'coffee' | 'dunes' | 'honey' | 'camel';
+export type PhotoKey =
+  | 'dates'
+  | 'weaving'
+  | 'soap'
+  | 'coffee'
+  | 'dunes'
+  | 'honey'
+  | 'camel'
+  // Licensed photos (docs/PHOTO-CREDITS.md):
+  | 'dunebash'
+  | 'quad'
+  | 'sandboard'
+  | 'camelride'
+  | 'camelsunset'
+  | 'falcon'
+  | 'falcon2'
+  | 'camp'
+  | 'stars'
+  | 'bbq'
+  | 'luqaimat'
+  | 'machboos'
+  | 'harees'
+  | 'karak'
+  | 'chebab'
+  | 'spices'
+  | 'sadu'
+  | 'incense';
 
 export function photoUrl(key: PhotoKey, size: 'sm' | 'lg' = 'lg'): string {
   return `/photos/${key}${size === 'sm' ? '-sm' : ''}.jpg`;
@@ -20,17 +46,47 @@ interface DemoBusiness {
 const DEMO_BUSINESSES: Record<string, DemoBusiness> = {
   'demo-palm-pantry': { photo: 'dates', ar: 'تمور الحمراء' },
   'demo-oasis-roastery': { photo: 'coffee', ar: 'قهوة ليوا' },
-  'demo-heritage-workshop': { photo: 'weaving', ar: 'فخار مزيرعة' },
+  'demo-heritage-workshop': { photo: 'incense', ar: 'فخار مزيرعة' },
   'demo-dune-crafts': { photo: 'weaving', ar: 'نسيج المريب' },
+  'moreeb-dune-rides': { photo: 'dunebash', ar: 'رحلات كثبان المريب' },
+  'liwa-camel-treks': { photo: 'camelsunset', ar: 'رحلات الهجن في ليوا' },
+  'al-dhafra-falconry': { photo: 'falcon', ar: 'صقارة الظفرة' },
+  'umm-saeed-s-kitchen': { photo: 'machboos', ar: 'مطبخ أم سعيد' },
+  'liwa-karak-corner': { photo: 'karak', ar: 'ركن كرك ليوا' },
+  'moreeb-star-camp': { photo: 'camp', ar: 'مخيم نجوم المريب' },
 };
 
+// Most specific first: "Camel milk soap" is soap, "Sunset camel trek" is the sunset photo.
 const KEYWORDS: [RegExp, PhotoKey][] = [
+  [/soap|صابون/i, 'soap'],
+  [/sunset|trek|غروب/i, 'camelsunset'],
+  [/camel milk|حليب نوق|حليب النوق/i, 'camel'],
+  [/camel|هجن|جمل/i, 'camelride'],
+  [/quad|دراجة رملية/i, 'quad'],
+  [/sandboard|تزلج/i, 'sandboard'],
+  [/dunes? print|لوحة/i, 'dunes'],
+  [/dune|4x4|كثبان/i, 'dunebash'],
+  [/flying|show|طيران/i, 'falcon2'],
+  [/falcon|صقر|صقارة/i, 'falcon'],
+  [/stargaz|star|نجوم/i, 'stars'],
+  [/grill|bbq|barbecue|مشويات/i, 'bbq'],
+  [/camp|مخيم/i, 'camp'],
+  [/luqaimat|لقيمات/i, 'luqaimat'],
+  [/machboos|kabsa|مجبوس/i, 'machboos'],
+  [/harees|هريس/i, 'harees'],
+  [/karak|\btea\b|كرك|شاي/i, 'karak'],
+  [/chebab|pancake|جباب/i, 'chebab'],
+  [/kitchen|مطبخ/i, 'machboos'],
+  [/bookmark|frond|سعف/i, 'weaving'],
   [/honey/i, 'honey'],
+  [/saffron|cardamom|spice|زعفران|بهار/i, 'spices'],
   [/date|palm|khalas|tamr/i, 'dates'],
-  [/coffee|gahwa|qahwa|roast|spice|cardamom/i, 'coffee'],
-  [/soap|oil|perfume|oud/i, 'soap'],
-  [/wove|weav|sadu|coaster|pouch|basket|bookmark|print|pottery|craft|heritage|clay|incense/i, 'weaving'],
-  [/camel|farm/i, 'camel'],
+  [/coffee|gahwa|qahwa|roast/i, 'coffee'],
+  [/oil|perfume|oud/i, 'soap'],
+  [/incense|burner|bukhoor|bakhoor|مبخرة/i, 'incense'],
+  [/sadu|coaster|pouch|سدو/i, 'sadu'],
+  [/wove|weav|basket|bookmark|print|pottery|craft|heritage|clay/i, 'weaving'],
+  [/farm/i, 'camel'],
 ];
 
 function byKeyword(text: string): PhotoKey | undefined {

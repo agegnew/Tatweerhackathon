@@ -20,7 +20,9 @@ import { businessImage } from './media';
 import x from './explore.module.css';
 
 /** Filters by what is sold, matched against product and business names (English and Arabic). */
-const FILTERS: { key: 'dates' | 'honey' | 'coffee' | 'crafts' | 'soap'; re: RegExp }[] = [
+const FILTERS: { key: 'fun' | 'food' | 'dates' | 'honey' | 'coffee' | 'crafts' | 'soap'; re: RegExp }[] = [
+  { key: 'fun', re: /ride|camel|dune|quad|sandboard|falcon|stargaz|camp|هجن|جمل|كثبان|صقر|صقارة|مخيم|نجوم|تزلج/i },
+  { key: 'food', re: /luqaimat|machboos|harees|karak|chebab|grill|dinner|kitchen|meal|لقيمات|مجبوس|هريس|كرك|جباب|مشويات|عشاء|مطبخ/i },
   { key: 'dates', re: /date|palm|تمر|تمور|نخل/i },
   { key: 'honey', re: /honey|عسل/i },
   { key: 'coffee', re: /coffee|roast|spice|قهوة|بن|بهار/i },

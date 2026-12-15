@@ -142,6 +142,45 @@ function spoken(minutes: number): string {
   return [hours, mins].filter(Boolean).join(' ');
 }
 
+/** Tap-to-pick choices. Each adds its words to the plan text, so the AI and the offline planner both read it. */
+const PICKS: { title: string; items: [label: string, phrase: string][] }[] = [
+  { title: 'Eat', items: [['Meals', 'local food'], ['Sweets', 'sweets'], ['Karak', 'karak'], ['Coffee', 'coffee']] },
+  { title: 'Do', items: [['Camels', 'camels'], ['Dune rides', 'dune rides'], ['Falcons', 'falcons'], ['Stars', 'stargazing']] },
+  { title: 'Shop', items: [['Dates', 'dates'], ['Honey', 'honey'], ['Crafts', 'crafts']] },
+];
+
+function phraseRe(phrase: string): RegExp {
+  return new RegExp(`(^|[\\s,])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[\\s,.])`, 'i');
+}
+
+function InterestPicker({ text, setText }: { text: string; setText: (t: string) => void }) {
+  const toggle = (phrase: string) => {
+    const re = phraseRe(phrase);
+    if (re.test(text)) {
+      setText(text.replace(re, '$1').replace(/\s*,(\s*,)+/g, ',').replace(/^[\s,]+|[\s,]+$/g, '').replace(/\s{2,}/g, ' '));
+    } else {
+      const base = text.trim().replace(/[\s,.]+$/, '');
+      setText(base ? `${base}, ${phrase}` : phrase);
+    }
+  };
+  return (
+    <div className={p.picks}>
+      {PICKS.map((g) => (
+        <div key={g.title} className={p.pickRow} role="group" aria-label={g.title}>
+          <span className={`${u.caption} ${u.muted} ${p.pickTitle}`}>{g.title}</span>
+          <div className={u.chips}>
+            {g.items.map(([label, phrase]) => (
+              <button key={label} type="button" className={u.chip} aria-pressed={phraseRe(phrase).test(text)} onClick={() => toggle(phrase)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function UnderstoodChips({ u: und, text }: { u: Understood; text: string }) {
   if (!text.trim()) return null;
   const items: { key: string; label: string; ok: boolean }[] = [];
@@ -748,6 +787,8 @@ export function PlanPage() {
           )}
         </div>
       </div>
+
+      <InterestPicker text={text} setText={setText} />
 
       {!text.trim() && (
         <div className={p.examples}>

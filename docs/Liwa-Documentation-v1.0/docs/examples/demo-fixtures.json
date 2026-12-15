@@ -120,6 +120,48 @@
       "displayName": "Noura",
       "email": "visitor3@example.invalid",
       "roleIntent": "CUSTOMER"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000026",
+      "displayName": "Rashid Al Hameli",
+      "email": "owner7@example.invalid",
+      "roleIntent": "OWNER",
+      "businessId": "00000000-0000-4000-8000-000000000106"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000027",
+      "displayName": "Obaid Al Mazrouei",
+      "email": "owner8@example.invalid",
+      "roleIntent": "OWNER",
+      "businessId": "00000000-0000-4000-8000-000000000107"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000028",
+      "displayName": "Sultan Al Dhaheri",
+      "email": "owner9@example.invalid",
+      "roleIntent": "OWNER",
+      "businessId": "00000000-0000-4000-8000-000000000108"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000029",
+      "displayName": "Salama Al Mansoori",
+      "email": "owner10@example.invalid",
+      "roleIntent": "OWNER",
+      "businessId": "00000000-0000-4000-8000-000000000109"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000002a",
+      "displayName": "Hessa Al Qubaisi",
+      "email": "owner11@example.invalid",
+      "roleIntent": "OWNER",
+      "businessId": "00000000-0000-4000-8000-00000000010a"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000002b",
+      "displayName": "Majid Al Romaithi",
+      "email": "owner12@example.invalid",
+      "roleIntent": "OWNER",
+      "businessId": "00000000-0000-4000-8000-00000000010b"
     }
   ],
   "businesses": [
@@ -224,6 +266,108 @@
       "status": "DRAFT",
       "isDemo": true,
       "verificationNote": "Starts as a DRAFT; demo-story.mjs submits, approves and then suspends it (shows reinstate)."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000106",
+      "regionId": "00000000-0000-4000-8000-000000000001",
+      "ownerUserId": "00000000-0000-4000-8000-000000000026",
+      "name": {
+        "en": "Moreeb Dune Rides",
+        "ar": "رحلات كثبان المريب"
+      },
+      "category": "EXPERIENCES_AND_TOURS",
+      "description": {
+        "en": "Dune drives, quad bikes and sandboarding at Moreeb.",
+        "ar": "جولات الكثبان والدراجات الرملية والتزلج عند المريب."
+      },
+      "status": "VERIFIED",
+      "isDemo": true,
+      "verificationNote": "Synthetic demo approval; no real merchant endorsement."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000107",
+      "regionId": "00000000-0000-4000-8000-000000000001",
+      "ownerUserId": "00000000-0000-4000-8000-000000000027",
+      "name": {
+        "en": "Liwa Camel Treks",
+        "ar": "رحلات الهجن في ليوا"
+      },
+      "category": "EXPERIENCES_AND_TOURS",
+      "description": {
+        "en": "Camel rides for families and sunset treks.",
+        "ar": "ركوب الهجن للعائلات ورحلات الغروب."
+      },
+      "status": "VERIFIED",
+      "isDemo": true,
+      "verificationNote": "Synthetic demo approval; no real merchant endorsement."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000108",
+      "regionId": "00000000-0000-4000-8000-000000000001",
+      "ownerUserId": "00000000-0000-4000-8000-000000000028",
+      "name": {
+        "en": "Al Dhafra Falconry",
+        "ar": "صقارة الظفرة"
+      },
+      "category": "EXPERIENCES_AND_TOURS",
+      "description": {
+        "en": "Hold a falcon and watch it fly.",
+        "ar": "احمل الصقر وشاهده يطير."
+      },
+      "status": "VERIFIED",
+      "isDemo": true,
+      "verificationNote": "Synthetic demo approval; no real merchant endorsement."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000109",
+      "regionId": "00000000-0000-4000-8000-000000000001",
+      "ownerUserId": "00000000-0000-4000-8000-000000000029",
+      "name": {
+        "en": "Umm Saeed's Kitchen",
+        "ar": "مطبخ أم سعيد"
+      },
+      "category": "HOME_FOOD_AND_SWEETS",
+      "description": {
+        "en": "Home-cooked Emirati dishes, fresh daily.",
+        "ar": "أطباق إماراتية منزلية طازجة يوميًا."
+      },
+      "status": "VERIFIED",
+      "isDemo": true,
+      "verificationNote": "Synthetic demo approval; no real merchant endorsement."
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000010a",
+      "regionId": "00000000-0000-4000-8000-000000000001",
+      "ownerUserId": "00000000-0000-4000-8000-00000000002a",
+      "name": {
+        "en": "Liwa Karak Corner",
+        "ar": "ركن كرك ليوا"
+      },
+      "category": "HOME_FOOD_AND_SWEETS",
+      "description": {
+        "en": "Karak tea and warm chebab.",
+        "ar": "شاي كرك وجباب ساخن."
+      },
+      "status": "VERIFIED",
+      "isDemo": true,
+      "verificationNote": "Synthetic demo approval; no real merchant endorsement."
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000010b",
+      "regionId": "00000000-0000-4000-8000-000000000001",
+      "ownerUserId": "00000000-0000-4000-8000-00000000002b",
+      "name": {
+        "en": "Moreeb Star Camp",
+        "ar": "مخيم نجوم المريب"
+      },
+      "category": "EXPERIENCES_AND_TOURS",
+      "description": {
+        "en": "Desert nights: stars, fire and a grill dinner.",
+        "ar": "ليالي الصحراء: نجوم ونار وعشاء مشويات."
+      },
+      "status": "VERIFIED",
+      "isDemo": true,
+      "verificationNote": "Synthetic demo approval; no real merchant endorsement."
     }
   ],
   "branches": [
@@ -462,6 +606,360 @@
         }
       ],
       "coordinateNotice": "Synthetic demonstration point; not a real shop location."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000204",
+      "businessId": "00000000-0000-4000-8000-000000000106",
+      "name": "Moreeb base",
+      "kind": "TEMPORARY",
+      "publicAddress": "Moreeb Dune road, Liwa",
+      "coordinates": {
+        "latitude": 23.035,
+        "longitude": 53.905
+      },
+      "timezone": "Asia/Dubai",
+      "validFrom": "2026-12-01T00:00:00Z",
+      "validUntil": "2027-01-31T23:59:59Z",
+      "hours": [
+        {
+          "weekday": 0,
+          "opensLocal": "08:00",
+          "closesLocal": "22:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 1,
+          "opensLocal": "08:00",
+          "closesLocal": "22:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 2,
+          "opensLocal": "08:00",
+          "closesLocal": "22:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 3,
+          "opensLocal": "08:00",
+          "closesLocal": "22:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 4,
+          "opensLocal": "08:00",
+          "closesLocal": "22:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 5,
+          "opensLocal": "08:00",
+          "closesLocal": "22:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 6,
+          "opensLocal": "08:00",
+          "closesLocal": "22:00",
+          "closesNextDay": false
+        }
+      ],
+      "coordinateNotice": "Synthetic demonstration point; not a real shop location."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000205",
+      "businessId": "00000000-0000-4000-8000-000000000107",
+      "name": "Camel yard",
+      "kind": "TEMPORARY",
+      "publicAddress": "Liwa Oasis edge, Mezaira",
+      "coordinates": {
+        "latitude": 23.104,
+        "longitude": 53.802
+      },
+      "timezone": "Asia/Dubai",
+      "validFrom": "2026-12-01T00:00:00Z",
+      "validUntil": "2027-01-31T23:59:59Z",
+      "hours": [
+        {
+          "weekday": 0,
+          "opensLocal": "08:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 1,
+          "opensLocal": "08:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 2,
+          "opensLocal": "08:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 3,
+          "opensLocal": "08:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 4,
+          "opensLocal": "08:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 5,
+          "opensLocal": "08:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 6,
+          "opensLocal": "08:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        }
+      ],
+      "coordinateNotice": "Synthetic demonstration point; not a real shop location."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000206",
+      "businessId": "00000000-0000-4000-8000-000000000108",
+      "name": "Falcon tent",
+      "kind": "TEMPORARY",
+      "publicAddress": "Liwa Date Festival, Mezaira",
+      "coordinates": {
+        "latitude": 23.122,
+        "longitude": 53.776
+      },
+      "timezone": "Asia/Dubai",
+      "validFrom": "2026-12-01T00:00:00Z",
+      "validUntil": "2027-01-31T23:59:59Z",
+      "hours": [
+        {
+          "weekday": 0,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 1,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 2,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 3,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 4,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 5,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 6,
+          "opensLocal": "09:00",
+          "closesLocal": "21:00",
+          "closesNextDay": false
+        }
+      ],
+      "coordinateNotice": "Synthetic demonstration point; not a real shop location."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000207",
+      "businessId": "00000000-0000-4000-8000-000000000109",
+      "name": "Kitchen stall",
+      "kind": "TEMPORARY",
+      "publicAddress": "Liwa Date Festival food court",
+      "coordinates": {
+        "latitude": 23.118,
+        "longitude": 53.792
+      },
+      "timezone": "Asia/Dubai",
+      "validFrom": "2026-12-01T00:00:00Z",
+      "validUntil": "2027-01-31T23:59:59Z",
+      "hours": [
+        {
+          "weekday": 0,
+          "opensLocal": "07:00",
+          "closesLocal": "23:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 1,
+          "opensLocal": "07:00",
+          "closesLocal": "23:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 2,
+          "opensLocal": "07:00",
+          "closesLocal": "23:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 3,
+          "opensLocal": "07:00",
+          "closesLocal": "23:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 4,
+          "opensLocal": "07:00",
+          "closesLocal": "23:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 5,
+          "opensLocal": "07:00",
+          "closesLocal": "23:00",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 6,
+          "opensLocal": "07:00",
+          "closesLocal": "23:00",
+          "closesNextDay": false
+        }
+      ],
+      "coordinateNotice": "Synthetic demonstration point; not a real shop location."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000208",
+      "businessId": "00000000-0000-4000-8000-00000000010a",
+      "name": "Karak stand",
+      "kind": "TEMPORARY",
+      "publicAddress": "Liwa Date Festival, main gate",
+      "coordinates": {
+        "latitude": 23.12,
+        "longitude": 53.795
+      },
+      "timezone": "Asia/Dubai",
+      "validFrom": "2026-12-01T00:00:00Z",
+      "validUntil": "2027-01-31T23:59:59Z",
+      "hours": [
+        {
+          "weekday": 0,
+          "opensLocal": "06:30",
+          "closesLocal": "23:30",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 1,
+          "opensLocal": "06:30",
+          "closesLocal": "23:30",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 2,
+          "opensLocal": "06:30",
+          "closesLocal": "23:30",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 3,
+          "opensLocal": "06:30",
+          "closesLocal": "23:30",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 4,
+          "opensLocal": "06:30",
+          "closesLocal": "23:30",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 5,
+          "opensLocal": "06:30",
+          "closesLocal": "23:30",
+          "closesNextDay": false
+        },
+        {
+          "weekday": 6,
+          "opensLocal": "06:30",
+          "closesLocal": "23:30",
+          "closesNextDay": false
+        }
+      ],
+      "coordinateNotice": "Synthetic demonstration point; not a real shop location."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000209",
+      "businessId": "00000000-0000-4000-8000-00000000010b",
+      "name": "Star camp",
+      "kind": "TEMPORARY",
+      "publicAddress": "Near Moreeb Dune, Liwa",
+      "coordinates": {
+        "latitude": 23.03,
+        "longitude": 53.912
+      },
+      "timezone": "Asia/Dubai",
+      "validFrom": "2026-12-01T00:00:00Z",
+      "validUntil": "2027-01-31T23:59:59Z",
+      "hours": [
+        {
+          "weekday": 0,
+          "opensLocal": "12:00",
+          "closesLocal": "02:00",
+          "closesNextDay": true
+        },
+        {
+          "weekday": 1,
+          "opensLocal": "12:00",
+          "closesLocal": "02:00",
+          "closesNextDay": true
+        },
+        {
+          "weekday": 2,
+          "opensLocal": "12:00",
+          "closesLocal": "02:00",
+          "closesNextDay": true
+        },
+        {
+          "weekday": 3,
+          "opensLocal": "12:00",
+          "closesLocal": "02:00",
+          "closesNextDay": true
+        },
+        {
+          "weekday": 4,
+          "opensLocal": "12:00",
+          "closesLocal": "02:00",
+          "closesNextDay": true
+        },
+        {
+          "weekday": 5,
+          "opensLocal": "12:00",
+          "closesLocal": "02:00",
+          "closesNextDay": true
+        },
+        {
+          "weekday": 6,
+          "opensLocal": "12:00",
+          "closesLocal": "02:00",
+          "closesNextDay": true
+        }
+      ],
+      "coordinateNotice": "Synthetic demonstration point; not a real shop location."
     }
   ],
   "products": [
@@ -474,8 +972,8 @@
       },
       "category": "DATES",
       "description": {
-        "en": "A boxed pack of dates for sharing or gifting — demo item with an invented price.",
-        "ar": "علبة تمر للمشاركة أو الإهداء — منتج تجريبي بسعر مختلق."
+        "en": "Boxed Khalas dates.",
+        "ar": "علبة تمر خلاص."
       },
       "status": "ACTIVE",
       "variant": {
@@ -502,8 +1000,8 @@
       },
       "category": "HONEY",
       "description": {
-        "en": "A glass jar of honey to take home — demo item with an invented price.",
-        "ar": "مرطبان زجاجي من العسل لأخذه إلى البيت — منتج تجريبي بسعر مختلق."
+        "en": "Sidr honey from local hives.",
+        "ar": "عسل سدر من مناحل محلية."
       },
       "status": "ACTIVE",
       "variant": {
@@ -530,8 +1028,8 @@
       },
       "category": "COFFEE",
       "description": {
-        "en": "A pack of ground coffee for brewing at home — demo item with an invented price.",
-        "ar": "عبوة قهوة مطحونة للتحضير في البيت — منتج تجريبي بسعر مختلق."
+        "en": "Ground Arabic coffee with cardamom.",
+        "ar": "قهوة عربية مطحونة بالهيل."
       },
       "status": "ACTIVE",
       "variant": {
@@ -558,8 +1056,8 @@
       },
       "category": "CRAFTS",
       "description": {
-        "en": "A woven coaster for cups and mugs — demo item with an invented price.",
-        "ar": "قاعدة منسوجة للأكواب والفناجين — منتج تجريبي بسعر مختلق."
+        "en": "Hand-woven sadu coaster.",
+        "ar": "قاعدة سدو منسوجة يدويًا."
       },
       "status": "ACTIVE",
       "variant": {
@@ -586,8 +1084,8 @@
       },
       "category": "SOAP",
       "description": {
-        "en": "A bar of handmade soap wrapped as a small gift — demo item with an invented price.",
-        "ar": "قطعة صابون يدوي الصنع مغلفة كهدية صغيرة — منتج تجريبي بسعر مختلق."
+        "en": "Soap made with camel milk.",
+        "ar": "صابون بحليب النوق."
       },
       "status": "ACTIVE",
       "variant": {
@@ -614,8 +1112,8 @@
       },
       "category": "CRAFTS",
       "description": {
-        "en": "A bookmark made from woven palm leaf — demo item with an invented price.",
-        "ar": "فاصل كتاب مصنوع من سعف النخيل المنسوج — منتج تجريبي بسعر مختلق."
+        "en": "Woven palm-frond bookmark.",
+        "ar": "فاصل كتب من سعف النخيل."
       },
       "status": "ACTIVE",
       "variant": {
@@ -642,8 +1140,8 @@
       },
       "category": "COFFEE",
       "description": {
-        "en": "A pack of roasted coffee beans — demo item with an invented price.",
-        "ar": "عبوة حبوب قهوة محمصة — منتج تجريبي بسعر مختلق."
+        "en": "Light roast, 250 g.",
+        "ar": "تحميص خفيف، ٢٥٠ غ."
       },
       "status": "ACTIVE",
       "variant": {
@@ -670,8 +1168,8 @@
       },
       "category": "SPICES",
       "description": {
-        "en": "A pouch of mixed cooking spices — demo item with an invented price.",
-        "ar": "كيس بهارات مشكلة للطبخ — منتج تجريبي بسعر مختلق."
+        "en": "Saffron and green cardamom.",
+        "ar": "زعفران وهيل أخضر."
       },
       "status": "ACTIVE",
       "variant": {
@@ -698,8 +1196,8 @@
       },
       "category": "DATES",
       "description": {
-        "en": "A bottle of date syrup for drizzling or baking — demo item with an invented price.",
-        "ar": "زجاجة دبس تمر للتحلية أو الخبز — منتج تجريبي بسعر مختلق."
+        "en": "Dibs date syrup.",
+        "ar": "دبس التمر."
       },
       "status": "ACTIVE",
       "variant": {
@@ -726,8 +1224,8 @@
       },
       "category": "POTTERY",
       "description": {
-        "en": "A small decorative clay pot — demo item with an invented price.",
-        "ar": "فخارية زخرفية صغيرة — منتج تجريبي بسعر مختلق."
+        "en": "Clay burner for bukhoor.",
+        "ar": "مبخرة فخار للبخور."
       },
       "status": "ACTIVE",
       "variant": {
@@ -754,8 +1252,8 @@
       },
       "category": "ART",
       "description": {
-        "en": "An art print with a heritage-inspired pattern — demo item with an invented price.",
-        "ar": "مطبوعة فنية بنقش مستوحى من التراث — منتج تجريبي بسعر مختلق."
+        "en": "Print of the Liwa dunes.",
+        "ar": "لوحة مطبوعة لكثبان ليوا."
       },
       "status": "ACTIVE",
       "variant": {
@@ -782,8 +1280,8 @@
       },
       "category": "CRAFTS",
       "description": {
-        "en": "A small woven pouch for coins or keys — demo item with an invented price.",
-        "ar": "حقيبة صغيرة منسوجة للنقود المعدنية أو المفاتيح — منتج تجريبي بسعر مختلق."
+        "en": "Small woven sadu pouch.",
+        "ar": "حقيبة سدو صغيرة."
       },
       "status": "ACTIVE",
       "variant": {
@@ -797,6 +1295,426 @@
       "inventory": {
         "branchId": "00000000-0000-4000-8000-000000000203",
         "onHand": 100,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000312",
+      "businessId": "00000000-0000-4000-8000-000000000106",
+      "name": {
+        "en": "Dune drive, 1 hour",
+        "ar": "جولة كثبان، ساعة"
+      },
+      "category": "RIDE",
+      "description": {
+        "en": "4x4 drive over the dunes.",
+        "ar": "جولة دفع رباعي فوق الكثبان."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000412",
+        "sku": "DEMO-013",
+        "label": "Dune drive",
+        "priceMinor": 25000,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000204",
+        "onHand": 60,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000313",
+      "businessId": "00000000-0000-4000-8000-000000000106",
+      "name": {
+        "en": "Quad bike, 30 min",
+        "ar": "دراجة رملية، ٣٠ دقيقة"
+      },
+      "category": "RIDE",
+      "description": {
+        "en": "Ride a quad on the sand.",
+        "ar": "قيادة دراجة رملية على الرمال."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000413",
+        "sku": "DEMO-014",
+        "label": "Quad bike",
+        "priceMinor": 15000,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000204",
+        "onHand": 60,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000314",
+      "businessId": "00000000-0000-4000-8000-000000000106",
+      "name": {
+        "en": "Sandboarding",
+        "ar": "تزلج على الرمال"
+      },
+      "category": "RIDE",
+      "description": {
+        "en": "Board and lesson included.",
+        "ar": "اللوح والدرس مشمولان."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000414",
+        "sku": "DEMO-015",
+        "label": "Sandboarding",
+        "priceMinor": 6000,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000204",
+        "onHand": 60,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000315",
+      "businessId": "00000000-0000-4000-8000-000000000107",
+      "name": {
+        "en": "Camel ride, 20 min",
+        "ar": "ركوب الهجن، ٢٠ دقيقة"
+      },
+      "category": "RIDE",
+      "description": {
+        "en": "A gentle ride, kids welcome.",
+        "ar": "جولة هادئة، مناسبة للأطفال."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000415",
+        "sku": "DEMO-016",
+        "label": "Camel ride",
+        "priceMinor": 5000,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000205",
+        "onHand": 60,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000316",
+      "businessId": "00000000-0000-4000-8000-000000000107",
+      "name": {
+        "en": "Sunset camel trek",
+        "ar": "رحلة هجن عند الغروب"
+      },
+      "category": "RIDE",
+      "description": {
+        "en": "One hour into the sunset.",
+        "ar": "ساعة نحو الغروب."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000416",
+        "sku": "DEMO-017",
+        "label": "Sunset trek",
+        "priceMinor": 12000,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000205",
+        "onHand": 60,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000317",
+      "businessId": "00000000-0000-4000-8000-000000000107",
+      "name": {
+        "en": "Fresh camel milk",
+        "ar": "حليب نوق طازج"
+      },
+      "category": "DRINKS",
+      "description": {
+        "en": "A cup of fresh camel milk.",
+        "ar": "كوب حليب نوق طازج."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000417",
+        "sku": "DEMO-018",
+        "label": "Camel milk",
+        "priceMinor": 1000,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000205",
+        "onHand": 60,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000318",
+      "businessId": "00000000-0000-4000-8000-000000000108",
+      "name": {
+        "en": "Falcon on the glove",
+        "ar": "الصقر على القفاز"
+      },
+      "category": "FALCONRY",
+      "description": {
+        "en": "Hold a falcon, take a photo.",
+        "ar": "احمل الصقر والتقط صورة."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000418",
+        "sku": "DEMO-019",
+        "label": "Falcon photo",
+        "priceMinor": 3000,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000206",
+        "onHand": 60,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000319",
+      "businessId": "00000000-0000-4000-8000-000000000108",
+      "name": {
+        "en": "Falcon flying show",
+        "ar": "عرض طيران الصقور"
+      },
+      "category": "FALCONRY",
+      "description": {
+        "en": "Watch falcons fly and hunt.",
+        "ar": "شاهد الصقور تطير وتصطاد."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000419",
+        "sku": "DEMO-020",
+        "label": "Falcon show",
+        "priceMinor": 4000,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000206",
+        "onHand": 60,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000031a",
+      "businessId": "00000000-0000-4000-8000-000000000109",
+      "name": {
+        "en": "Luqaimat, 12 pieces",
+        "ar": "لقيمات، ١٢ قطعة"
+      },
+      "category": "SWEETS",
+      "description": {
+        "en": "Sweet dumplings with date syrup.",
+        "ar": "لقيمات بدبس التمر."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-00000000041a",
+        "sku": "DEMO-021",
+        "label": "Luqaimat",
+        "priceMinor": 1500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000207",
+        "onHand": 60,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000031b",
+      "businessId": "00000000-0000-4000-8000-000000000109",
+      "name": {
+        "en": "Chicken machboos",
+        "ar": "مجبوس دجاج"
+      },
+      "category": "MEAL",
+      "description": {
+        "en": "Spiced rice with chicken.",
+        "ar": "أرز متبّل بالدجاج."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-00000000041b",
+        "sku": "DEMO-022",
+        "label": "Machboos",
+        "priceMinor": 3500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000207",
+        "onHand": 60,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000031c",
+      "businessId": "00000000-0000-4000-8000-000000000109",
+      "name": {
+        "en": "Harees bowl",
+        "ar": "صحن هريس"
+      },
+      "category": "MEAL",
+      "description": {
+        "en": "Wheat and meat, slow cooked.",
+        "ar": "قمح ولحم مطهو ببطء."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-00000000041c",
+        "sku": "DEMO-023",
+        "label": "Harees",
+        "priceMinor": 2500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000207",
+        "onHand": 60,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000031d",
+      "businessId": "00000000-0000-4000-8000-00000000010a",
+      "name": {
+        "en": "Karak tea",
+        "ar": "شاي كرك"
+      },
+      "category": "DRINKS",
+      "description": {
+        "en": "Spiced milk tea.",
+        "ar": "شاي بالحليب والبهارات."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-00000000041d",
+        "sku": "DEMO-024",
+        "label": "Karak",
+        "priceMinor": 500,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000208",
+        "onHand": 60,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000031e",
+      "businessId": "00000000-0000-4000-8000-00000000010a",
+      "name": {
+        "en": "Chebab with date syrup",
+        "ar": "جباب بدبس التمر"
+      },
+      "category": "SWEETS",
+      "description": {
+        "en": "Emirati pancakes.",
+        "ar": "فطائر إماراتية."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-00000000041e",
+        "sku": "DEMO-025",
+        "label": "Chebab",
+        "priceMinor": 1200,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000208",
+        "onHand": 60,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000031f",
+      "businessId": "00000000-0000-4000-8000-00000000010b",
+      "name": {
+        "en": "Stargazing night",
+        "ar": "ليلة رصد النجوم"
+      },
+      "category": "NIGHT",
+      "description": {
+        "en": "Telescope, tea and a guide.",
+        "ar": "تلسكوب وشاي ومرشد."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-00000000041f",
+        "sku": "DEMO-026",
+        "label": "Stargazing",
+        "priceMinor": 18000,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000209",
+        "onHand": 60,
+        "reserved": 0
+      },
+      "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000320",
+      "businessId": "00000000-0000-4000-8000-00000000010b",
+      "name": {
+        "en": "Desert grill dinner",
+        "ar": "عشاء مشويات في الصحراء"
+      },
+      "category": "MEAL",
+      "description": {
+        "en": "Grill dinner by the fire.",
+        "ar": "عشاء مشويات بجانب النار."
+      },
+      "status": "ACTIVE",
+      "variant": {
+        "id": "00000000-0000-4000-8000-000000000420",
+        "sku": "DEMO-027",
+        "label": "Grill dinner",
+        "priceMinor": 12000,
+        "currency": "AED",
+        "unit": "item"
+      },
+      "inventory": {
+        "branchId": "00000000-0000-4000-8000-000000000209",
+        "onHand": 60,
         "reserved": 0
       },
       "taxPolicy": "DEMO_NO_TAX_BREAKDOWN; not a live tax classification"

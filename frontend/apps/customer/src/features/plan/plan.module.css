@@ -703,3 +703,20 @@
   border-radius: 14px;
   object-fit: cover;
 }
+
+/* Tap-to-pick choices under the composer: Eat / Do / Shop. */
+.picks {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.pickRow {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pickTitle {
+  font-weight: 600;
+}
