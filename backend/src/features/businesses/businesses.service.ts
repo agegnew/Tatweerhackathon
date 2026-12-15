@@ -6,12 +6,14 @@ import { Errors } from '../../core/http/errors';
 import { assertVersion } from '../../core/http/etag';
 import { Actor, requireUserId } from '../../core/security/actor';
 import { RateLimiter } from '../../core/security/rate-limiter.service';
+import { MediaService } from '../media/media.service';
 import { AccessService, isUuid } from '../memberships/access.service';
 import { cursorAtSql, pageOf, readCursor } from '../memberships/keyset';
 import { MembershipsService } from '../memberships/memberships.service';
 import {
   BUSINESS_SELECT,
   BusinessDto,
+  BusinessMediaDto,
   BusinessStatus,
   LocalizedText,
   PublicContact,
@@ -69,6 +71,7 @@ export class BusinessesService {
     private readonly memberships: MembershipsService,
     private readonly audit: AuditService,
     private readonly limiter: RateLimiter,
+    private readonly media: MediaService,
   ) {}
 
   async create(actor: Actor, input: BusinessCreateInput): Promise<BusinessDto> {
@@ -77,6 +80,16 @@ export class BusinessesService {
     return this.db.transaction(async () => {
       const region = await this.db.maybeOne(`SELECT id FROM regions WHERE id = $1 AND status = 'ACTIVE'`, [input.regionId]);
       if (!region) throw Errors.unprocessable('INVALID_REGION', 'The selected region is not available', [{ field: 'regionId' }]);
+      // Logo and cover must be approved images/videos of THIS business; a business being created owns none yet
+      // (uploads need the business id), so any id here is someone else's or unknown. Set them after uploading.
+      const preset = (['logoMediaId', 'coverMediaId'] as const).filter((f) => input[f]);
+      if (preset.length) {
+        throw Errors.unprocessable(
+          'MEDIA_NOT_ATTACHABLE',
+          'Media must be an approved image or video uploaded by this business',
+          preset.map((field) => ({ field, assetId: input[field] })),
+        );
+      }
       const base = slugBase(input.name.en);
       let id: string | null = null;
       for (let attempt = 0; attempt < 5 && !id; attempt++) {
@@ -111,7 +124,7 @@ export class BusinessesService {
         regionId: input.regionId,
         detail: { category: input.category },
       });
-      return this.load(id);
+      return this.loadView(id);
     });
   }
 
@@ -128,11 +141,44 @@ export class BusinessesService {
     return new Map(rows.map((r) => [r.id as string, toBusinessDto(r)]));
   }
 
+  /**
+   * Storefront/management view: the Business plus its approved logo and cover (`null` when unset or not publishable).
+   * Callers must have authorized access first.
+   */
+  async loadView(businessId: string): Promise<BusinessDto> {
+    const row = await this.db.maybeOne(`${BUSINESS_SELECT} WHERE b.id = $1`, [businessId]);
+    if (!row) throw Errors.notFound('Business not found');
+    return this.withMedia(row);
+  }
+
   /** getBusiness: approved storefront only. Non-verified businesses are indistinguishable from missing ones. */
   async getPublic(businessId: string): Promise<BusinessDto> {
     const row = await this.db.maybeOne(`${BUSINESS_SELECT} WHERE b.id = $1 AND b.status = 'VERIFIED'`, [businessId]);
     if (!row) throw Errors.notFound('Business not found');
-    return toBusinessDto(row);
+    return this.withMedia(row);
+  }
+
+  /** Adds `logo`/`cover`: only APPROVED image/video derivatives owned by the same business are ever projected. */
+  private async withMedia(row: Row): Promise<BusinessDto> {
+    const dto = toBusinessDto(row);
+    const ids = [row.logo_media_id, row.cover_media_id].filter((id): id is string => typeof id === 'string');
+    const media = await this.media.publicMedia(ids, dto.id);
+    const project = (id: unknown): BusinessMediaDto | null => {
+      const m = typeof id === 'string' ? media.get(id) : undefined;
+      if (!m) return null;
+      const out: BusinessMediaDto = { id: m.id, kind: m.kind, url: m.url, altText: m.altText ?? dto.name };
+      if (m.durationSeconds) out.durationSeconds = m.durationSeconds;
+      return out;
+    };
+    dto.logo = project(row.logo_media_id);
+    dto.cover = project(row.cover_media_id);
+    return dto;
+  }
+
+  /** 422 MEDIA_NOT_ATTACHABLE unless every given id is an approved image/video uploaded by this business. */
+  private async requireOwnMedia(businessId: string, ids: Array<string | undefined>): Promise<void> {
+    const given = ids.filter((id): id is string => !!id);
+    if (given.length) await this.media.requireAttachable(businessId, given);
   }
 
   /**
@@ -153,7 +199,7 @@ export class BusinessesService {
 
   async getManaged(actor: Actor, businessId: string): Promise<BusinessDto> {
     await this.access.requireBusiness(actor, businessId, 'business.read');
-    return this.load(businessId);
+    return this.loadView(businessId);
   }
 
   async update(actor: Actor, businessId: string, expectedVersion: number, patch: BusinessPatchInput): Promise<BusinessDto> {
@@ -175,7 +221,12 @@ export class BusinessesService {
         cover_media_id: patch.coverMediaId ?? row.cover_media_id,
       };
       const changed = Object.keys(next).filter((k) => JSON.stringify(next[k]) !== JSON.stringify(row[k]));
-      if (!changed.length) return this.load(businessId);
+      if (!changed.length) return this.loadView(businessId);
+      // A newly chosen logo/cover must be an approved image/video of this business (unchanged ids are not re-checked).
+      await this.requireOwnMedia(businessId, [
+        next.logo_media_id !== row.logo_media_id ? next.logo_media_id : undefined,
+        next.cover_media_id !== row.cover_media_id ? next.cover_media_id : undefined,
+      ]);
       await this.db.exec(
         `UPDATE businesses SET name_en=$2, name_ar=$3, description_en=$4, description_ar=$5, category=$6, public_contact=$7,
                 logo_media_id=$8, cover_media_id=$9, version = version + 1, updated_at = now()
@@ -200,7 +251,7 @@ export class BusinessesService {
         regionId: access.regionId,
         detail: { fields: changed, fromVersion: row.version },
       });
-      return this.load(businessId);
+      return this.loadView(businessId);
     });
   }
 
@@ -214,6 +265,8 @@ export class BusinessesService {
       }
       const submissionVersion = row.verification_version + 1;
       const evidence = [...new Set(input.evidenceMediaIds)];
+      // At least one validated document or photo uploaded by this business (422 EVIDENCE_NOT_AVAILABLE otherwise).
+      await this.media.requireEvidence(businessId, evidence);
       const v = await this.db.one<{ id: string }>(
         `INSERT INTO business_verifications(business_id, submitted_by, evidence_refs, status, submission_version, producer_type, notes)
          VALUES ($1,$2,$3,'SUBMITTED',$4,$5,$6) RETURNING id`,
@@ -231,7 +284,7 @@ export class BusinessesService {
         regionId: access.regionId,
         detail: { submissionVersion, evidenceCount: evidence.length, fromStatus: row.status },
       });
-      return this.load(businessId);
+      return this.loadView(businessId);
     });
   }
 

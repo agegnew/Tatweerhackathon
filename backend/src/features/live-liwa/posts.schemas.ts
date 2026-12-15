@@ -36,10 +36,14 @@ export const EmptyBody = z.strictObject({});
 export const UnpublishInput = z.strictObject({ reason: requiredPlainText(1000) });
 export type UnpublishInputDto = z.infer<typeof UnpublishInput>;
 
-/** listFeed query. `following` is `const: true` in the contract: only the literal `true` is accepted. */
+/**
+ * listFeed query. `following` is `const: true` in the contract: only the literal `true` is accepted. `businessId`
+ * narrows the region's feed to one business (storefront).
+ */
 export const FeedQuery = z.strictObject({
   regionId: z.uuid(),
   following: z.literal('true').optional(),
+  businessId: z.uuid().optional(),
   cursor: zCursor,
   limit: zLimit,
 });

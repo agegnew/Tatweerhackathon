@@ -2,3 +2,26 @@
 
 /* Let Tailwind see classes used inside the shared UI package. */
 @source '../../../../packages/ui/src';
+
+/* Native-app feel on phones (rulings §5). */
+:root {
+  /* Merchant touch targets: the small Button size is 44px here (the design kit's default is 40px). */
+  --control-h-s: 44px;
+}
+
+html,
+body {
+  /* No rubber-band scroll chaining or pull-to-refresh into the browser: the app scrolls like an app. */
+  overscroll-behavior-y: contain;
+}
+
+/* No double-tap zoom delay on anything tappable. */
+:where(a, button, [role='button'], [role='tab'], input, select, textarea, label, summary) {
+  touch-action: manipulation;
+}
+
+/* Buttons are chrome: a long press must not select their label (content text stays selectable). */
+:where(button, [role='button'], [role='tab']) {
+  -webkit-user-select: none;
+  user-select: none;
+}

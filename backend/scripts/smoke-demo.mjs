@@ -20,6 +20,30 @@ const DEMO = {
   visitor: 'visitor@example.invalid',
 };
 
+/**
+ * End-to-end proof that the QR a customer scans points at the public app: the checkoutUrl must start with
+ * `<origin>/pay#`. The origin is EXPECT_PUBLIC_ORIGIN, else the base URL when it is not loopback (a deployed site serves
+ * the app and the API on one origin, e.g. `node scripts/smoke-demo.mjs https://tatweer.42studio.fit`). Locally the API
+ * (:4000) and the app (:3000) differ, so without EXPECT_PUBLIC_ORIGIN only the `/pay#` shape is enforced. The token
+ * after `#` is never printed.
+ */
+function checkCheckoutUrlOrigin(checkoutUrl) {
+  const loopback = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(BASE);
+  const expected = (process.env.EXPECT_PUBLIC_ORIGIN ?? (loopback ? '' : BASE)).replace(/\/+$/, '');
+  const shown = typeof checkoutUrl === 'string' ? checkoutUrl.slice(0, checkoutUrl.indexOf('#') + 1 || undefined) : String(checkoutUrl);
+  if (!expected) {
+    if (typeof checkoutUrl !== 'string' || !/^https?:\/\/[^/#]+\/pay#.+/.test(checkoutUrl)) {
+      throw new Error(`checkoutUrl ${shown}… is not a <origin>/pay#<token> link`);
+    }
+    step(`checkoutUrl shape ok (${shown}…); origin not enforced on loopback, set EXPECT_PUBLIC_ORIGIN to enforce it`);
+    return;
+  }
+  if (typeof checkoutUrl !== 'string' || !checkoutUrl.startsWith(`${expected}/pay#`)) {
+    throw new Error(`checkoutUrl ${shown}… does not start with ${expected}/pay# (EXPECT_PUBLIC_ORIGIN=${process.env.EXPECT_PUBLIC_ORIGIN ?? '(unset)'}, base ${BASE})`);
+  }
+  step(`checkoutUrl points at ${expected}/pay#`);
+}
+
 class Actor {
   constructor(name) {
     this.name = name;
@@ -89,6 +113,7 @@ async function main() {
     idempotent: true,
     ifMatch: draft.data.version,
   });
+  checkCheckoutUrlOrigin(opened.data.checkoutUrl);
   const token = opened.data.checkoutUrl.slice(opened.data.checkoutUrl.indexOf('#') + 1);
   step(`checkout opened: total ${opened.data.checkout.money.totalMinor} fils, QR link issued`);
 

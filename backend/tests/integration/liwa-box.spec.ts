@@ -6,6 +6,7 @@ import { LiwaBoxPrivacyContributor } from '../../src/features/liwa-box/liwa-box.
 import { SaleFinalizationService } from '../../src/features/payments/sale-finalization.service';
 import { PrivacyRequestsService } from '../../src/features/users/privacy/privacy-requests.service';
 import { TestClient } from '../support/client';
+import { contractProblems } from '../support/contract';
 import { campaignInput } from '../support/factories/campaigns';
 import { addRegionMember, createRegion, createUser } from '../support/factories/identity';
 import {
@@ -321,12 +322,20 @@ describe('BE-031 Liwa Box checkout and merchant child orders', () => {
         merchants: 3,
         campaign: { rules: { ...(input.rules as Record<string, unknown>), maxBoxes: 1 } },
       });
+      const publicRead = async () => (await t.client().get(`/v1/campaigns/${small.campaignId}`)).body.data;
+      expect(await publicRead()).toMatchObject({ remainingBoxes: 1, soldOut: false });
       const buyers = [await newCustomer(t), await newCustomer(t)];
       const quotes = await Promise.all(buyers.map((u) => acceptedBoxQuote(small, u)));
       const results = await Promise.all(buyers.map((u, i) => prepareBox(u, small, quotes[i])));
       expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
       expect(results.find((r) => r.status === 409)!.body.error.code).toBe('CAMPAIGN_SOLD_OUT');
       expect((await boxCounters(t, small)).reservedBoxes).toBe(1);
+      // G4: public reads say the box is gone (a reserved box holds its place).
+      const soldOut = await publicRead();
+      expect(soldOut).toMatchObject({ remainingBoxes: 0, soldOut: true });
+      expect(contractProblems('PublicCampaign', soldOut)).toEqual([]);
+      const listed = (await t.client().get(`/v1/campaigns?regionId=${small.regionId}`)).body.data.find((c: { id: string }) => c.id === small.campaignId);
+      expect(listed).toMatchObject({ remainingBoxes: 0, soldOut: true });
     });
   });
 
@@ -676,6 +685,28 @@ describe('BE-031 Liwa Box checkout and merchant child orders', () => {
       expect(failed.status).toBe(201);
       expect(failed.body.data.fulfillment.status).toBe('FAILED');
       expect(failed.body.data.orders.every((o: { status: string }) => o.status === 'CONFIRMED')).toBe(true);
+    });
+
+    it('B5/B6: a merchant sees its child order with the campaign and its frozen payout, and can list BOX orders apart', async () => {
+      const buyer = await newCustomer(t);
+      const { children } = await paidBox(b, buyer);
+      const m0 = b.merchants[0];
+      const child = childOf(children, m0.businessId) as ReturnType<typeof childOf> & { terms_snapshot: { campaign: { payoutTotalMinor: number } } };
+      const payout = Number(child.terms_snapshot.campaign.payoutTotalMinor);
+      expect(payout).toBeGreaterThan(0);
+
+      const own = await m0.client.get(`/v1/orders/${child.id}`);
+      expect(own.status).toBe(200);
+      expect(own.body.data).toMatchObject({ channel: 'BOX', box: { campaignId: b.campaignId, payoutMinor: payout } });
+      // The buyer never sees a merchant payout.
+      expect(JSON.stringify((await buyer.get(`/v1/orders/${child.id}`)).body)).not.toContain('payoutMinor');
+
+      const base = `/v1/businesses/${m0.businessId}/orders`;
+      const boxOrders = await m0.client.get(`${base}?channel=BOX`);
+      expect(boxOrders.status).toBe(200);
+      expect(boxOrders.body.data.map((o: { id: string }) => o.id)).toContain(child.id);
+      expect(boxOrders.body.data.every((o: { channel: string; box?: unknown }) => o.channel === 'BOX' && o.box)).toBe(true);
+      expect((await m0.client.get(`${base}?channel=IN_STORE`)).body.data.map((o: { id: string }) => o.id)).not.toContain(child.id);
     });
   });
 

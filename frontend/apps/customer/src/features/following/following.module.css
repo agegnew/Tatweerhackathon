@@ -1,0 +1,324 @@
+/* Following (cust-social): the Follow button variants, its toast, and /saved. Logical properties, except the hero
+   pill, which mirrors the store hero's back button (physical `left`) so the two never meet in either direction. */
+
+/* ---------- Follow button ---------- */
+
+.hero,
+.compact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    background-color 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.hero:active,
+.compact:active {
+  transform: scale(0.96);
+}
+
+.hero:disabled,
+.compact:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+/* Frosted pill at the top end of the store hero, the same frost and height as the back button. */
+.hero {
+  position: absolute;
+  z-index: 1;
+  top: calc(14px + var(--safe-top));
+  right: 14px;
+  height: 44px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--frost);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  color: var(--ink);
+  font-size: 0.92rem;
+  box-shadow: var(--shadow-m);
+}
+
+.hero.on {
+  color: var(--green);
+}
+
+@media (min-width: 900px) {
+  .hero {
+    top: 20px;
+    right: 20px;
+  }
+}
+
+/* List pill (/saved, an event's organizer card). */
+.compact {
+  flex: none;
+  min-height: 44px;
+  padding: 0 0.95rem;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font-size: 0.88rem;
+}
+
+.compact.on {
+  background: var(--green-soft);
+  box-shadow: none;
+  color: var(--green);
+}
+
+.secondary {
+  gap: 0.45rem;
+}
+
+.secondary.on {
+  color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+
+/* ---------- Toast (rendered into <body>) ---------- */
+
+.toastRegion {
+  position: fixed;
+  z-index: 60;
+  inset-inline: 12px;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  letter-spacing: -0.005em;
+}
+
+:global(html[dir='rtl']) .toastRegion {
+  font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+/* A sticky bar at the bottom (the store's order bar, a pay bar) marks itself; the toast then sits above it. */
+:global(body:has([data-floating-bar])) .toastRegion {
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 84px);
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  width: 100%;
+  max-width: 480px;
+  min-height: 52px;
+  padding-block: 0.6rem;
+  padding-inline: 1rem 0.35rem;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: var(--shadow-l);
+  font-size: 0.93rem;
+  font-weight: 500;
+  pointer-events: auto;
+  animation: toastIn 0.3s var(--ease-out) both;
+}
+
+.toastError {
+  background: var(--danger);
+}
+
+.toastText {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.toastAction {
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.toastAction:active {
+  opacity: 0.7;
+}
+
+.toastClose {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.toastAction:focus-visible,
+.toastClose:focus-visible {
+  outline: 2px solid var(--surface);
+  outline-offset: -2px;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .toastRegion {
+    inset-inline: auto 24px;
+    bottom: 24px;
+    width: 400px;
+  }
+
+  :global(body:has([data-floating-bar])) .toastRegion {
+    bottom: 24px;
+  }
+}
+
+/* ---------- /saved ---------- */
+
+.page {
+  gap: 1.25rem;
+}
+
+.list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.row {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem 0.85rem 0.5rem;
+}
+
+.rowTop {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.rowLink {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: center;
+  gap: 0.8rem;
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 14px;
+  touch-action: manipulation;
+  transition: transform 0.18s var(--ease-out);
+}
+
+.rowLink:active {
+  transform: scale(0.98);
+}
+
+.rowPhoto {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--surface-sunk);
+}
+
+.rowText {
+  display: grid;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
+.rowName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rowArabic {
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+.rowMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.rowMeta svg {
+  color: var(--ink);
+}
+
+.rowChevron {
+  color: var(--faint);
+}
+
+.rowNews {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  padding-block-start: 0.35rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.change {
+  min-height: 44px;
+  font-size: 0.9rem;
+}
+
+.rowPanel {
+  padding-block-end: 0.35rem;
+}
+
+/* On narrow phones the Follow pill shows only its heart; the name and state stay in its accessible label. */
+@media (max-width: 380px) {
+  .rowTop .compact > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .rowTop .compact {
+    width: 44px;
+    padding: 0;
+  }
+}

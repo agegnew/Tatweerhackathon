@@ -137,7 +137,7 @@ export class GuideCatalog {
         `SELECT p.name_en, p.name_ar, p.category, p.description_en, min(v.price_minor) AS min_price
            FROM products p
            JOIN product_variants v ON v.product_id = p.id AND v.business_id = p.business_id AND v.active
-          WHERE p.business_id = $1 AND p.status = 'ACTIVE'
+          WHERE p.business_id = $1 AND p.status = 'ACTIVE' AND NOT p.moderation_hidden
           GROUP BY p.id ORDER BY min(v.price_minor), p.id LIMIT 15`,
         [place.businessId],
       ),

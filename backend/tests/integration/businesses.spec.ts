@@ -1,6 +1,7 @@
 import { createTestApp, TestApp } from '../support/harness';
 import { addMember, addRegionMember, createBranch, createBusiness, createMerchantWorld, createRegion, createUser } from '../support/factories/identity';
 import { branchInput, businessInput, outboxEvents } from '../support/factories/merchant';
+import { createMediaAsset } from '../support/factories/media';
 import { BusinessesService } from '../../src/features/businesses/businesses.service';
 import { localParts } from '../../src/features/businesses/hours';
 import { AccessService } from '../../src/features/memberships/access.service';
@@ -166,7 +167,8 @@ describe('BE-005 merchant onboarding, branches and business lifecycle', () => {
       const admin = await createUser(t.db);
       await addRegionMember(t.db, { regionId, userId: admin.id });
       const ac = await t.client().actAs(admin.id);
-      const evidence = [crypto.randomUUID(), crypto.randomUUID()];
+      const doc = () => createMediaAsset(t.db, { businessId: business.id, regionId, uploadedBy: owner.id, kind: 'DOCUMENT' });
+      const evidence = [(await doc()).id, (await doc()).id];
       const base = `/v1/businesses/${business.id}`;
       const adminBase = `/v1/admin/regions/${regionId}/businesses/${business.id}`;
 
@@ -230,16 +232,19 @@ describe('BE-005 merchant onboarding, branches and business lifecycle', () => {
     });
 
     it('NEEDS_INFORMATION returns the business to an editable draft that can be resubmitted', async () => {
-      const { c, business, regionId } = await ownerWithDraft();
+      const { c, business, regionId, owner } = await ownerWithDraft();
       const admin = await createUser(t.db);
       await addRegionMember(t.db, { regionId, userId: admin.id, role: 'REVIEWER' });
       const ac = await t.client().actAs(admin.id);
-      await c.post(`/v1/businesses/${business.id}/submit-verification`, { evidenceMediaIds: [], producerType: 'FARM' }, { idempotencyKey: true });
+      const photo = await createMediaAsset(t.db, { businessId: business.id, regionId, uploadedBy: owner.id });
+      const first = await c.post(`/v1/businesses/${business.id}/submit-verification`, { evidenceMediaIds: [photo.id], producerType: 'FARM' }, { idempotencyKey: true });
+      expect(first.status).toBe(201);
       const res = await ac.post(`/v1/admin/regions/${regionId}/businesses/${business.id}/verification`, { decision: 'NEEDS_INFORMATION', reason: 'Add a farm photo' }, { idempotencyKey: true });
       expect(res.body.data.status).toBe('DRAFT');
       const current = (await c.get(`/v1/businesses/${business.id}/management`)).body.data.version;
       expect((await c.patch(`/v1/businesses/${business.id}`, { description: { en: 'Now with photos' } }, { ifMatch: current })).status).toBe(200);
-      const resubmit = await c.post(`/v1/businesses/${business.id}/submit-verification`, { evidenceMediaIds: [crypto.randomUUID()], producerType: 'FARM' }, { idempotencyKey: true });
+      const farmPhoto = await createMediaAsset(t.db, { businessId: business.id, regionId, uploadedBy: owner.id });
+      const resubmit = await c.post(`/v1/businesses/${business.id}/submit-verification`, { evidenceMediaIds: [farmPhoto.id], producerType: 'FARM' }, { idempotencyKey: true });
       expect(resubmit.body.data.status).toBe('PENDING_REVIEW');
       const versions = await t.db.query(`SELECT submission_version, status FROM business_verifications WHERE business_id = $1 ORDER BY submission_version`, [business.id]);
       expect(versions).toEqual([

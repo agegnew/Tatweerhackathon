@@ -1,0 +1,693 @@
+/* Campaigns, terms and commitment, Liwa Box panel. Logical properties only (RTL-correct); no fixed widths that could
+   scroll sideways at 360px. */
+
+.section {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: 600;
+}
+
+.dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  flex: none;
+}
+
+.cards {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1024px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The whole card is one tap target (a link). */
+.card {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  block-size: 100%;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-press) var(--ease-out);
+}
+
+.card:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) {
+  a.card:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card:active {
+    transition: none;
+    transform: none;
+  }
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+
+.cardTitle {
+  margin: 0;
+  min-width: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.cardLine {
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.strip {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-m);
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.chev {
+  flex: none;
+  color: var(--faint);
+}
+
+.cardCta {
+  margin-top: 0.25rem;
+  pointer-events: none;
+}
+
+.compact {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.compactRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.past {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.past > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding-inline: 0.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.past > summary::-webkit-details-marker {
+  display: none;
+}
+
+.past > summary svg {
+  color: var(--muted);
+  transition: transform var(--dur-fade) var(--ease-out);
+}
+
+.past[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.linkButton {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sheetText {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+/* ---------- Terms page ---------- */
+
+.terms {
+  display: grid;
+  gap: 1rem;
+}
+
+.block {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.1rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+@media (min-width: 640px) {
+  .block {
+    padding: 1.35rem;
+  }
+}
+
+.blockHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.65rem;
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: 600;
+}
+
+.num {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 50%;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  flex: none;
+}
+
+.lines {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lines li {
+  overflow-wrap: anywhere;
+}
+
+.bullets {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding-inline-start: 1.15rem;
+  list-style: disc;
+}
+
+.fingerprint {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+}
+
+.funding {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-m);
+  background: var(--surface-sunk);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.changes {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.changes > div {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.changes dt {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.changes dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+/* Read-only product list */
+.products {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.product {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--radius-m);
+  background: var(--surface-sunk);
+}
+
+.productName {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.productMeta {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+/* ---------- Commitment form ---------- */
+
+.formRows {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.formRow {
+  display: grid;
+  gap: 0.85rem;
+  padding: 0.4rem 0.9rem 0.4rem 0.4rem;
+  border-radius: var(--radius-m);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.formRowOn {
+  padding-block-end: 1rem;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.formRowError {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+.formFields {
+  display: grid;
+  gap: 0.9rem;
+  padding-inline: 0.6rem 0;
+}
+
+@media (min-width: 640px) {
+  .formFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .formWide {
+    grid-column: 1 / -1;
+  }
+}
+
+.fixed {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-h);
+  margin: 0;
+  font-weight: 500;
+}
+
+.number {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.numberButton {
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.numberButton:active {
+  transform: scale(0.95);
+}
+
+.numberButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.numberInput {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.warn {
+  margin: 0;
+  color: var(--amber);
+  font-size: var(--text-small);
+}
+
+.info {
+  margin: 0;
+  color: var(--info);
+  font-size: var(--text-small);
+}
+
+.rowError {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+
+.summary {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem;
+  border-radius: var(--radius-m);
+  background: var(--surface-sunk);
+}
+
+.summaryHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.summary p {
+  margin: 0;
+}
+
+.big {
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.confirmLines {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-small);
+}
+
+/* Reduce sheet */
+.reduceRows {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reduceRow {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.85rem;
+  border-radius: var(--radius-m);
+  background: var(--surface-sunk);
+}
+
+/* Decision sheet chips */
+.reasonChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ---------- Liwa Box panel ---------- */
+
+.panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.1rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: 600;
+}
+
+.splitTable {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.splitTable th,
+.splitTable td {
+  padding: 0.55rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.splitTable th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.splitTable .num2 {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.splitTable tfoot td {
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+.splitCards {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .splitTable {
+    display: none;
+  }
+
+  .splitCards {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.splitCard {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius-m);
+  background: var(--surface-sunk);
+  font-size: var(--text-small);
+}
+
+.splitCard dl {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+}
+
+.splitCard dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.splitCard dt {
+  color: var(--muted);
+}
+
+.splitCard dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.splitCardTotal {
+  font-weight: 600;
+}
+
+.statement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.missing {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.missing > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.missing > summary::-webkit-details-marker {
+  display: none;
+}
+
+.missingActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Home card */
+.homeCard {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.1rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.homeTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: 600;
+}
+
+/* Sticky action bar content: optional note on its own line, then secondary + primary (primary takes the room). */
+.bar {
+  display: grid;
+  gap: 0.5rem;
+  inline-size: 100%;
+}
+
+.barNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.barButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.barPrimary {
+  flex: 1 1 14rem;
+}
+
+@media (min-width: 1024px) {
+  .barPrimary {
+    flex: 0 1 auto;
+  }
+}
+
+.contents {
+  display: contents;
+}

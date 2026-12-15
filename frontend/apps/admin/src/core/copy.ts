@@ -28,6 +28,7 @@ export const coreCopy = defineMessages({
       main: 'Main',
       sections: 'Sections',
       waiting: { one: '{count} waiting', other: '{count} waiting' },
+      back: 'Back to {section}',
     },
     group: {
       overview: 'Overview',
@@ -117,6 +118,8 @@ export const coreCopy = defineMessages({
       pageNotFoundTitle: "We couldn't find this page",
       pageNotFoundBody: 'It may have been moved, or the link is incomplete.',
       pageNotFoundAction: 'Go to Liwa Admin',
+      reference: 'Reference {ref}.',
+      tryAgain: 'Try again',
     },
     offline: {
       banner: "You're offline. Decisions and changes need a connection.",
@@ -147,6 +150,7 @@ export const coreCopy = defineMessages({
       main: 'الرئيسية',
       sections: 'الأقسام',
       waiting: { zero: 'لا شيء بالانتظار', one: 'عنصر واحد بالانتظار', two: 'عنصران بالانتظار', few: '{count} عناصر بالانتظار', many: '{count} عنصرًا بالانتظار', other: '{count} عنصر بالانتظار' },
+      back: 'العودة إلى {section}',
     },
     group: {
       overview: 'نظرة عامة',
@@ -236,6 +240,8 @@ export const coreCopy = defineMessages({
       pageNotFoundTitle: 'لم نعثر على هذه الصفحة',
       pageNotFoundBody: 'ربما نُقلت، أو أن الرابط غير مكتمل.',
       pageNotFoundAction: 'الذهاب إلى ليوا للإدارة',
+      reference: 'المرجع {ref}.',
+      tryAgain: 'حاول مرة أخرى',
     },
     offline: {
       banner: 'أنت غير متصل. القرارات والتعديلات تحتاج إلى اتصال.',

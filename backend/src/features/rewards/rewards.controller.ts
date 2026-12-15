@@ -109,6 +109,24 @@ export class RewardsController {
     return ok(await this.rewards.cancel(actor, redemptionId));
   }
 
+  /** getMyRedemption — the reward owner (B8): status and reward summary; the proof is never returned again. */
+  @Get('reward-redemptions/:redemptionId')
+  @RequireUser()
+  async getMyRedemption(@CurrentActor() actor: Actor, @Param('redemptionId', new ZodPipe(zUuid)) redemptionId: string) {
+    return ok(await this.rewards.getMine(actor, redemptionId));
+  }
+
+  /** getBusinessRedemption — `rewards.redeem` of the redeeming business (B8): what a scanned reward code is for. */
+  @Get('businesses/:businessId/reward-redemptions/:redemptionId')
+  @RequireUser()
+  async getBusinessRedemption(
+    @CurrentActor() actor: Actor,
+    @Param('businessId', new ZodPipe(zUuid)) businessId: string,
+    @Param('redemptionId', new ZodPipe(zUuid)) redemptionId: string,
+  ) {
+    return ok(await this.rewards.getForBusiness(actor, businessId, redemptionId));
+  }
+
   /** confirmRedemption — `rewards.redeem` of the redeeming business; single-use. */
   @Post('businesses/:businessId/reward-redemptions/:redemptionId/confirm')
   @HttpCode(201)

@@ -2,6 +2,7 @@ import { createProduct } from '../support/factories/catalog';
 import { contractProblems } from '../support/contract';
 import { addRegionMember, createBranch, createBusiness, createRegion, createUser } from '../support/factories/identity';
 import { businessInput } from '../support/factories/merchant';
+import { createMediaAsset } from '../support/factories/media';
 import { createTestApp, TestApp } from '../support/harness';
 import { TestClient } from '../support/client';
 
@@ -19,16 +20,21 @@ describe('Admin business list and detail', () => {
     return t.client().actAs(u.id);
   }
 
-  /** A business created and submitted through the real owner flow (so the audit trail is the real one). */
-  async function submitted(regionId: string, nameEn: string, evidenceMediaIds: string[] = []) {
+  /**
+   * A business created and submitted through the real owner flow (so the audit trail is the real one), with one
+   * validated document of its own as evidence (G6: at least one approved upload of the business is required).
+   */
+  async function submitted(regionId: string, nameEn: string) {
     const owner = await createUser(t.db, { displayName: 'Owner (synthetic)' });
     const c = await t.client().actAs(owner.id);
     const created = await c.post('/v1/businesses', businessInput(regionId, { name: { en: nameEn, ar: 'متجر تجريبي' } }), { idempotencyKey: true });
     expect(created.status).toBe(201);
     const id = created.body.data.id as string;
-    const submit = await c.post(`/v1/businesses/${id}/submit-verification`, { evidenceMediaIds, producerType: 'HOME_PRODUCER' }, { idempotencyKey: true });
+    const doc = await createMediaAsset(t.db, { businessId: id, regionId, uploadedBy: owner.id, kind: 'DOCUMENT' });
+    const evidence = [doc.id];
+    const submit = await c.post(`/v1/businesses/${id}/submit-verification`, { evidenceMediaIds: evidence, producerType: 'HOME_PRODUCER' }, { idempotencyKey: true });
     expect(submit.status).toBe(201);
-    return { id, owner: c };
+    return { id, owner: c, evidence };
   }
 
   const decide = (admin: TestClient, regionId: string, businessId: string, decision: string, reason: string) =>
@@ -89,8 +95,8 @@ describe('Admin business list and detail', () => {
 
   it('opens the directory to either verify or suspend duty, and to members of the region only', async () => {
     const region = await createRegion(t.db);
-    const evidence = [crypto.randomUUID()];
-    const b = await submitted(region.id, 'Gate Dates (synthetic)', evidence);
+    const b = await submitted(region.id, 'Gate Dates (synthetic)');
+    const evidence = b.evidence;
     const list = `/v1/admin/regions/${region.id}/businesses`;
     const detail = `${list}/${b.id}`;
     expect((await t.client().get(list)).status).toBe(401);
@@ -131,7 +137,7 @@ describe('Admin business list and detail', () => {
     const admin = await staff(region.id, 'COMMUNITY_ADMIN');
     const b = await submitted(region.id, 'Detail Dates (synthetic)');
     expect((await decide(admin, region.id, b.id, 'REJECTED', 'Licence photo unreadable')).status).toBe(201);
-    const resubmit = await b.owner.post(`/v1/businesses/${b.id}/submit-verification`, { evidenceMediaIds: [], producerType: 'HOME_PRODUCER' }, { idempotencyKey: true });
+    const resubmit = await b.owner.post(`/v1/businesses/${b.id}/submit-verification`, { evidenceMediaIds: b.evidence, producerType: 'HOME_PRODUCER' }, { idempotencyKey: true });
     expect(resubmit.status).toBe(201);
     expect((await decide(admin, region.id, b.id, 'APPROVED', 'Licence verified in person')).status).toBe(201);
     const base = `/v1/admin/regions/${region.id}/businesses/${b.id}`;

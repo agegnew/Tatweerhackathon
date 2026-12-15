@@ -4,3 +4,25 @@
 
 /* Let Tailwind see classes used inside the shared UI package. */
 @source '../../../../packages/ui/src';
+
+/* Native-app feel on phones (_rulings §5). `body` (not :root) so these win over the :root tokens imported after
+   this file: no pull-to-refresh or scroll chaining out of the app, no double-tap zoom delay on controls, no text
+   selection on chrome and buttons (content stays selectable). */
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
+body {
+  /* Small buttons (row actions, "Load more", demo code) keep a 44px touch target; 48px on phones is set per list. */
+  --control-h-s: 44px;
+}
+
+:where(a, button, label, summary, input, select, textarea, [role='button'], [role='tab']) {
+  touch-action: manipulation;
+}
+
+:where(button, [role='button'], [role='tab']) {
+  -webkit-user-select: none;
+  user-select: none;
+}

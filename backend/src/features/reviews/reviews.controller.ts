@@ -34,6 +34,12 @@ const PageQuery = z.object({
   cursor: z.string().max(200).optional(),
   limit: zQueryInt(1, 100).default(DEFAULT_PAGE_SIZE),
 });
+/** listManagedReviews query: `unanswered=true` keeps only reviews still waiting for a reply. */
+const ManagedReviewsQuery = z.strictObject({
+  unanswered: z.enum(['true', 'false']).optional(),
+  cursor: z.string().max(200).optional(),
+  limit: zQueryInt(1, 100).default(DEFAULT_PAGE_SIZE),
+});
 
 @Controller()
 export class ReviewsController {
@@ -79,6 +85,26 @@ export class ReviewsController {
   ) {
     const { items, nextCursor } = await this.reviews.listBusinessReviews(businessId, q);
     return list(items, nextCursor);
+  }
+
+  /**
+   * listManagedReviews — `reviews.reply` on that business: the merchant's review inbox (PUBLISHED and moderation-HIDDEN
+   * reviews with status and reply), plus `unansweredCount` on the page. Private: Cache-Control no-store.
+   */
+  @Get('businesses/:businessId/management/reviews')
+  @Header('Cache-Control', 'no-store')
+  @RequireUser()
+  async listManagedReviews(
+    @CurrentActor() actor: Actor,
+    @Param('businessId', new ZodPipe(zUuid)) businessId: string,
+    @Query(new ZodPipe(ManagedReviewsQuery)) q: z.infer<typeof ManagedReviewsQuery>,
+  ) {
+    const page = await this.reviews.listManagedReviews(actor, businessId, {
+      unanswered: q.unanswered === 'true',
+      cursor: q.cursor,
+      limit: q.limit,
+    });
+    return { data: page.items, page: { nextCursor: page.nextCursor, unansweredCount: page.unansweredCount } };
   }
 
   /** replyToReview — `reviews.reply` on the review's business; one reply per review (repeat edits it). */

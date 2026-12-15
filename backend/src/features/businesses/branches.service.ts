@@ -3,6 +3,7 @@ import { AuditService } from '../../core/audit/audit.service';
 import { Db, Row } from '../../core/database/db';
 import { ErrorDetail, Errors } from '../../core/http/errors';
 import { assertVersion } from '../../core/http/etag';
+import { decodeCursor, encodeCursor } from '../../core/http/pagination';
 import { Actor } from '../../core/security/actor';
 import { AccessService, BusinessAccess } from '../memberships/access.service';
 import { cursorAtSql, pageOf, readCursor } from '../memberships/keyset';
@@ -26,6 +27,34 @@ export interface BranchExceptionInput {
   closed: boolean;
   intervals: DayInterval[];
   reason?: string;
+}
+
+/** OpenAPI `BranchException`: a closure or override of one branch-local date ("special day"). */
+export interface BranchExceptionDto {
+  id: string;
+  branchId: string;
+  localDate: string;
+  closed: boolean;
+  intervals: DayInterval[];
+  reason?: string;
+  updatedAt: string;
+}
+
+const LOCAL_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function toExceptionDto(r: Row): BranchExceptionDto {
+  const intervals = Array.isArray(r.intervals) ? (r.intervals as DayInterval[]) : [];
+  const dto: BranchExceptionDto = {
+    id: r.id,
+    branchId: r.branch_id,
+    localDate: String(r.local_date).slice(0, 10),
+    closed: r.closed === true,
+    intervals: intervals.map((i) => ({ opensLocal: hhmm(i.opensLocal), closesLocal: hhmm(i.closesLocal), closesNextDay: i.closesNextDay === true })),
+    updatedAt: new Date(r.updated_at).toISOString(),
+  };
+  if (r.reason) dto.reason = r.reason;
+  return dto;
 }
 
 /** Location changes are refused only once the business is archived (suspended merchants keep pickup obligations). */
@@ -227,6 +256,67 @@ export class BranchesService {
         },
       });
       return this.loadDto(branchId);
+    });
+  }
+
+  /**
+   * listBranchExceptions — `branches.read` for that branch. Special days from `from` (default: today in the branch
+   * timezone) onwards, soonest first, keyset-paginated by local date. Past dates are history and are not listed unless
+   * `from` asks for them.
+   */
+  async listExceptions(
+    actor: Actor,
+    businessId: string,
+    branchId: string,
+    query: { from?: string; cursor?: string; limit: number },
+  ): Promise<{ items: BranchExceptionDto[]; nextCursor: string | null }> {
+    await this.access.requireBusiness(actor, businessId, 'branches.read', { branchId });
+    const branch = await this.db.one(`SELECT timezone FROM branches WHERE id = $1 AND business_id = $2`, [branchId, businessId]);
+    const from = query.from ?? localParts(new Date(), branch.timezone).date;
+    const cursor = decodeCursor(query.cursor);
+    if (cursor && (typeof cursor.k !== 'string' || !LOCAL_DATE_RE.test(cursor.k) || !UUID_RE.test(cursor.id))) {
+      throw Errors.badRequest('INVALID_CURSOR', 'The pagination cursor is invalid');
+    }
+    const rows = await this.db.query(
+      `SELECT id, branch_id, local_date::text AS local_date, closed, intervals, reason, updated_at FROM branch_exceptions
+        WHERE branch_id = $1 AND local_date >= $2::date
+          AND ($3::date IS NULL OR (local_date, id) > ($3::date, $4::uuid))
+        ORDER BY local_date, id LIMIT $5`,
+      [branchId, from, cursor?.k ?? null, cursor?.id ?? null, query.limit + 1],
+    );
+    const items = rows.slice(0, query.limit);
+    const last = items[items.length - 1];
+    const nextCursor = rows.length > query.limit && last ? encodeCursor({ k: String(last.local_date).slice(0, 10), id: last.id }) : null;
+    return { items: items.map(toExceptionDto), nextCursor };
+  }
+
+  /**
+   * removeBranchException — `branches.write` for that branch. Deletes the special day of one local date so the weekly
+   * hours apply again. Only today or a future local date can be removed (past days are history); audited.
+   */
+  async removeException(actor: Actor, businessId: string, branchId: string, localDate: string): Promise<{ accepted: true; reference: string }> {
+    return this.db.transaction(async () => {
+      const access = await this.access.requireBusiness(actor, businessId, 'branches.write', { branchId });
+      assertBusinessMutable(access);
+      const branch = await this.db.one(`SELECT id, timezone FROM branches WHERE id = $1 AND business_id = $2 FOR UPDATE`, [branchId, businessId]);
+      const today = localParts(new Date(), branch.timezone).date;
+      if (localDate < today) throw Errors.unprocessable('DATE_IN_PAST', 'Only special days from today onwards can be removed');
+      const removed = await this.db.maybeOne(
+        `DELETE FROM branch_exceptions WHERE branch_id = $1 AND local_date = $2::date
+         RETURNING id, closed, jsonb_array_length(intervals) AS interval_count, reason`,
+        [branchId, localDate],
+      );
+      if (!removed) throw Errors.notFound('There is no special day on that date');
+      await this.audit.record({
+        action: 'branch.exception.removed',
+        resourceType: 'branch',
+        resourceId: branchId,
+        businessId,
+        regionId: access.regionId,
+        reason: removed.reason ?? null,
+        detail: { localDate, closed: removed.closed, intervals: Number(removed.interval_count ?? 0) },
+      });
+      return { accepted: true as const, reference: removed.id as string };
     });
   }
 

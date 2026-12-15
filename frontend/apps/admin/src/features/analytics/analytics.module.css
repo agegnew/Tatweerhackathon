@@ -1,0 +1,156 @@
+/* Insights (admin-programs §2.6): cards on the canvas, one column on phones, nothing scrolls sideways. */
+
+.body {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.section {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.sectionHead {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-h2);
+  font-weight: 600;
+  letter-spacing: var(--tracking-h2);
+}
+
+.sectionHint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+.none {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-m);
+  background: var(--surface-sunk);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.cards {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  }
+}
+
+.card,
+.simChannel {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.simChannel {
+  box-shadow: none;
+  border: 1px dashed var(--line-strong);
+  background: transparent;
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cardTitles {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: 600;
+}
+
+.cardSub {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.info {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.info:active {
+  background: var(--press-wash);
+}
+
+.info[aria-expanded='true'] {
+  color: var(--ink);
+}
+
+.defs {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--radius-s);
+  background: var(--surface-sunk);
+  font-size: var(--text-caption);
+  line-height: 1.45;
+}
+
+.defs dt {
+  font-weight: 600;
+}
+
+.defs dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.columns {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .section .grid {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+}

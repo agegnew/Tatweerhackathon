@@ -1,0 +1,188 @@
+/* Shared app-feel pieces (kit.tsx). Nati's tokens; logical properties only, so Arabic mirrors. */
+
+/* Back pill: 36px to look at, 44px to tap (the ::before widens the hit area). */
+.back {
+  position: relative;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  max-width: 100%;
+  height: 36px;
+  padding-block: 0;
+  padding-inline: 0.5rem 0.85rem;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 0.18s var(--ease-out);
+}
+
+.back::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.back:active {
+  transform: scale(0.97);
+}
+
+.backLabel {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Sticky primary action above the tab bar on phones; a plain block from 900px. */
+.stickyBar {
+  position: sticky;
+  z-index: 5;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 0.6rem);
+  display: grid;
+  gap: 0.5rem;
+  margin-inline: -0.5rem;
+  padding: 0.5rem;
+  border-radius: 22px;
+  background: var(--frost);
+  backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-m);
+  user-select: none;
+}
+
+.stickyBar :where(a, button) {
+  min-height: 48px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 900px) {
+  .stickyBar {
+    position: static;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+
+.errorNote {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.errorTitle {
+  font-weight: 600;
+}
+
+.errorFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.errorRetry {
+  min-height: 44px;
+  color: inherit;
+}
+
+/* Toast: above the tab bar and any sticky action bar. */
+.toastRegion {
+  position: fixed;
+  z-index: 60;
+  inset-inline: 0;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 92px);
+  display: flex;
+  justify-content: center;
+  padding-inline: 1rem;
+  pointer-events: none;
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  padding: 0.7rem 1rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-l);
+  animation: toastIn 0.28s var(--ease-out) both;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .toastRegion {
+    bottom: 32px;
+  }
+}
+
+.openState {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+/* Segmented control "Posts · Events". */
+.segments {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface-sunk);
+  user-select: none;
+}
+
+.segment {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 11px;
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    background-color 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.segment:active {
+  transform: scale(0.98);
+}
+
+.segment[aria-current='page'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-s);
+}

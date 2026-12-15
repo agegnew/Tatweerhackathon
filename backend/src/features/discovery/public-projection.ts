@@ -49,8 +49,8 @@ export interface PublicBranchDto {
   hours: HoursInterval[];
   status: 'ACTIVE';
   version: number;
-  /** Present (true) only when open at response time. */
-  isOpenNow?: true;
+  /** Whether the branch is open at response time (always present; false when closed or without hours). */
+  isOpenNow: boolean;
 }
 
 /**

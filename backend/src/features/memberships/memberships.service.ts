@@ -4,6 +4,7 @@ import { Db, Row } from '../../core/database/db';
 import { Errors } from '../../core/http/errors';
 import { Actor } from '../../core/security/actor';
 import { AccessService } from './access.service';
+import { contactHint } from './contact-hint';
 import { assertGrantAllowed, EmployeeRole } from './grants';
 import { cursorAtSql, pageOf, readCursor } from './keyset';
 import { BusinessPermission, BusinessRole, effectiveBusinessPermissions, ROLE_GRANTABLE } from './permissions';
@@ -17,6 +18,11 @@ export interface MembershipDto {
   branchIds: string[];
   allBranches: boolean;
   status: 'ACTIVE' | 'REVOKED';
+  /**
+   * Who the member is, for team screens (`memberships.read` callers and the member themselves): the chosen display
+   * name and a masked contact (`ca•••@example.invalid`, `+97150•••4567`). Never the full phone number or email.
+   */
+  member?: { displayName: string; contactHint: string | null };
 }
 
 export interface MembershipPatch {
@@ -27,10 +33,20 @@ export interface MembershipPatch {
   role?: EmployeeRole;
 }
 
+/**
+ * Membership row plus the member's display name and ONE verified contact (email preferred) for the masked hint.
+ * `users`/`user_identities` are read read-only (owned by users/auth) and only ever leave masked.
+ */
 const MEMBERSHIP_SELECT = `
   SELECT m.id, m.business_id, m.user_id, m.role, m.permissions, m.all_branches, m.status, ${cursorAtSql('m.created_at')} AS cursor_at,
-         COALESCE((SELECT array_agg(mb.branch_id ORDER BY mb.branch_id) FROM membership_branches mb WHERE mb.membership_id = m.id), '{}') AS branch_ids
-    FROM business_memberships m`;
+         COALESCE((SELECT array_agg(mb.branch_id ORDER BY mb.branch_id) FROM membership_branches mb WHERE mb.membership_id = m.id), '{}') AS branch_ids,
+         mu.display_name AS member_display_name, mi.kind AS member_contact_kind, mi.normalized_identifier AS member_contact
+    FROM business_memberships m
+    LEFT JOIN users mu ON mu.id = m.user_id
+    LEFT JOIN LATERAL (
+      SELECT ui.kind, ui.normalized_identifier FROM user_identities ui
+       WHERE ui.user_id = m.user_id ORDER BY (ui.kind = 'EMAIL') DESC, ui.verified_at DESC LIMIT 1
+    ) mi ON true`;
 
 export function toMembershipDto(m: Row): MembershipDto {
   const role = m.role as BusinessRole;
@@ -43,6 +59,14 @@ export function toMembershipDto(m: Row): MembershipDto {
     branchIds: role === 'OWNER' || m.all_branches ? [] : (m.branch_ids ?? []),
     allBranches: role === 'OWNER' || m.all_branches,
     status: m.status,
+    ...('member_display_name' in m
+      ? {
+          member: {
+            displayName: String(m.member_display_name ?? '').slice(0, 120),
+            contactHint: contactHint(m.member_contact_kind, m.member_contact),
+          },
+        }
+      : {}),
   };
 }
 

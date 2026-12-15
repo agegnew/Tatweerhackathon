@@ -1,0 +1,615 @@
+/* Messages and consent (cust-social): bell, switches, inbox, message settings, unsubscribe.
+   Nati's tokens (app/globals.css); logical properties only, so every screen reads right in Arabic. */
+
+.page {
+  gap: 1.25rem;
+}
+
+/* ---------- Bell (desktop top bar) and unread dots ---------- */
+
+.bell {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  text-decoration: none;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    box-shadow 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.bell:hover {
+  box-shadow:
+    inset 0 0 0 1px var(--ink),
+    0 4px 12px rgba(20, 21, 23, 0.06);
+}
+
+.bell:active {
+  transform: scale(0.96);
+}
+
+.bellDot {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--green);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* For a tab bar item (the item is position: relative): a dot by the icon's top inline-end corner. */
+.tabDot {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: calc(50% + 7px);
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--green);
+  box-shadow: 0 0 0 2px var(--surface);
+  pointer-events: none;
+}
+
+/* ---------- News switches ---------- */
+
+.switches {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.switchItem {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 52px;
+  padding-block: 0.5rem;
+  padding-inline: 0.25rem;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.97rem;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    background-color 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.switchRow:hover {
+  background: rgba(20, 21, 23, 0.03);
+}
+
+.switchRow:active {
+  transform: scale(0.99);
+}
+
+.switchRow:disabled {
+  cursor: progress;
+}
+
+.switchText {
+  flex: 1;
+  min-width: 0;
+}
+
+.switchState {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.track {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: background-color 0.2s var(--ease-out);
+}
+
+.knob {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(20, 21, 23, 0.25);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.switchRow[aria-checked='true'] .track {
+  background: var(--green);
+}
+
+.switchRow[aria-checked='true'] .knob {
+  transform: translateX(18px);
+}
+
+:global(html[dir='rtl']) .switchRow[aria-checked='true'] .knob {
+  transform: translateX(-18px);
+}
+
+.switchRow[aria-busy='true'] .track {
+  opacity: 0.6;
+}
+
+.switchSkeleton {
+  height: 44px;
+}
+
+.switchError {
+  color: var(--danger);
+  padding-inline: 0.25rem;
+}
+
+.savedNote {
+  min-height: 1.1em;
+  padding-inline: 0.25rem;
+  color: var(--green);
+  font-weight: 500;
+}
+
+.inlineError {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.retry {
+  justify-self: start;
+  min-height: 44px;
+  color: inherit;
+  text-decoration-color: currentColor;
+}
+
+.sheetActions {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+}
+
+.sheetLink {
+  min-height: 44px;
+}
+
+@media (min-width: 900px) {
+  .sheetActions {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .sheetActions > button {
+    width: auto;
+  }
+}
+
+/* ---------- Inbox ---------- */
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.headAction {
+  flex: none;
+  min-height: 44px;
+}
+
+.chip {
+  min-height: 40px;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.group {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.groupTitle {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+:global(html[dir='rtl']) .groupTitle {
+  letter-spacing: 0;
+}
+
+.list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.notice {
+  display: grid;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-s);
+  overflow: hidden;
+}
+
+/* News the visitor chose: set apart from order updates by a sand background and a "News" pill. */
+.noticeNews {
+  background: var(--surface-sunk);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.noticeMain {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: start;
+  gap: 0.8rem;
+  width: 100%;
+  min-height: 64px;
+  padding: 0.85rem 1rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.noticeMain:hover {
+  background: rgba(20, 21, 23, 0.025);
+}
+
+.noticeMain:active {
+  transform: scale(0.99);
+}
+
+.noticeIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface-sunk);
+  color: var(--ink-2);
+}
+
+.noticeNews .noticeIcon {
+  background: var(--surface);
+}
+
+.noticeText {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.noticeTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.noticeTitle {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.unread .noticeTitle {
+  font-weight: 700;
+}
+
+.noticeTime {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.noticeBody {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.unreadDot {
+  align-self: center;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--green);
+}
+
+.newsFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  padding-block: 0 0.6rem;
+  padding-inline: calc(1rem + 40px + 0.8rem) 1rem;
+}
+
+.newsPill {
+  background: var(--surface);
+}
+
+.newsAction {
+  min-height: 44px;
+  font-size: 0.9rem;
+}
+
+.newsOff {
+  flex-basis: 100%;
+  color: var(--ink-2);
+}
+
+.linkRow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 64px;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-s);
+  color: var(--ink);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: transform 0.18s var(--ease-out);
+}
+
+.linkRow:active {
+  transform: scale(0.98);
+}
+
+.linkRowText {
+  display: grid;
+  gap: 0.1rem;
+  font-weight: 500;
+}
+
+/* ---------- Empty state ---------- */
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.85rem;
+  padding: 2rem 1.25rem 1.25rem;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--muted);
+}
+
+/* ---------- Message settings ---------- */
+
+.alwaysOn {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.85rem;
+  padding: 1.1rem 1.25rem;
+}
+
+.alwaysIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.alwaysText {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.alwaysHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+
+.block {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.cardPad {
+  padding: 0.6rem 1rem;
+}
+
+.shopList {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.shopCard {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.6rem 1rem 0.75rem;
+  scroll-margin-block: 96px;
+  transition: box-shadow 0.3s var(--ease-out);
+}
+
+.shopCard:focus {
+  outline: none;
+}
+
+.highlight {
+  box-shadow:
+    0 0 0 2px var(--green),
+    var(--shadow-m);
+}
+
+.shopHead {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 60px;
+  color: var(--ink);
+  text-decoration: none;
+  border-block-end: 1px solid var(--line);
+  padding-block-end: 0.6rem;
+  margin-block-end: 0.25rem;
+}
+
+a.shopHead {
+  touch-action: manipulation;
+}
+
+a.shopHead:active {
+  opacity: 0.8;
+}
+
+.shopPhoto {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--surface-sunk);
+}
+
+.shopPhotoBlank {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.shopText {
+  display: grid;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
+.shopName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Unsubscribe (outside the app shell) ---------- */
+
+.unsubShell {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+}
+
+.unsubTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: calc(0.75rem + var(--safe-top)) 0.75rem;
+  padding-inline: 1.25rem;
+}
+
+.unsubLang {
+  gap: 0.4rem;
+  min-height: 44px;
+}
+
+/* Phones: the card fills the screen like a sheet and its buttons sit at the bottom, within thumb reach. */
+.unsubMain {
+  display: flex;
+  justify-content: center;
+  padding-block: 0.5rem calc(0.75rem + var(--safe-bottom));
+  padding-inline: 0.75rem;
+}
+
+.unsubCard {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 480px;
+  padding: 1.5rem 1.25rem 1.25rem;
+}
+
+.unsubIcon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.unsubActions {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  margin-block-start: auto;
+  padding-block-start: 0.5rem;
+}
+
+.unsubLink {
+  justify-self: center;
+  min-height: 44px;
+}
+
+@media (min-width: 900px) {
+  .unsubMain {
+    align-items: center;
+    padding-block: 1.5rem 12dvh;
+  }
+
+  .unsubActions {
+    margin-block-start: 0.5rem;
+  }
+}

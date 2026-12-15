@@ -2,68 +2,72 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { errorMessage } from '@/core/api';
-import { closesToday, money } from '@/core/format';
-import { businessArabic, businessPhoto, photoUrl } from '@/core/photos';
-import { IconChevronLeft, IconChevronRight, IconCube, IconNavigate, IconSearch, IconShield } from '@/core/ui/icons';
+import { useFormat, useLocale, useT } from '@liwa/i18n';
+import { businessArabic, photoUrl } from '@/core/photos';
+import { ICON_FLIP_RTL, IconChevronLeft, IconChevronRight, IconCube, IconNavigate, IconSearch, IconShield } from '@/core/ui/icons';
 import { MapSheet, sheetPadding } from '@/core/ui/map-sheet';
 import u from '@/core/ui/ui.module.css';
 import { useIsDesktop, useViewportHeight } from '@/core/use-media';
+import { BoxCard } from '@/features/box';
+import { AskLiwaAbout } from '@/features/guide';
 import { LiwaMap } from '@/features/map';
-import { businessName, directionsUrl, lowestPrice, productName, toPlace, uniqueBusinesses, useCatalog, useLocations, type Location, type Product } from './data';
+import { discoveryCopy } from './copy';
+import { businessName, directionsUrl, isOpen, localName, lowestPrice, productName, toPlace, uniqueBusinesses, useCatalog, useLocations, type Location, type Product } from './data';
+import { DiscoveryTiles } from './discovery-tiles';
+import { exploreCopy } from './explore-copy';
+import { ErrorNote, OpenState, StallUntil } from './kit';
+import { businessImage } from './media';
 import x from './explore.module.css';
 
-/** Filters by what is sold, matched against product and business names. */
-const FILTERS: { label: string; re: RegExp }[] = [
-  { label: 'Dates', re: /date|palm/i },
-  { label: 'Honey', re: /honey/i },
-  { label: 'Coffee', re: /coffee|roast|spice/i },
-  { label: 'Crafts', re: /wove|weav|craft|pottery|print|coaster|pouch|bookmark|heritage/i },
-  { label: 'Soap', re: /soap/i },
+/** Filters by what is sold, matched against product and business names (English and Arabic). */
+const FILTERS: { key: 'dates' | 'honey' | 'coffee' | 'crafts' | 'soap'; re: RegExp }[] = [
+  { key: 'dates', re: /date|palm|تمر|تمور|نخل/i },
+  { key: 'honey', re: /honey|عسل/i },
+  { key: 'coffee', re: /coffee|roast|spice|قهوة|بن|بهار/i },
+  { key: 'crafts', re: /wove|weav|craft|pottery|print|coaster|pouch|bookmark|heritage|clay|سدو|فخار|حرف|حِرف/i },
+  { key: 'soap', re: /soap|صابون/i },
 ];
 
 function sells(l: Location, products: Product[] | undefined, re: RegExp): boolean {
-  return re.test(businessName(l.business)) || (products ?? []).some((p) => re.test(productName(p)));
-}
-
-function OpenStatus({ l }: { l: Location }) {
-  const open = l.branch.isOpenNow !== false;
-  const until = closesToday(l.branch.hours);
-  return (
-    <span className={x.status}>
-      <span className={open ? u.openDot : u.closedDot} />
-      {open ? (until ? `Open until ${until}` : 'Open now') : 'Closed now'}
-    </span>
-  );
+  const names = [businessName(l.business), localName(l.business.name, 'ar')];
+  for (const p of products ?? []) names.push(productName(p), localName(p.name, 'ar'));
+  return names.some((n) => n && re.test(n));
 }
 
 function PlaceRow({ l, products, onSelect }: { l: Location; products: Product[] | undefined; onSelect: () => void }) {
+  const t = useT(exploreCopy);
+  const td = useT(discoveryCopy);
+  const f = useFormat();
+  const { locale } = useLocale();
   const from = lowestPrice(products);
-  const ar = businessArabic(l.business);
+  const ar = locale === 'en' ? businessArabic(l.business) : '';
   const sample = (products ?? [])
     .slice(0, 3)
-    .map((p) => productName(p))
-    .join(', ');
+    .map((p) => localName(p.name, locale))
+    .join(locale === 'ar' ? '، ' : ', ');
   return (
     <li>
       <button type="button" className={x.row} onClick={onSelect}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- small static placeholder photos */}
-        <img className={x.rowPhoto} src={photoUrl(businessPhoto(l.business), 'sm')} alt="" loading="lazy" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- merchant logo/cover or a placeholder photo */}
+        <img className={x.rowPhoto} src={businessImage(l.business, 'sm')} alt="" loading="lazy" />
         <span className={x.rowText}>
           <span className={x.rowName}>
-            {businessName(l.business)}
+            {localName(l.business.name, locale)}
             {ar && (
               <span className={`${u.arabic} ${x.rowArabic}`} lang="ar">
                 {ar}
               </span>
             )}
           </span>
-          <OpenStatus l={l} />
+          <span className={x.rowFacts}>
+            <OpenState branch={l.branch} className={x.status} />
+            {l.activeOfferCount ? <span className={`${u.pill} ${u.pillGreen} ${x.offerPill}`}>{td('offerToday')}</span> : null}
+          </span>
           {sample && <span className={x.rowMeta}>{sample}</span>}
         </span>
         <span className={x.rowSide}>
-          {from !== undefined && <span className={x.rowPrice}>From {money(from)}</span>}
-          <IconChevronRight size={18} />
+          {from !== undefined && <span className={x.rowPrice}>{t('from', { price: f.money(from) })}</span>}
+          <IconChevronRight size={18} className={ICON_FLIP_RTL} />
         </span>
       </button>
     </li>
@@ -71,35 +75,42 @@ function PlaceRow({ l, products, onSelect }: { l: Location; products: Product[] 
 }
 
 function PlanCard() {
+  const t = useT(exploreCopy);
+  const { locale } = useLocale();
   return (
     <Link href="/plan" className={x.planCard}>
       {/* eslint-disable-next-line @next/next/no-img-element -- decorative background photo */}
       <img src={photoUrl('dunes')} alt="" className={x.planPhoto} />
       <span className={x.planText}>
-        <span className={x.planTitle}>Plan my day</span>
-        <span className={`${u.arabic} ${x.planArabic}`} lang="ar">
-          خطط يومك
-        </span>
-        <span className={x.planLine}>Tell us who is coming and what you love. We build a route through places that are open while you are there.</span>
+        <span className={x.planTitle}>{t('plan.title')}</span>
+        {locale === 'en' && (
+          <span className={`${u.arabic} ${x.planArabic}`} lang="ar">
+            {t('plan.titleAr')}
+          </span>
+        )}
+        <span className={x.planLine}>{t('plan.line')}</span>
       </span>
       <span className={x.planGo} aria-hidden="true">
-        <IconChevronRight size={20} />
+        <IconChevronRight size={20} className={ICON_FLIP_RTL} />
       </span>
     </Link>
   );
 }
 
 function PlacePreview({ l, products, onBack }: { l: Location; products: Product[] | undefined; onBack: () => void }) {
-  const name = businessName(l.business);
-  const ar = businessArabic(l.business);
+  const t = useT(exploreCopy);
+  const f = useFormat();
+  const { locale } = useLocale();
+  const name = localName(l.business.name, locale);
+  const ar = locale === 'en' ? businessArabic(l.business) : '';
   return (
     <div className={x.preview}>
       <button type="button" className={x.back} onClick={onBack}>
-        <IconChevronLeft size={18} />
-        All places
+        <IconChevronLeft size={18} className={ICON_FLIP_RTL} />
+        {t('allPlaces')}
       </button>
-      {/* eslint-disable-next-line @next/next/no-img-element -- placeholder photo until merchants upload their own */}
-      <img className={x.previewPhoto} src={photoUrl(businessPhoto(l.business))} alt="" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- merchant cover or a placeholder photo */}
+      <img className={x.previewPhoto} src={businessImage(l.business, 'lg')} alt="" />
       <div className={u.stack} style={{ gap: '0.35rem' }}>
         <div className={u.spread} style={{ alignItems: 'flex-start' }}>
           <h2 className={u.title}>{name}</h2>
@@ -109,10 +120,13 @@ function PlacePreview({ l, products, onBack }: { l: Location; products: Product[
             </span>
           )}
         </div>
-        <OpenStatus l={l} />
+        <span className={x.rowFacts}>
+          <OpenState branch={l.branch} className={x.status} />
+          <StallUntil branch={l.branch} className={x.stall} />
+        </span>
         <span className={x.verified}>
           <IconShield size={16} />
-          Verified by the Liwa community team
+          {t('verified')}
         </span>
       </div>
       {products && products.length > 0 && (
@@ -121,8 +135,10 @@ function PlacePreview({ l, products, onBack }: { l: Location; products: Product[
             const price = lowestPrice([p]);
             return (
               <li key={p.id}>
-                <span>{productName(p)}</span>
-                {price !== undefined && <span className={u.tabular}>{money(price)}</span>}
+                <Link href={`/products/${p.id}`} className={x.productLink}>
+                  {localName(p.name, locale)}
+                </Link>
+                {price !== undefined && <span className={u.tabular}>{f.money(price)}</span>}
               </li>
             );
           })}
@@ -130,11 +146,11 @@ function PlacePreview({ l, products, onBack }: { l: Location; products: Product[
       )}
       <div className={x.previewActions}>
         <Link className={`${u.btn} ${u.btnBlock}`} href={`/businesses/${l.business.id}`}>
-          Visit the store
+          {t('visitStore')}
         </Link>
         <a className={`${u.btn} ${u.btnSecondary}`} href={directionsUrl(l.branch.coordinates.latitude, l.branch.coordinates.longitude)} target="_blank" rel="noreferrer">
           <IconNavigate size={18} />
-          Directions
+          {t('directions')}
         </a>
       </div>
       <p className={u.hint}>{l.branch.publicAddress}</p>
@@ -143,7 +159,9 @@ function PlacePreview({ l, products, onBack }: { l: Location; products: Product[
 }
 
 export function ExplorePage() {
-  const { locations, error, loading } = useLocations();
+  const t = useT(exploreCopy);
+  const tc = useT();
+  const { region, locations, error, loading } = useLocations();
   const catalog = useCatalog(locations);
   const desktop = useIsDesktop();
   const vh = useViewportHeight();
@@ -158,10 +176,11 @@ export function ExplorePage() {
   const visible = useMemo(() => {
     const q = query.trim();
     const re = q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') : null;
-    const active = FILTERS.find((f) => f.label === filter);
+    const active = FILTERS.find((f) => f.key === filter);
     return businesses.filter((l) => {
       const products = catalog?.get(l.business.id);
-      if (openOnly && l.branch.isOpenNow === false) return false;
+      // Only an explicit `true` is open: /map/locations omits isOpenNow when a place is closed.
+      if (openOnly && !isOpen(l.branch)) return false;
       if (active && !sells(l, products, active.re)) return false;
       if (re && !sells(l, products, re) && !re.test(l.branch.publicAddress)) return false;
       return true;
@@ -172,7 +191,7 @@ export function ExplorePage() {
   const places = useMemo(() => businesses.map((l) => toPlace(l, { dim: !visibleIds.has(l.business.id) })), [businesses, visibleIds]);
   const padding = useMemo(() => sheetPadding(desktop, vh), [desktop, vh]);
   const current = selected ? businesses.find((l) => l.business.id === selected) : undefined;
-  const openCount = businesses.filter((l) => l.branch.isOpenNow !== false).length;
+  const openCount = businesses.filter((l) => isOpen(l.branch)).length;
 
   const select = (id: string | null) => {
     setSelected(id);
@@ -181,7 +200,7 @@ export function ExplorePage() {
 
   return (
     <div className={x.screen}>
-      <LiwaMap className={x.map} places={places} selectedId={selected} onSelect={select} padding={padding} tilted={tilted} label="3D map of Liwa businesses" />
+      <LiwaMap className={x.map} places={places} selectedId={selected} onSelect={select} padding={padding} tilted={tilted} label={t('mapLabel')} />
 
       <div className={x.topLeft}>
         <span className={x.brandPill}>
@@ -189,62 +208,54 @@ export function ExplorePage() {
             ليوا
           </span>
           Liwa
-          <span className={u.demoBadge}>Demo data</span>
+          <span className={u.demoBadge}>{tc('ui.demoData')}</span>
         </span>
       </div>
       <div className={x.topRight}>
-        <button type="button" className={u.iconButton} onClick={() => setTilted((t) => !t)} aria-pressed={tilted} aria-label={tilted ? 'Switch to a flat map' : 'Switch to the 3D map'}>
+        <button type="button" className={u.iconButton} onClick={() => setTilted((v) => !v)} aria-pressed={tilted} aria-label={tilted ? t('flatMap') : t('tiltedMap')}>
           {tilted ? <span className={x.toggleText}>2D</span> : <IconCube size={20} />}
         </button>
       </div>
 
-      <MapSheet label="Places in Liwa" expanded={expanded} onExpandedChange={setExpanded}>
+      <MapSheet label={t('sheetLabel')} expanded={expanded} onExpandedChange={setExpanded}>
         {current ? (
           <PlacePreview l={current} products={catalog?.get(current.business.id)} onBack={() => select(null)} />
         ) : (
           <div className={x.list}>
             <div className={x.head}>
-              <h1 className={u.title}>Liwa today</h1>
-              <p className={u.muted}>
-                {loading
-                  ? 'Finding the family businesses of Liwa…'
-                  : error
-                    ? 'The live map is offline for a moment.'
-                    : `${openCount} family ${openCount === 1 ? 'business is' : 'businesses are'} open now`}
-              </p>
+              <h1 className={u.title}>{t('title')}</h1>
+              <p className={u.muted}>{loading ? t('finding') : error ? t('offline') : t('openCount', { count: openCount })}</p>
             </div>
 
             <label className={x.search}>
               <IconSearch size={20} />
-              <span className={u.srOnly}>Search places and products</span>
-              <input type="search" placeholder="Search honey, coffee, crafts" value={query} onChange={(e) => setQuery(e.target.value)} onFocus={() => !desktop && setExpanded(true)} />
+              <span className={u.srOnly}>{t('searchLabel')}</span>
+              <input type="search" placeholder={t('searchPlaceholder')} value={query} onChange={(e) => setQuery(e.target.value)} onFocus={() => !desktop && setExpanded(true)} />
             </label>
 
-            <div className={u.chips} role="group" aria-label="Filter places">
+            <div className={u.chips} role="group" aria-label={t('filterLabel')}>
               <button type="button" className={u.chip} aria-pressed={openOnly} onClick={() => setOpenOnly((v) => !v)}>
-                Open now
+                {t('openNow')}
               </button>
               {FILTERS.map((f) => (
-                <button key={f.label} type="button" className={u.chip} aria-pressed={filter === f.label} onClick={() => setFilter((cur) => (cur === f.label ? null : f.label))}>
-                  {f.label}
+                <button key={f.key} type="button" className={u.chip} aria-pressed={filter === f.key} onClick={() => setFilter((cur) => (cur === f.key ? null : f.key))}>
+                  {t(`filters.${f.key}`)}
                 </button>
               ))}
             </div>
 
             <PlanCard />
+            <DiscoveryTiles regionId={region?.id} locations={locations} />
+            <BoxCard />
 
             <div className={u.spread}>
-              <h2 className={u.h3}>Family businesses</h2>
+              <h2 className={u.h3}>{t('listTitle')}</h2>
               <span className={`${u.caption} ${u.muted}`} aria-live="polite">
-                {loading ? '' : `${visible.length} of ${businesses.length}`}
+                {loading ? '' : t('shown', { visible: visible.length, total: businesses.length })}
               </span>
             </div>
 
-            {error && (
-              <p className={u.error} role="alert">
-                {errorMessage(error) || 'The businesses could not be loaded.'}
-              </p>
-            )}
+            {error && <ErrorNote error={error} title={t('loadFailed')} />}
             <ul className={x.rows}>
               {loading && [0, 1, 2].map((i) => <li key={i} className={u.skeleton} style={{ height: 84 }} />)}
               {visible.map((l) => (
@@ -253,7 +264,7 @@ export function ExplorePage() {
             </ul>
             {!loading && !error && visible.length === 0 && (
               <p className={u.notice}>
-                Nothing matches yet. Try another word, or{' '}
+                {t('noMatch')}{' '}
                 <button
                   type="button"
                   className={u.textButton}
@@ -263,9 +274,9 @@ export function ExplorePage() {
                     setOpenOnly(false);
                   }}
                 >
-                  show every place
+                  {t('showEvery')}
                 </button>
-                .
+                .{query.trim() && <AskLiwaAbout query={query} />}
               </p>
             )}
           </div>

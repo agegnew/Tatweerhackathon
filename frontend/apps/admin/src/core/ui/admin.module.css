@@ -113,11 +113,18 @@
   background: var(--surface);
   border-radius: var(--radius-row);
   box-shadow: var(--shadow-card);
-  transition: box-shadow var(--dur-fade) var(--ease-out);
+  transition:
+    box-shadow var(--dur-fade) var(--ease-out),
+    transform var(--dur-press, 180ms) var(--ease-out);
 }
 
 .row:has(.rowLink:hover) {
   box-shadow: var(--shadow-card-hover);
+}
+
+/* Press feedback on the whole card when its stretched link is tapped (not when a button inside it is). */
+.row:has(.rowLink:active) {
+  transform: scale(0.99);
 }
 
 .rowMain {
@@ -140,6 +147,32 @@
   color: inherit;
   text-decoration: none;
   overflow-wrap: anywhere;
+  -webkit-touch-callout: none;
+}
+
+/* A second link inside a row (e.g. the business of a help request): sits above the stretched row link. */
+.rowInnerLink {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+/* 44px hit area without changing the row's layout. */
+.rowInnerLink::before {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.rowInnerLink:hover {
+  text-decoration-color: currentColor;
 }
 
 .rowLink::after {
@@ -175,6 +208,14 @@
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
+}
+
+/* Row actions and "Load more" are thumb targets on phones: 48px (admin primary actions, _rulings §5). */
+@media (max-width: 1023px) {
+  .rowActions,
+  .listFooter {
+    --control-h-s: 48px;
+  }
 }
 
 .rowArabic {
@@ -230,7 +271,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 0.95rem;
   border: 0;
   border-radius: var(--radius-pill);
@@ -240,13 +281,21 @@
   font-size: var(--text-small);
   font-weight: 500;
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
   transition:
     background-color var(--dur-fade) var(--ease-out),
-    color var(--dur-fade) var(--ease-out);
+    color var(--dur-fade) var(--ease-out),
+    transform var(--dur-press, 180ms) var(--ease-out);
 }
 
 .chip:hover {
   background: var(--hover-wash);
+}
+
+.chip:active {
+  background: var(--press-wash);
+  transform: scale(0.97);
 }
 
 .chip[aria-pressed='true'],
@@ -266,7 +315,7 @@
 .template {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0.3rem 0.8rem;
   border: 0;
   border-radius: 14px;
@@ -276,10 +325,16 @@
   line-height: 1.35;
   text-align: start;
   cursor: pointer;
+  transition: transform var(--dur-press, 180ms) var(--ease-out);
 }
 
 .template:hover {
   background: var(--press-wash);
+}
+
+.template:active {
+  background: var(--press-wash);
+  transform: scale(0.97);
 }
 
 /* ---------- Cards and facts ---------- */
@@ -449,11 +504,18 @@
   box-shadow: var(--shadow-card);
   color: inherit;
   text-decoration: none;
-  transition: box-shadow var(--dur-fade) var(--ease-out);
+  -webkit-touch-callout: none;
+  transition:
+    box-shadow var(--dur-fade) var(--ease-out),
+    transform var(--dur-press, 180ms) var(--ease-out);
 }
 
 .tile:hover {
   box-shadow: var(--shadow-card-hover);
+}
+
+a.tile:active {
+  transform: scale(0.98);
 }
 
 .tileCount {
@@ -542,14 +604,21 @@
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0.6rem 0.75rem;
   border-radius: 14px;
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background-color var(--dur-fade) var(--ease-out);
 }
 
 .radioRow:hover {
   background: var(--hover-wash);
+}
+
+.radioRow:active {
+  background: var(--press-wash);
 }
 
 .radioRow:has(input:checked) {
@@ -624,6 +693,10 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+.linkButton:active {
+  opacity: 0.7;
 }
 
 .srOnly {

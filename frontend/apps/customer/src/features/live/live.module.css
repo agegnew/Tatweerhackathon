@@ -1,0 +1,386 @@
+/* Live Liwa (/feed) and post rows. Nati's tokens and card shapes; logical properties only, so Arabic mirrors. */
+
+.page {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: calc(1.25rem + var(--safe-top)) 1.25rem 0;
+  display: grid;
+  gap: 1.1rem;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .page {
+    padding-top: 1rem;
+  }
+}
+
+.head {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.arabicTitle {
+  justify-self: start;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.list {
+  display: grid;
+  gap: 1rem;
+}
+
+.centerText {
+  justify-self: center;
+  min-height: 44px;
+}
+
+.noticeBody {
+  display: grid;
+  justify-items: start;
+  gap: 0.1rem;
+}
+
+.noticeBody > button {
+  min-height: 44px;
+}
+
+/* ---------- Post card ---------- */
+
+.card {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-s);
+  scroll-margin-block: 96px;
+  transition: box-shadow 0.3s var(--ease-out);
+}
+
+.card[data-highlight] {
+  box-shadow:
+    0 0 0 2px var(--green),
+    var(--shadow-m);
+}
+
+.merchant {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  margin: -0.25rem;
+  padding: 0.25rem;
+  border-radius: 16px;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    background-color 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+a.merchant:active {
+  background: rgba(20, 21, 23, 0.05);
+  transform: scale(0.99);
+}
+
+.merchantPhoto,
+.merchantIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--surface-sunk);
+}
+
+.merchantIcon {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.merchantText {
+  display: grid;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
+.merchantName {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.merchantArabic {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+
+.merchantOpen {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+}
+
+.until {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.title {
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.body {
+  color: var(--ink-2);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 18px;
+  background: var(--ink);
+}
+
+.videoWrap {
+  position: relative;
+}
+
+.duration {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 26px;
+  padding-inline: 0.55rem;
+  border-radius: 999px;
+  background: rgba(20, 21, 23, 0.72);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* Linked product / tappable rows */
+.linkRow,
+.postRow {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 64px;
+  padding-block: 0.5rem;
+  padding-inline: 0.5rem 0.75rem;
+  border-radius: 16px;
+  background: var(--canvas);
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    background-color 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.postRow {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.linkRow:active,
+.postRow:active {
+  transform: scale(0.99);
+  background: var(--surface-sunk);
+}
+
+.linkRow > svg,
+.postRow > svg {
+  color: var(--faint);
+}
+
+.linkThumb,
+.thumb {
+  display: block;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--surface-sunk);
+}
+
+.thumbVideo {
+  position: relative;
+  display: block;
+  width: 52px;
+  height: 52px;
+}
+
+.thumbPlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(20, 21, 23, 0.28);
+  border-radius: 12px;
+}
+
+.rowIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--surface-sunk);
+  color: var(--ink-2);
+}
+
+.linkText {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.linkTitle {
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.linkMeta,
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.6rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.linkMeta > :first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.stock {
+  color: var(--muted);
+}
+
+.offerRow {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  gap: 0.6rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 16px;
+  background: var(--green-soft);
+  color: var(--ink-2);
+  font-size: 0.92rem;
+}
+
+.offerRow > svg {
+  margin-top: 0.1rem;
+  color: var(--green);
+}
+
+.offerText {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.offerText strong {
+  color: var(--green);
+}
+
+.offerSmall {
+  color: var(--ink-2);
+  font-size: 0.82rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+
+.actionButton {
+  height: 44px;
+  padding-inline: 1rem;
+  border-radius: 14px;
+  font-size: 0.92rem;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.report {
+  margin-inline-start: auto;
+}
+
+/* ---------- Empty ---------- */
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 0.25rem;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink-2);
+}
+
+.emptyActions {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 320px;
+  margin-top: 0.75rem;
+}

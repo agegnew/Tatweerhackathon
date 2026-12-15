@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { Idempotent } from '../../core/http/idempotency';
 import { ok } from '../../core/http/pagination';
@@ -48,6 +48,13 @@ export class VisitsController {
     @Param('branchId', new ZodPipe(zUuid)) branchId: string,
   ) {
     return ok(await this.visits.createVisitChallenge(actor, businessId, branchId));
+  }
+
+  /** getMyVisitCheckin — self; the caller's own check-in status (others' or unknown ids are 404). No-store. */
+  @Get('me/visit-checkins/:checkinId')
+  @RequireUser()
+  async getMyVisitCheckin(@CurrentActor() actor: Actor, @Param('checkinId', new ZodPipe(zUuid)) checkinId: string) {
+    return ok(await this.visits.getMyCheckin(actor, checkinId));
   }
 
   /** requestVisitCheckin — authenticated customer after scanning; pending until staff confirm. */

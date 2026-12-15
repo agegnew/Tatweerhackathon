@@ -10,6 +10,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { AccessContext, User } from '@liwa/api-client';
 import { adoptUserLocale, onLocaleChange } from '@liwa/i18n';
 import { api, errorStatus } from './api';
+import { clearBusinessNames } from './business-names';
 import { clearBizStorage } from './storage';
 
 export type SessionStatus = 'checking' | 'signed-in' | 'signed-out' | 'error';
@@ -53,6 +54,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const statusRef = useRef<SessionStatus>('checking');
   const accessInFlight = useRef<Promise<AccessContext | null> | null>(null);
   const lastAccessAt = useRef(0);
+  /** The account the in-memory caches belong to. */
+  const cacheOwner = useRef<string | null>(null);
 
   useEffect(() => {
     statusRef.current = state.status;
@@ -60,6 +63,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const markSignedOut = useCallback((reason: SignedOutReason) => {
     accessInFlight.current = null;
+    // Every in-memory cache of the account goes with the session (biz-core §2.4).
+    clearBusinessNames();
+    cacheOwner.current = null;
     setState({ status: 'signed-out', me: null, access: null, error: null, signedOutReason: reason });
   }, []);
 
@@ -68,11 +74,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const me = (await api.get<{ data: User }>('/me', { quiet: true })).data;
       const access = (await api.get<{ data: AccessContext }>('/me/memberships', { quiet: true })).data;
       lastAccessAt.current = Date.now();
+      // Another account on this device (signed in elsewhere on the shared cookie): drop the previous one's caches.
+      if (cacheOwner.current !== me.id) clearBusinessNames();
+      cacheOwner.current = me.id;
       adoptUserLocale(me.locale);
       setState({ status: 'signed-in', me, access, error: null, signedOutReason: 'none' });
       return 'signed-in';
     } catch (err) {
       if (errorStatus(err) === 401) {
+        clearBusinessNames();
+        cacheOwner.current = null;
         setState((s) => ({ status: 'signed-out', me: null, access: null, error: null, signedOutReason: s.status === 'signed-in' ? 'expired' : s.signedOutReason }));
         return 'signed-out';
       }
@@ -109,6 +120,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       api.resetCsrf();
       clearBizStorage();
+      clearBusinessNames();
       markSignedOut('user');
       router.replace(options.next ? `/sign-in?next=${encodeURIComponent(options.next)}` : '/sign-in');
     },

@@ -12,6 +12,7 @@ import { ReceiptClaimsService } from './receipt-claims.service';
 
 const MerchantOrdersQuery = z.strictObject({
   status: z.string().max(200).optional(),
+  channel: z.enum(['IN_STORE', 'ONLINE', 'BOX']).optional(),
   branchId: z.uuid().optional(),
   cursor: z.string().max(500).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),

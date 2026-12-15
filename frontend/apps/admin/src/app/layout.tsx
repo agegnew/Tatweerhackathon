@@ -14,6 +14,9 @@ export const metadata: Metadata = {
   title: { default: 'Liwa Admin', template: '%s · Liwa Admin' },
   description: 'Region admin for Liwa: verify businesses, handle reports, publish events and challenges.',
   robots: { index: false, follow: false },
+  // Installed on a phone it opens standalone (manifest.ts); the in-app back arrows are then the only back control.
+  appleWebApp: { capable: true, title: 'Liwa Admin', statusBarStyle: 'default' },
+  applicationName: 'Liwa Admin',
 };
 
 export const viewport: Viewport = {

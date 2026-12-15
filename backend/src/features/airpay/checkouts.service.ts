@@ -14,11 +14,14 @@ import { RateLimiter } from '../../core/security/rate-limiter.service';
 import { DemoWalletService } from '../demo-wallet/demo-wallet.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { AccessService, BusinessAccess, isUuid } from '../memberships/access.service';
+import { cursorAtSql, pageOf, readCursor } from '../memberships/keyset';
 import { BusinessPermission } from '../memberships/permissions';
 import { OrdersService } from '../orders/orders.service';
+import { StampStatus } from '../orders/orders.types';
 import { MoneySummary, PaymentMethod, RemoteFulfillmentSnapshot, SaleLineSnapshot } from '../orders/sale-snapshot';
 import {
   baseCheckoutDto,
+  branchDisplayNameOf,
   CheckoutDto,
   CheckoutLinkDto,
   CheckoutSnapshot,
@@ -54,7 +57,22 @@ export interface OnlineCheckoutInput {
   acceptedQuoteId?: string;
 }
 
-type View = 'FULL' | 'PREVIEW';
+/** FULL: the bound payer. PREVIEW: a link holder who is not the payer. MERCHANT: branch-scoped staff (adds `payer`). */
+type View = 'FULL' | 'PREVIEW' | 'MERCHANT';
+
+const CHECKOUT_STATUSES: readonly CheckoutStatus[] = ['DRAFT', 'OPEN', 'PAYMENT_PENDING', 'PAID', 'CANCELLED', 'EXPIRED'];
+/** Sources a business lists (a Liwa Box checkout has no single business). */
+const LISTABLE_SOURCES = ['IN_STORE', 'ONLINE'] as const;
+
+/** Comma-separated enum filter (`?status=OPEN,PAYMENT_PENDING`); null when absent; 400 on an unknown value. */
+function csvFilter<T extends string>(raw: string | undefined, allowed: readonly T[], field: string): T[] | null {
+  if (raw === undefined) return null;
+  const values = [...new Set(raw.split(',').map((v) => v.trim().toUpperCase()).filter(Boolean))];
+  if (!values.length || values.some((v) => !allowed.includes(v as T))) {
+    throw Errors.validation(`Unknown ${field} filter`, [{ field, allowed }]);
+  }
+  return values as T[];
+}
 
 /**
  * AirPay checkout composition, QR links and payer binding (BE-010, BE-011; 06-AIRPAY §2-3). Owns `checkouts`,
@@ -133,7 +151,7 @@ export class CheckoutsService implements OnModuleInit {
       await this.insertLines(c.id, access.businessId, input.branchId, quote.lines);
       return c;
     });
-    return this.toDto(row, actor);
+    return this.toDto(row, actor, 'MERCHANT');
   }
 
   /** editCheckout: DRAFT only, If-Match; replaces branch/lines and re-quotes. */
@@ -156,7 +174,7 @@ export class CheckoutsService implements OnModuleInit {
         [c.id, input.branchId, quote.money.totalMinor, JSON.stringify(this.draftSnapshot(business, branch, quote, input))],
       );
     });
-    return this.toDto(row, actor);
+    return this.toDto(row, actor, 'MERCHANT');
   }
 
   /** getMerchantCheckout (checkout.read, branch scope). */
@@ -167,7 +185,7 @@ export class CheckoutsService implements OnModuleInit {
     const c = await this.db.maybeOne(`SELECT * FROM checkouts WHERE id = $1 AND business_id = $2`, [checkoutId, access.businessId]);
     if (!c) throw Errors.notFound('Checkout not found');
     if (!this.access.coversBranch(access, c.branch_id)) throw Errors.forbidden('Your membership does not cover this branch');
-    return this.toDto(c, actor);
+    return this.toDto(c, actor, 'MERCHANT');
   }
 
   /**
@@ -263,7 +281,7 @@ export class CheckoutsService implements OnModuleInit {
       });
       return { opened, link };
     });
-    return { checkout: await this.toDto(result.opened, actor), checkoutUrl: result.link.url, qrExpiresAt: result.link.expiresAt.toISOString() };
+    return { checkout: await this.toDto(result.opened, actor, 'MERCHANT'), checkoutUrl: result.link.url, qrExpiresAt: result.link.expiresAt.toISOString() };
   }
 
   /**
@@ -286,7 +304,7 @@ export class CheckoutsService implements OnModuleInit {
       const expiresAt = new Date(Math.min(Date.now() + this.config.env.CHECKOUT_QR_TTL_SECONDS * 1000, new Date(c.reservation_expires_at).getTime()));
       return { c, link: await this.issueLink(c.id, expiresAt) };
     });
-    return { checkout: await this.toDto(result.c, actor), checkoutUrl: result.link.url, qrExpiresAt: result.link.expiresAt.toISOString() };
+    return { checkout: await this.toDto(result.c, actor, 'MERCHANT'), checkoutUrl: result.link.url, qrExpiresAt: result.link.expiresAt.toISOString() };
   }
 
   // =========================================================================================== online order intents
@@ -404,6 +422,7 @@ export class CheckoutsService implements OnModuleInit {
       tokenExpiresAt: new Date(link.expires_at).toISOString(),
       claimState: bound ? 'CLAIMED_BY_YOU' : claimed ? 'CLAIMED_BY_OTHER' : 'UNCLAIMED',
       businessDisplayName: ((locale === 'ar' && snap.business?.nameAr) || snap.business?.nameEn || 'Merchant').slice(0, 300),
+      branchDisplayName: branchDisplayNameOf(snap),
     };
   }
 
@@ -636,28 +655,110 @@ export class CheckoutsService implements OnModuleInit {
     return n;
   }
 
-  /** OpenAPI Checkout projection. PREVIEW (link holder who is not the payer) omits payment/order/loyalty facts. */
+  /**
+   * OpenAPI Checkout projection. PREVIEW (link holder who is not the payer) omits payment/order/loyalty facts;
+   * MERCHANT (branch-scoped staff) adds whether a payer is bound (B1) — never who the payer is.
+   */
   async toDto(c: Row, actor: Actor | null, view: View = 'FULL'): Promise<CheckoutDto> {
+    return (await this.toDtos([c], actor, view))[0];
+  }
+
+  /** Batched {@link toDto}: a constant number of reads for any number of checkout rows (merchant lists). */
+  async toDtos(rows: Row[], actor: Actor | null, view: View = 'FULL'): Promise<CheckoutDto[]> {
+    if (!rows.length) return [];
     const locale = actor?.user?.locale ?? 'en';
-    const dto = baseCheckoutDto(c, await this.linesOf(c.id), locale, this.allowedMethods());
-    if (view === 'PREVIEW') return dto;
-    const attempt = await this.db.maybeOne<{ id: string }>(
-      `SELECT id FROM payment_attempts WHERE checkout_id = $1 ORDER BY applied_to_checkout DESC, created_at DESC, id DESC LIMIT 1`,
-      [c.id],
+    const ids = rows.map((c) => c.id as string);
+    const lines = await this.db.query(`SELECT * FROM checkout_lines WHERE checkout_id = ANY($1::uuid[]) ORDER BY created_at, id`, [ids]);
+    const dtos = rows.map((c) =>
+      baseCheckoutDto(
+        c,
+        lines.filter((l) => l.checkout_id === c.id),
+        locale,
+        this.allowedMethods(),
+      ),
     );
-    if (attempt) dto.paymentAttemptId = attempt.id;
-    const orders = await this.orders.ordersForCheckout(c.id);
-    if (orders.length) dto.orderIds = orders.map((o) => o.id);
-    dto.loyaltyStatus = await this.loyaltyStatus(c.status, orders.map((o) => o.id));
-    return dto;
+    if (view === 'PREVIEW') return dtos;
+    const attempts = new Map(
+      (
+        await this.db.query<{ checkout_id: string; id: string }>(
+          `SELECT DISTINCT ON (checkout_id) checkout_id, id FROM payment_attempts WHERE checkout_id = ANY($1::uuid[])
+            ORDER BY checkout_id, applied_to_checkout DESC, created_at DESC, id DESC`,
+          [ids],
+        )
+      ).map((a) => [a.checkout_id, a.id]),
+    );
+    const orders = await this.orders.ordersForCheckouts(ids);
+    const stamps = await this.orders.stampStatuses([...orders.values()].flat().map((o) => o.id));
+    const claimedAt =
+      view === 'MERCHANT'
+        ? new Map(
+            (
+              await this.db.query<{ checkout_id: string; claimed_at: Date }>(
+                `SELECT checkout_id, max(claimed_at) AS claimed_at FROM checkout_links
+                  WHERE checkout_id = ANY($1::uuid[]) AND claimed_at IS NOT NULL GROUP BY checkout_id`,
+                [ids],
+              )
+            ).map((r) => [r.checkout_id, r.claimed_at]),
+          )
+        : null;
+    rows.forEach((c, i) => {
+      const dto = dtos[i];
+      const attemptId = attempts.get(c.id);
+      if (attemptId) dto.paymentAttemptId = attemptId;
+      const orderIds = (orders.get(c.id) ?? []).map((o) => o.id);
+      if (orderIds.length) dto.orderIds = orderIds;
+      dto.loyaltyStatus = this.loyaltyStatus(c.status, orderIds, stamps);
+      if (claimedAt) {
+        const bound = !!(c.payer_user_id || c.payer_guest_session_id);
+        // A QR claim records when the customer scanned; an online/box checkout is payer-bound from its creation.
+        const at = claimedAt.get(c.id) ?? (bound ? (c.opened_at ?? c.created_at) : null);
+        dto.payer = { bound, boundAt: bound && at ? new Date(at).toISOString() : null };
+      }
+    });
+    return dtos;
+  }
+
+  // =========================================================================================== merchant list
+
+  /**
+   * listBusinessCheckouts (checkout.read, branch scope; B2): the business's recent checkouts, newest first, so a sale
+   * can be resumed on another device. Members limited to some branches see only those. OPEN checkouts past their
+   * hold are expired first, so OPEN always means "still payable". `source` defaults to IN_STORE (counter sales).
+   */
+  async listForBusiness(
+    actor: Actor,
+    businessId: string,
+    query: { status?: string; branchId?: string; source?: string; cursor?: string; limit: number },
+  ): Promise<{ items: CheckoutDto[]; nextCursor: string | null }> {
+    const access = await this.access.requireBusiness(actor, businessId, 'checkout.read', { branchId: query.branchId });
+    const statuses = csvFilter(query.status, CHECKOUT_STATUSES, 'status');
+    const sources = csvFilter(query.source, LISTABLE_SOURCES, 'source') ?? ['IN_STORE'];
+    const branches = query.branchId ? [query.branchId] : access.allBranches || access.role === 'OWNER' ? null : access.branchIds;
+    const due = await this.db.query<{ id: string }>(
+      `SELECT id FROM checkouts WHERE business_id = $1 AND status = 'OPEN' AND reservation_expires_at <= now()
+        ORDER BY reservation_expires_at LIMIT 100`,
+      [access.businessId],
+    );
+    for (const d of due) await this.expireIfDue(d.id);
+    const cur = readCursor(query.cursor);
+    const rows = await this.db.query<Row & { id: string; cursor_at: string }>(
+      `SELECT c.*, ${cursorAtSql('c.created_at')} AS cursor_at FROM checkouts c
+        WHERE c.business_id = $1 AND ($2::uuid[] IS NULL OR c.branch_id = ANY($2::uuid[]))
+          AND ($3::text[] IS NULL OR c.status = ANY($3::text[])) AND c.source = ANY($4::text[])
+          AND ($5::timestamptz IS NULL OR (c.created_at, c.id) < ($5::timestamptz, $6::uuid))
+        ORDER BY c.created_at DESC, c.id DESC LIMIT $7`,
+      [access.businessId, branches, statuses, sources, cur?.at ?? null, cur?.id ?? null, query.limit + 1],
+    );
+    const page = pageOf(rows, query.limit);
+    return { items: await this.toDtos(page.rows, actor, 'MERCHANT'), nextCursor: page.nextCursor };
   }
 
   // =========================================================================================== internals
 
-  private async loyaltyStatus(status: CheckoutStatus, orderIds: string[]): Promise<LoyaltyStatus> {
+  private loyaltyStatus(status: CheckoutStatus, orderIds: string[], stamps: Map<string, StampStatus>): LoyaltyStatus {
     if (status === 'CANCELLED' || status === 'EXPIRED') return 'INELIGIBLE';
     if (status !== 'PAID' || !orderIds.length) return 'PENDING_PAYMENT';
-    const s = (await this.orders.stampStatuses(orderIds)).get(orderIds[0]) ?? 'PENDING_SYNC';
+    const s = stamps.get(orderIds[0]) ?? 'PENDING_SYNC';
     return s === 'REVERSED' ? 'INELIGIBLE' : s;
   }
 

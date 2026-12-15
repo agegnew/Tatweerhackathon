@@ -3,19 +3,32 @@
 // The admin chrome for one region (design §3.2–3.3, admin-ops §2.6–2.7): a 248px side nav from 1024px (groups,
 // count badges, region switcher, account footer), and below that a frosted top bar plus the five-slot tab bar
 // "Impact · Verify · Moderate · Campaigns · More". The scope line says which region every action applies to.
+// On a sub-screen (a report, an application, an event editor…) the phone top bar swaps the brand for a back arrow and
+// the region chip for the section title (_rulings §5), so an installed app never needs the browser's back button.
 // A section the grant can't see renders the NoAccess card instead of its page, so the page makes no API call.
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
 import { pickText, useLanguageSwitch, useLocale, useT } from '@liwa/i18n';
 import { Avatar, BrandMark, DemoBadge, Sheet } from '@liwa/ui';
-import { IconCheck, IconChevronDown, IconExternal, IconGlobe, IconGrid, IconLogOut, IconPin } from '@liwa/ui/icons';
+import {
+  ICON_FLIP_RTL,
+  IconCheck,
+  IconChevronDown,
+  IconChevronLeft,
+  IconExternal,
+  IconGlobe,
+  IconGrid,
+  IconLogOut,
+  IconPin,
+} from '@liwa/ui/icons';
 import { appUrl } from '@liwa/utils';
 import { coreCopy } from '../copy';
 import { regionDisplayName, useRegion, useRegionName } from '../region';
 import {
   GROUPS,
   PHONE_TABS,
+  parentPath,
   SECTIONS,
   sectionFor,
   sectionLabel,
@@ -47,6 +60,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
   // Guard: the section (or tab) exists but this grant can't see it.
   const guard = match && !sectionVisible(match.tab ?? match.section, can) ? match : undefined;
   const tabs = match?.section.tabs ? visibleTabs(match.section, can) : [];
+  // Sub-screen: back to the section's list (to Overview when the section itself is out of reach).
+  const parent = parentPath(pathname, regionId);
+  const back = parent ? (guard ? `/${regionId}` : parent) : null;
+  const title = match ? t(sectionLabel(match.section, can)) : '';
+  const backTitle = guard ? t(sectionLabel(SECTIONS[0], can)) : title;
 
   return (
     <div className={s.app}>
@@ -54,18 +72,29 @@ export function AdminShell({ children }: { children: ReactNode }) {
         {t('ui.skipToContent')}
       </a>
 
-      <SideNav visible={visible} activeId={activeId} counts={counts} onRegion={() => setSheet('region')} />
+      <SideNav visible={visible} activeId={activeId} counts={counts} onRegion={() => setSheet('region')} onAccount={() => setSheet('account')} />
 
       <div className={s.column}>
         <header className={s.topbar}>
-          <Link href={`/${regionId}`} className={s.brandLink} aria-label={t('app.name')}>
-            <BrandMark app="admin" />
-          </Link>
-          <button type="button" className={s.chipButton} onClick={() => setSheet('region')} aria-label={t('region.open', { region: regionName })}>
-            <IconPin size={16} />
-            <span>{regionName}</span>
-            <IconChevronDown size={16} />
-          </button>
+          {back ? (
+            <>
+              <Link href={back} className={s.backButton} aria-label={t('nav.back', { section: backTitle })}>
+                <IconChevronLeft size={24} className={ICON_FLIP_RTL} />
+              </Link>
+              <span className={s.topTitle}>{title}</span>
+            </>
+          ) : (
+            <>
+              <Link href={`/${regionId}`} className={s.brandLink} aria-label={t('app.name')}>
+                <BrandMark app="admin" />
+              </Link>
+              <button type="button" className={s.chipButton} onClick={() => setSheet('region')} aria-label={t('region.open', { region: regionName })}>
+                <IconPin size={16} />
+                <span>{regionName}</span>
+                <IconChevronDown size={16} />
+              </button>
+            </>
+          )}
           <AccountButton onOpen={() => setSheet('account')} />
         </header>
 
@@ -130,7 +159,19 @@ function NavCount({ section, counts }: { section: SectionDef; counts: NavCounts 
   );
 }
 
-function SideNav({ visible, activeId, counts, onRegion }: { visible: SectionDef[]; activeId?: string; counts: NavCounts; onRegion: () => void }) {
+function SideNav({
+  visible,
+  activeId,
+  counts,
+  onRegion,
+  onAccount,
+}: {
+  visible: SectionDef[];
+  activeId?: string;
+  counts: NavCounts;
+  onRegion: () => void;
+  onAccount: () => void;
+}) {
   const t = useT(coreCopy);
   const { regionId, can, role } = useRegion();
   const regionName = useRegionName();
@@ -173,13 +214,15 @@ function SideNav({ visible, activeId, counts, onRegion }: { visible: SectionDef[
         })}
       </nav>
       <div className={s.sideFooter}>
-        <div className={s.userRow}>
+        {/* Opens the account sheet: language, the visitor and business apps, and what signing out does. */}
+        <button type="button" className={`${s.userRow} ${s.userButton}`} onClick={onAccount} aria-haspopup="dialog" title={t('menu.openMenu')}>
           <Avatar name={me?.displayName ?? ''} size={32} />
           <span className={s.userText}>
             <span className={s.userName}>{me?.displayName}</span>
             <span className={s.userRole}>{roleLabel(role)}</span>
           </span>
-        </div>
+          <IconChevronDown size={16} />
+        </button>
         <button type="button" className={s.footerButton} onClick={lang.toggle} aria-label={lang.ariaLabel}>
           <IconGlobe size={18} />
           <span lang={lang.other}>{lang.label}</span>

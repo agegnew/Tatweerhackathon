@@ -1,6 +1,7 @@
 import { CHECKOUT_EXPIRY_JOB } from '../../src/features/airpay/checkouts.service';
 import { OFFERS_END_JOB } from '../../src/features/offers/offers.service';
 import { RateLimiter } from '../../src/core/security/rate-limiter.service';
+import { contractProblems } from '../support/contract';
 import { createPublishedOffer } from '../support/factories/discovery';
 import { addMember, createUser } from '../support/factories/identity';
 import {
@@ -414,6 +415,45 @@ describe('BE-022 merchant offers and pricing eligibility', () => {
       // Still limited after payment: the applied use counts.
       const c = await openCheckoutWithOffer(s, offer.id, [{ variantId: s.variantId, quantity: 1 }]);
       expect(reasonOf(await claimAs(customer, c.token, c.checkout.version))).toBe('PER_CUSTOMER_LIMIT_REACHED');
+    });
+
+    it('B10: managed views count paid (applied) and still-held (reserved) usages; public views never show usage', async () => {
+      const created = await createOffer(s, offerInput({ rules: { percentBps: 500, maxRedemptions: 50 } }));
+      expect(created.usage).toEqual({ applied: 0, reserved: 0 });
+      const published = await s.merchant.post(`/v1/businesses/${s.businessId}/offers/${created.id}/publish`, undefined, { idempotencyKey: true });
+      expect(published.body.data.usage).toEqual({ applied: 0, reserved: 0 });
+      const one = [{ variantId: s.variantId, quantity: 1 }];
+      const [a, b, c] = [await openCheckoutWithOffer(s, created.id, one), await openCheckoutWithOffer(s, created.id, one), await openCheckoutWithOffer(s, created.id, one)];
+      const usage = async () => {
+        const res = await s.merchant.get(`/v1/businesses/${s.businessId}/management/offers?limit=100`);
+        expect(res.status).toBe(200);
+        const mine = res.body.data.find((o: { id: string }) => o.id === created.id);
+        expect(contractProblems('Offer', mine)).toEqual([]);
+        return mine.usage;
+      };
+      expect(await usage()).toEqual({ applied: 0, reserved: 3 });
+
+      expect((await payByCash(s, a.checkout)).status).toBe(201);
+      await t.drainOutbox();
+      await ageCheckout(t, c.checkout.id, 3600); // hold lapsed: no longer counts, even before the expiry job
+      expect(await usage()).toEqual({ applied: 1, reserved: 1 });
+      const cancelled = await s.merchant.post(`/v1/checkouts/${b.checkout.id}/cancel`, { reason: 'Customer left (synthetic)' }, { idempotencyKey: true });
+      expect(cancelled.status).toBe(201);
+      expect(await usage()).toEqual({ applied: 1, reserved: 0 });
+
+      const paused = await pauseOffer(s, created.id);
+      expect(paused.body.data.usage).toEqual({ applied: 1, reserved: 0 });
+      // A live economic edit drafts a new version: usage spans every version of the offer.
+      const republished = await s.merchant.post(`/v1/businesses/${s.businessId}/offers/${created.id}/publish`, undefined, { idempotencyKey: true });
+      const edited = await updateOffer(s, created.id, republished.body.data.version, offerInput({ rules: { percentBps: 700, maxRedemptions: 50 } }));
+      expect(edited.status).toBe(200);
+      expect(edited.body.data.usage).toEqual({ applied: 1, reserved: 0 });
+      expect(contractProblems('Offer', edited.body.data)).toEqual([]);
+
+      const publicList = await t.client().get(`/v1/businesses/${s.businessId}/offers`);
+      expect(publicList.status).toBe(200);
+      expect(publicList.body.data.find((o: { id: string }) => o.id === created.id)?.usage).toBeUndefined();
+      expect(JSON.stringify(publicList.body)).not.toContain('"usage"');
     });
 
     it('serializes concurrent online orders of one customer against the per-customer limit', async () => {

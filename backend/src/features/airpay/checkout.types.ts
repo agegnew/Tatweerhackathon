@@ -55,7 +55,17 @@ export interface CheckoutDto {
   paymentAttemptId?: string;
   orderIds?: string[];
   loyaltyStatus?: LoyaltyStatus;
+  /** Display name of the selling branch, frozen in the snapshot (B1); null for a Liwa Box (no single branch). */
+  branchDisplayName: string | null;
+  /** Merchant views only (B1): whether a customer scanned and claimed this checkout ("Customer scanned"). */
+  payer?: CheckoutPayerDto;
   isSimulated: true;
+}
+
+/** Merchant view of the payer binding: never who the payer is, only whether and when one was bound. */
+export interface CheckoutPayerDto {
+  bound: boolean;
+  boundAt: string | null;
 }
 
 export interface OpenedCheckoutDto {
@@ -69,6 +79,8 @@ export interface CheckoutLinkDto {
   tokenExpiresAt: string;
   claimState: 'UNCLAIMED' | 'CLAIMED_BY_YOU' | 'CLAIMED_BY_OTHER';
   businessDisplayName: string;
+  /** The selling branch (stall) name from the frozen snapshot (B1), e.g. "Demo collection point". */
+  branchDisplayName: string | null;
 }
 
 /**
@@ -83,6 +95,12 @@ export function checkoutPayeeKey(c: { business_id?: string | null; campaign_vers
 
 export function snapshotOf(row: Row): CheckoutSnapshot {
   return (row.snapshot ?? {}) as CheckoutSnapshot;
+}
+
+/** Branch (stall) name frozen in the snapshot; null when the checkout has no single branch (Liwa Box). */
+export function branchDisplayNameOf(snap: Partial<CheckoutSnapshot>): string | null {
+  const name = snap.branch?.name;
+  return typeof name === 'string' && name.trim() ? name.slice(0, 300) : null;
 }
 
 export function toCheckoutLineDto(l: Row, locale: 'en' | 'ar'): PricedLineDto {
@@ -113,6 +131,7 @@ export function baseCheckoutDto(row: Row, lines: Row[], locale: 'en' | 'ar', fal
     money: snap.money ? moneyFrom(snap.money) : { ...moneyFrom({}), totalMinor: row.total_minor, subtotalMinor: row.total_minor },
     allowedMethods: snap.allowedMethods?.length ? snap.allowedMethods : fallbackMethods,
     version: row.version,
+    branchDisplayName: branchDisplayNameOf(snap),
     isSimulated: true,
   };
   if (row.reservation_expires_at && row.status !== 'DRAFT') dto.reservationExpiresAt = new Date(row.reservation_expires_at).toISOString();

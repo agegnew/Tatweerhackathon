@@ -24,6 +24,14 @@ export interface ReviewDto {
   status: ReviewStatus;
 }
 
+/**
+ * Merchant projection (ManagedReview, A8): the public review plus its moderation state and the reply with its time.
+ * Never the reviewer's order id, contact or account details.
+ */
+export interface ManagedReviewDto extends Omit<ReviewDto, 'reply'> {
+  reply: { body: string; repliedAt: string } | null;
+}
+
 /** Author projection (MyReview): adds the author's own source order id. */
 export interface MyReviewDto extends ReviewDto {
   orderId: string;
@@ -47,7 +55,7 @@ const REVIEW_SELECT = `
          u.display_name AS author_display_name, o.assurance,
          (o.financial_status IN ('PARTIALLY_REFUNDED','REFUNDED')
            OR EXISTS (SELECT 1 FROM refunds rf WHERE rf.order_id = r.order_id AND rf.status = 'SUCCEEDED')) AS purchase_refunded,
-         rr.body AS reply_body
+         rr.body AS reply_body, rr.created_at AS replied_at
     FROM reviews r
     JOIN users u ON u.id = r.user_id
     JOIN orders o ON o.id = r.order_id
@@ -67,6 +75,14 @@ function toReviewDto(r: Row): ReviewDto {
   };
   if (r.reply_body != null) dto.reply = r.reply_body;
   return dto;
+}
+
+function toManagedReviewDto(r: Row): ManagedReviewDto {
+  const { reply: _reply, ...base } = toReviewDto(r);
+  return {
+    ...base,
+    reply: r.reply_body != null ? { body: r.reply_body, repliedAt: new Date(r.replied_at).toISOString() } : null,
+  };
 }
 
 function toMyReviewDto(r: Row): MyReviewDto {
@@ -173,11 +189,50 @@ export class ReviewsService {
     return { items: items.map(toReviewDto), nextCursor };
   }
 
-  /** replyToReview: requires `reviews.reply` for that business; one reply per review, a repeat edits it. */
+  /**
+   * listManagedReviews (A8) — `reviews.reply` for that business. The merchant's review inbox: PUBLISHED and
+   * moderation-HIDDEN reviews (author-removed ones are gone), newest first, optionally only those without a reply.
+   * `unansweredCount` counts every review in the inbox still waiting for a reply (independent of the page).
+   */
+  async listManagedReviews(
+    actor: Actor,
+    businessId: string,
+    query: { unanswered?: boolean; cursor?: string; limit?: number },
+  ): Promise<{ items: ManagedReviewDto[]; nextCursor: string | null; unansweredCount: number }> {
+    const access = await this.access.requireBusiness(actor, businessId, 'reviews.reply');
+    const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, query.limit ?? DEFAULT_PAGE_SIZE));
+    const c = decodeCursor(query.cursor);
+    if (c && (typeof c.k !== 'string' || !TIME_KEY.test(c.k) || !isUuid(c.id))) {
+      throw Errors.badRequest('INVALID_CURSOR', 'The pagination cursor is invalid');
+    }
+    const rows = await this.db.query(
+      `${REVIEW_SELECT}
+        WHERE r.business_id = $1 AND r.status IN ('PUBLISHED','HIDDEN')
+          AND (NOT $2::boolean OR rr.id IS NULL)
+          AND ($3::timestamptz IS NULL OR (r.created_at, r.id) < ($3::timestamptz, $4::uuid))
+        ORDER BY r.created_at DESC, r.id DESC LIMIT $5`,
+      [access.businessId, query.unanswered === true, c?.k ?? null, c?.id ?? null, limit + 1],
+    );
+    const counted = await this.db.one<{ n: number }>(
+      `SELECT count(*)::int AS n FROM reviews r
+        WHERE r.business_id = $1 AND r.status IN ('PUBLISHED','HIDDEN')
+          AND NOT EXISTS (SELECT 1 FROM review_replies rr WHERE rr.review_id = r.id)`,
+      [access.businessId],
+    );
+    const items = rows.slice(0, limit);
+    const last = items[items.length - 1];
+    const nextCursor = rows.length > limit && last ? encodeCursor({ k: last.sort_key, id: last.id }) : null;
+    return { items: items.map(toManagedReviewDto), nextCursor, unansweredCount: counted.n };
+  }
+
+  /**
+   * replyToReview: requires `reviews.reply` for that business; one reply per review, a repeat edits it. The FIRST
+   * reply to a PUBLISHED review tells the reviewer (`review.replied` → in-app notice, A7); edits never re-notify.
+   */
   async replyToReview(actor: Actor, businessId: string, reviewId: string, body: string): Promise<ReviewDto> {
     const access = await this.access.requireBusiness(actor, businessId, 'reviews.reply');
     return this.db.transaction(async () => {
-      const review = await this.db.maybeOne(`SELECT id, status FROM reviews WHERE id = $1 AND business_id = $2 FOR UPDATE`, [
+      const review = await this.db.maybeOne(`SELECT id, status, user_id FROM reviews WHERE id = $1 AND business_id = $2 FOR UPDATE`, [
         reviewId,
         access.businessId,
       ]);
@@ -185,12 +240,19 @@ export class ReviewsService {
       if (review.status === 'REMOVED_BY_AUTHOR') throw Errors.unprocessable('INELIGIBLE', 'The author removed this review');
       const previous = await this.db.maybeOne(`SELECT id, body, author_user_id FROM review_replies WHERE review_id = $1`, [reviewId]);
       if (!previous) {
-        await this.db.exec(`INSERT INTO review_replies(review_id, business_id, author_user_id, body) VALUES ($1,$2,$3,$4)`, [
-          reviewId,
-          access.businessId,
-          access.userId,
-          body,
-        ]);
+        const reply = await this.db.one<{ id: string }>(
+          `INSERT INTO review_replies(review_id, business_id, author_user_id, body) VALUES ($1,$2,$3,$4) RETURNING id`,
+          [reviewId, access.businessId, access.userId, body],
+        );
+        if (review.status === 'PUBLISHED') {
+          await this.outbox.publish({
+            type: 'review.replied',
+            aggregateType: 'review_reply',
+            aggregateId: reply.id,
+            aggregateVersion: 1,
+            payload: { reviewId, replyId: reply.id, businessId: access.businessId, regionId: access.regionId, userId: review.user_id },
+          });
+        }
       } else if (previous.body !== body) {
         await this.db.exec(`UPDATE review_replies SET body = $2, author_user_id = $3, updated_at = now() WHERE id = $1`, [
           previous.id,

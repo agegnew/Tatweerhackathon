@@ -473,6 +473,25 @@ describe('BE-012/BE-013 payments, webhooks and reconciliation', () => {
       expect((await customer.get(`/v1/checkouts/${checkout.id}`)).body.data.status).toBe('PAID');
     });
 
+    it('the demo driver gives a finished simulated payment no second outcome (no capture on an unpaid checkout)', async () => {
+      const { customer, checkout, attempt } = await providerSale(s);
+      const path = `/v1/demo/payment-simulator/attempts/${attempt.id}/complete`;
+      expect((await customer.post(path, { outcome: 'FAILED' })).status).toBe(201);
+      expect((await customer.get(`/v1/checkouts/${checkout.id}`)).body.data.status).toBe('OPEN');
+      const second = await customer.post(path, { outcome: 'SUCCEEDED' });
+      expect(second.status).toBe(409);
+      expect(second.body.error.code).toBe('PAYMENT_STATE_CONFLICT');
+      expect(second.body.error.details).toEqual([{ status: 'FAILED' }]);
+      expect((await t.db.one(`SELECT status, applied_to_checkout FROM payment_attempts WHERE id = $1`, [attempt.id]))).toEqual({
+        status: 'FAILED',
+        applied_to_checkout: false,
+      });
+      const after = await customer.get(`/v1/checkouts/${checkout.id}`);
+      expect(after.body.data.status).toBe('OPEN');
+      expect(after.body.data.orderIds ?? []).toEqual([]);
+      expect(await t.db.query(`SELECT 1 FROM reconciliation_cases WHERE checkout_id = $1`, [checkout.id])).toHaveLength(0);
+    });
+
     it('lets a guest pay through the provider and see the attempt; merchants read it, strangers cannot', async () => {
       const guest = await newGuest(t);
       const { attempt } = await providerSale(s, guest);

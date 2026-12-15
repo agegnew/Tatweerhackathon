@@ -38,8 +38,13 @@ describe('BE-004 memberships and employee invitations', () => {
         { idempotencyKey: key },
       );
       expect(res.status).toBe(201);
-      expect(Object.keys(res.body.data).sort()).toEqual(['deliveryStatus', 'expiresAt', 'id', 'status']);
-      expect(res.body.data).toMatchObject({ status: 'PENDING', deliveryStatus: 'SIMULATED' });
+      expect(Object.keys(res.body.data).sort()).toEqual([
+        'allBranches', 'branchIds', 'createdAt', 'deliveryStatus', 'destinationHint', 'expiresAt', 'id', 'permissions', 'role', 'status',
+      ]);
+      expect(res.body.data).toMatchObject({ status: 'PENDING', deliveryStatus: 'SIMULATED', role: 'STAFF', allBranches: false, branchIds: [w.branchId] });
+      // G3: the invited contact is only ever shown masked.
+      expect(res.body.data.destinationHint).toBe(`${invitee.phone.slice(0, 6)}•••${invitee.phone.slice(-4)}`);
+      expect(JSON.stringify(res.body)).not.toContain(invitee.phone);
       const ttl = new Date(res.body.data.expiresAt).getTime() - Date.now();
       expect(ttl).toBeGreaterThan(6.9 * 86_400_000);
       expect(ttl).toBeLessThanOrEqual(7 * 86_400_000);

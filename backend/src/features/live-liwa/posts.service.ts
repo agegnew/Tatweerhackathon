@@ -306,11 +306,11 @@ export class PostsService {
     }
 
     if (refs.productId) {
-      const product = await this.db.maybeOne<{ status: string }>(`SELECT status FROM products WHERE id = $1 AND business_id = $2`, [
-        refs.productId,
-        businessId,
-      ]);
-      if (!product || (mode === 'publish' && product.status !== 'ACTIVE')) {
+      const product = await this.db.maybeOne<{ status: string; moderation_hidden: boolean }>(
+        `SELECT status, moderation_hidden FROM products WHERE id = $1 AND business_id = $2`,
+        [refs.productId, businessId],
+      );
+      if (!product || (mode === 'publish' && (product.status !== 'ACTIVE' || product.moderation_hidden))) {
         throw Errors.unprocessable(
           'PRODUCT_NOT_LINKABLE',
           product ? 'Only an active product can be promoted' : 'The product must be one of this business’s products',

@@ -1,0 +1,806 @@
+/* Passport, challenges, rewards and visit screens. Mobile first; logical properties only (Arabic mirrors itself).
+   Tokens live in app/globals.css. Every tappable element has press feedback and a 44px target. */
+
+/* ---------- App chrome pieces ---------- */
+
+.back {
+  position: relative;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  height: 36px;
+  padding-block: 0;
+  padding-inline: 0.5rem 0.8rem;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-decoration: none;
+  user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.18s var(--ease-out);
+}
+
+/* 44px tall hit area around the 36px pill. */
+.back::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.back:active {
+  transform: scale(0.97);
+}
+
+/* The primary action, pinned above the tab bar within thumb reach. */
+.actionBar {
+  position: sticky;
+  z-index: 5;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 0.6rem);
+  display: grid;
+  gap: 0.5rem;
+  margin-inline: -0.5rem;
+  padding: 0.5rem;
+  border-radius: 22px;
+  background: var(--frost);
+  backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-m);
+}
+
+.actionBar > :global(a),
+.actionBar > :global(button) {
+  width: 100%;
+  min-height: 52px;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+@media (min-width: 900px) {
+  .actionBar {
+    position: static;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+
+.secondaryActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+}
+
+.secondaryActions > :global(a),
+.secondaryActions > :global(button) {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.errorNote {
+  display: grid;
+  gap: 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+.errorFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.errorRetry {
+  min-height: 44px;
+  color: inherit;
+  text-decoration-color: currentColor;
+}
+
+/* Toasts: above the tab bar on phones, bottom end corner on desktop. Confirmations only. */
+.toastRegion {
+  position: fixed;
+  z-index: 60;
+  inset-inline: 12px;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 480px;
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: var(--shadow-l);
+  font-size: 0.95rem;
+  font-weight: 500;
+  pointer-events: auto;
+  animation: toastIn 0.3s var(--ease-out) both;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .toastRegion {
+    inset-inline: auto 24px;
+    bottom: 24px;
+    width: 360px;
+  }
+}
+
+/* ---------- Titles ---------- */
+
+.header {
+  display: grid;
+  gap: 0.25rem;
+  padding-top: 0.5rem;
+}
+
+.headerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.headerOther {
+  font-size: 1.25rem;
+  color: var(--ink-2);
+}
+
+.apiTitle {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.apiArabic {
+  justify-self: start;
+  font-size: 0.92rem;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+/* ---------- Pills ---------- */
+
+.pill_muted {
+  background: var(--surface-sunk);
+  color: var(--ink-2);
+}
+
+.pill_ink {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.pill_amber {
+  background: #f4e9d8;
+  color: #7a5300;
+}
+
+.pill_danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* ---------- Sections and rows ---------- */
+
+.section {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 64px;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-s);
+  color: var(--ink);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition:
+    transform 0.18s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
+}
+
+.row:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      var(--shadow-m);
+  }
+}
+
+.row:not(:has(.rowLead)) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.rowMuted {
+  background: var(--canvas);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.rowLead {
+  display: grid;
+  place-items: center;
+}
+
+.rowText {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.rowTitle {
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.rowSub {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.rowEnd {
+  display: flex;
+  align-items: center;
+}
+
+.rowChevron {
+  color: var(--faint);
+}
+
+.thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--surface-sunk);
+}
+
+.iconTile {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.iconTileInk {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+/* ---------- Definition list (detail pages) ---------- */
+
+.meta {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.metaRow {
+  display: grid;
+  grid-template-columns: minmax(96px, 34%) minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-block: 0.8rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.metaRow:last-child {
+  border-bottom: 0;
+}
+
+.metaRow dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.metaRow dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Segmented control ---------- */
+
+.segmented {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--surface-sunk);
+}
+
+.segment {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    background-color 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.segment:active {
+  transform: scale(0.97);
+}
+
+.segment[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-s);
+}
+
+.segment:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* ---------- QR code card ---------- */
+
+.qrCard {
+  display: grid;
+  justify-items: center;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-m);
+  text-align: center;
+}
+
+/* The code itself never mirrors (absolute SVG coordinates) and always sits on pure white. */
+.qrBox {
+  width: min(260px, 100%);
+  padding: 0;
+  border-radius: 12px;
+  background: #fff;
+  direction: ltr;
+}
+
+.qrBoxSmall {
+  width: min(220px, 100%);
+}
+
+.countdown {
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink-2);
+  font-size: 0.95rem;
+}
+
+.pulse {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--green);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.expiredBox {
+  display: grid;
+  place-items: center;
+  width: min(260px, 100%);
+  aspect-ratio: 1;
+  padding: 1rem;
+  border-radius: 12px;
+  border: 2px dashed var(--line-strong);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- Success ---------- */
+
+.success {
+  display: grid;
+  gap: 1rem;
+  animation: rise 0.3s var(--ease-out) both;
+}
+
+.successHead {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--green);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Challenge cards ---------- */
+
+.challengeCard {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-s);
+  color: var(--ink);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition:
+    transform 0.18s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
+}
+
+.challengeCard:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) {
+  .challengeCard:hover {
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      var(--shadow-m);
+  }
+}
+
+.challengeMuted {
+  background: var(--canvas);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.challengeTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 0.6rem;
+  border-radius: 8px;
+  background: var(--surface-sunk);
+  color: var(--ink-2);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.bar {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  border-radius: inherit;
+  transform-origin: left;
+  transition: transform 0.9s var(--ease-out);
+}
+
+:global(html[dir='rtl']) .bar > span {
+  transform-origin: right;
+}
+
+.barMuted > span {
+  background: var(--faint);
+}
+
+.progressLine {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.88rem;
+}
+
+.foot {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Detail pages ---------- */
+
+.card {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.1rem 1.15rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-s);
+}
+
+.rulesList {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.rulesList li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+  line-height: 1.45;
+}
+
+.rulesList li > svg {
+  margin-top: 2px;
+  color: var(--green);
+}
+
+.serverText {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.banner {
+  position: relative;
+  height: 148px;
+  border-radius: var(--radius-l);
+  overflow: hidden;
+  background: var(--surface-sunk);
+}
+
+.banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--green);
+  font-weight: 500;
+}
+
+/* A radio list of shops (several redeeming businesses). */
+.choices {
+  display: grid;
+  gap: 0.5rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0.6rem 0.9rem;
+  border-radius: 14px;
+  background: var(--surface-sunk);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.choice:has(input:checked) {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.choice input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.redeemed {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 2rem 1.25rem;
+  border-radius: var(--radius-l);
+  background: var(--green-soft);
+  color: var(--green);
+  text-align: center;
+}
+
+.redeemed h2 {
+  color: var(--ink);
+}
+
+/* ---------- Passport extras ---------- */
+
+.chipRow {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px;
+  margin: -4px;
+  overscroll-behavior-x: contain;
+}
+
+.chipRow::-webkit-scrollbar {
+  display: none;
+}
+
+.chipRow > button {
+  min-height: 44px;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.pendingGrid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.pendingLink {
+  display: block;
+  border-radius: 24px;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: transform 0.18s var(--ease-out);
+}
+
+.pendingLink:active {
+  transform: scale(0.985);
+}
+
+.history {
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.history > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 52px;
+  padding: 0.6rem 1.1rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.history > summary::-webkit-details-marker {
+  display: none;
+}
+
+.history > summary > svg {
+  transition: transform 0.2s var(--ease-out);
+}
+
+.history[open] > summary > svg {
+  transform: rotate(90deg);
+}
+
+:global(html[dir='rtl']) .history[open] > summary > svg {
+  transform: scaleX(-1) rotate(90deg);
+}
+
+.historyBody {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0 1rem 1rem;
+}
+
+.detailsLink {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+}
+
+.offline {
+  color: var(--ink-2);
+}
+
+.wide {
+  overflow-wrap: anywhere;
+}

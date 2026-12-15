@@ -24,6 +24,7 @@ import {
   simulateEconomicsValidation,
   termsOf,
 } from '../support/factories/campaigns';
+import { contractProblems } from '../support/contract';
 import { createProduct } from '../support/factories/catalog';
 import { addMember, addRegionMember, createBranch, createBusiness, createRegion, createUser } from '../support/factories/identity';
 import { eventsOf } from '../support/factories/sale';
@@ -269,6 +270,54 @@ describe('BE-029 community campaign proposals and merchant consent', () => {
       w = await createCampaignWorld(t, { merchants: 2 });
     });
 
+    it('readiness: any administrator device reads the live publication checklist, without side effects', async () => {
+      const c = await createCampaign(w);
+      const path = `${adminBase(w)}/${c.id}/readiness`;
+      const before = await w.admin.get(path);
+      expect(before.status).toBe(200);
+      expect(before.headers['cache-control']).toBe('no-store');
+      expect(before.body.data).toMatchObject({
+        campaignId: c.id,
+        version: 1,
+        ready: false,
+        code: 'CAMPAIGN_NOT_READY',
+        operatorAssigned: false,
+        funding: { committedMinor: 0, commitments: 0 },
+        economics: { status: 'NOT_VALIDATED', validatedAt: null, costUpperBoundMinor: null },
+      });
+      expect(before.body.data.issues.map((i: { gate: string }) => i.gate)).toEqual(expect.arrayContaining(['ACCEPTANCES', 'OPERATOR', 'ECONOMICS']));
+      expect(contractProblems('CampaignReadiness', before.body.data)).toEqual([]);
+
+      await invite(w, c.id);
+      await acceptAll(w, c.id);
+      expect((await assignOperator(w, c.id)).status).toBe(201);
+      expect((await commitFunding(w, c.id, 40_000)).status).toBe(201);
+      await simulateEconomicsValidation(t, c.id);
+      const after = await w.admin.get(path);
+      expect(after.body.data).toMatchObject({
+        ready: true,
+        code: null,
+        operatorAssigned: true,
+        funding: { committedMinor: 40_000, commitments: 1 },
+        economics: { status: 'VALIDATED', validatedAt: expect.any(String), costUpperBoundMinor: 18_000 },
+        issues: [],
+      });
+      expect(contractProblems('CampaignReadiness', after.body.data)).toEqual([]);
+      expect((await t.db.one(`SELECT status FROM campaigns WHERE id = $1`, [c.id])).status).not.toBe('PUBLISHED');
+
+      // A material edit after validation makes the proof stale (same evaluation as publishCampaign).
+      const current = await w.admin.get(`${adminBase(w)}/${c.id}`);
+      const edited = await w.admin.patch(`${adminBase(w)}/${c.id}`, campaignInput({ priceMinor: 22000 }), { ifMatch: current.body.data.version });
+      expect(edited.status).toBe(200);
+      const stale = await w.admin.get(path);
+      expect(stale.body.data.ready).toBe(false);
+      expect(stale.body.data.economics.status).not.toBe('VALIDATED');
+
+      expect((await w.merchants[0].client.get(path)).status).toBe(404);
+      expect((await t.client().get(path)).status).toBe(401);
+      expect((await w.admin.get(`${adminBase(w)}/00000000-0000-4000-8000-00000000dead/readiness`)).status).toBe(404);
+    });
+
     it('blocks publication below the minimum distinct businesses after a rejected invitation', async () => {
       const c = await createCampaign(w);
       await invite(w, c.id);
@@ -495,6 +544,49 @@ describe('BE-029 community campaign proposals and merchant consent', () => {
       const listRes = await w.admin.get(`${adminBase(w)}/${fresh.id}/participations`);
       expect(listRes.status).toBe(200);
       expect(listRes.body.data).toEqual([expect.objectContaining({ id: p, status: 'INVITED' })]);
+    });
+
+    it('B12: each listed participation carries the campaign name, kind, observed status and window', async () => {
+      const m = await addCampaignMerchant(t, w.regionId);
+      const input = campaignInput({ name: { en: 'Eid Date Box (synthetic)', ar: 'صندوق تمور العيد' } });
+      const fresh = await createCampaign(w, input);
+      await invite(w, fresh.id, [m.businessId]);
+      const p = await participationId(t, fresh.id, m.businessId);
+      const listed = await m.client.get(participationsBase(m.businessId));
+      expect(listed.status).toBe(200);
+      const item = listed.body.data.find((x: { id: string }) => x.id === p);
+      expect(item.campaign).toEqual({
+        name: { en: 'Eid Date Box (synthetic)', ar: 'صندوق تمور العيد' },
+        kind: 'BOX',
+        status: 'INVITING',
+        startsAt: new Date(input.startsAt as string).toISOString(),
+        endsAt: new Date(input.endsAt as string).toISOString(),
+      });
+      expect(contractProblems('Participation', item)).toEqual([]);
+      // Both lists name the business (admin rows need no extra lookup).
+      const biz = await t.db.one<{ name_en: string; name_ar: string | null }>(`SELECT name_en, name_ar FROM businesses WHERE id = $1`, [m.businessId]);
+      const businessName = biz.name_ar ? { en: biz.name_en, ar: biz.name_ar } : { en: biz.name_en };
+      expect(item.businessName).toEqual(businessName);
+      const adminList = await w.admin.get(`${adminBase(w)}/${fresh.id}/participations`);
+      expect(adminList.status).toBe(200);
+      const adminItem = adminList.body.data.find((x: { id: string }) => x.id === p);
+      expect(adminItem.businessName).toEqual(businessName);
+      expect(contractProblems('Participation', adminItem)).toEqual([]);
+      // List items only: the single read keeps its shape.
+      expect((await m.client.get(`${participationsBase(m.businessId)}/${p}`)).body.data.campaign).toBeUndefined();
+
+      // A published campaign past its served end reads ENDED before the end job records it.
+      const v1 = await t.db.one<{ id: string }>(`SELECT id FROM campaign_versions WHERE campaign_id = $1 AND version = 1`, [fresh.id]);
+      await t.db.exec(`ALTER TABLE campaign_versions DISABLE TRIGGER campaign_versions_immutable`);
+      try {
+        await t.db.exec(`UPDATE campaign_versions SET starts_at = now() - interval '2 days', ends_at = now() - interval '1 day' WHERE id = $1`, [v1.id]);
+      } finally {
+        await t.db.exec(`ALTER TABLE campaign_versions ENABLE TRIGGER campaign_versions_immutable`);
+      }
+      await t.db.exec(`UPDATE campaigns SET status = 'PUBLISHED', published_version_id = $2 WHERE id = $1`, [fresh.id, v1.id]);
+      const ended = (await m.client.get(participationsBase(m.businessId))).body.data.find((x: { id: string }) => x.id === p);
+      expect(ended.campaign).toMatchObject({ status: 'ENDED', endsAt: expect.any(String) });
+      expect(new Date(ended.campaign.endsAt).getTime()).toBeLessThan(Date.now());
     });
 
     it('a rejected invitation is final for that version and leaves marketplace visibility untouched', async () => {

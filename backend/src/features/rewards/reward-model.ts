@@ -88,8 +88,16 @@ export interface RedemptionDto {
   businessId: string;
   status: RedemptionStatus;
   expiresAt: string;
+  /** What is being redeemed (B8), from the grant's frozen terms: shown at the counter before and after confirming. */
+  reward?: RedemptionRewardDto;
   /** Only in the reserve response: the short-lived single-use proof shown to the merchant. Stored hashed. */
   redemptionToken?: string;
+}
+
+/** Reward summary carried by a redemption (B8). */
+export interface RedemptionRewardDto {
+  title: { en: string; ar?: string };
+  kind: RewardKind;
 }
 
 /** Terms frozen into `reward_grants.terms_snapshot` at issuance; later definition changes never alter them. */
@@ -159,7 +167,11 @@ export function displayGrantStatus(r: Row, now: Date): GrantStatus {
   return r.status;
 }
 
-export function toRedemptionDto(r: Row, token?: string): RedemptionDto {
+/**
+ * Redemption projection. `grant` (the reward_grants row, joined with the definition's title/kind when available) adds
+ * the B8 reward summary from the grant's frozen terms snapshot.
+ */
+export function toRedemptionDto(r: Row, token?: string, grant?: Row | null): RedemptionDto {
   const dto: RedemptionDto = {
     id: r.id,
     rewardGrantId: r.reward_grant_id,
@@ -167,8 +179,19 @@ export function toRedemptionDto(r: Row, token?: string): RedemptionDto {
     status: r.status,
     expiresAt: iso(r.expires_at),
   };
+  const reward = grant ? redemptionRewardOf(grant) : null;
+  if (reward) dto.reward = reward;
   if (token) dto.redemptionToken = token;
   return dto;
+}
+
+/** Title and kind of a grant: its frozen snapshot first, else the definition columns joined into the row. */
+export function redemptionRewardOf(grant: Row): RedemptionRewardDto | null {
+  const s = (grant.terms_snapshot ?? {}) as Partial<GrantTermsSnapshot>;
+  const title = s.title?.en ? s.title : grant.title_en ? localized(grant.title_en, grant.title_ar) : null;
+  const kind = (s.kind ?? grant.kind) as RewardKind | undefined;
+  if (!title || !kind || !(REWARD_KINDS as readonly string[]).includes(kind)) return null;
+  return { title: title.ar ? { en: title.en, ar: title.ar } : { en: title.en }, kind };
 }
 
 /**

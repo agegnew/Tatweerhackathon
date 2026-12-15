@@ -126,6 +126,15 @@ export const TRANSACTIONAL_TEMPLATES: Record<string, TransactionalTemplate> = {
       actionPath: businessAppPath(c.payload.businessId, 'campaigns', c.payload.participationId),
     }),
   },
+  // A7: first merchant reply to a visitor's review (edits of the reply do not notify again). Recipient: `userId` = reviewer.
+  'review.replied': {
+    subjectField: 'reviewId',
+    render: (c) => ({
+      title: c.ar ? `ردّ ${merchant(c)} على تقييمك` : `${merchant(c)} replied to your review`,
+      body: c.ar ? 'افتح صفحة المتجر لقراءة الرد.' : 'Open the shop page to read the reply.',
+      actionPath: typeof c.payload.businessId === 'string' ? `/businesses/${c.payload.businessId}#reviews` : undefined,
+    }),
+  },
 };
 
 export const TRANSACTIONAL_EVENT_TYPES = Object.keys(TRANSACTIONAL_TEMPLATES);

@@ -1,0 +1,151 @@
+/* "Your saved routes". /plan/* is a full-screen map route in the shell (no padding), so this page adds its own:
+   room for the desktop top bar and for the phone tab bar. Doubled class: wins over u.narrow's padding. */
+
+.page.page {
+  padding-block-end: calc(var(--tabbar-h) + var(--safe-bottom) + 2rem);
+}
+
+@media (min-width: 900px) {
+  .page.page {
+    padding-block-start: 108px;
+    padding-block-end: 4rem;
+  }
+}
+
+.back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 44px;
+  padding-block: 0;
+  padding-inline: 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.18s var(--ease-out);
+}
+
+.back:active {
+  transform: scale(0.97);
+}
+
+.head {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.skeletonRow {
+  height: 96px;
+}
+
+.stateBox {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.empty {
+  justify-items: start;
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 0.85rem;
+  align-items: center;
+  width: 100%;
+  min-height: 72px;
+  padding: 0.85rem 0.9rem;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-s);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    box-shadow 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.row:hover {
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    var(--shadow-m);
+}
+
+.row:active {
+  transform: scale(0.98);
+}
+
+.rowIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--canvas);
+  color: var(--green);
+}
+
+.rowText {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.rowTitle {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.rowNames {
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowWarning {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+  color: var(--danger);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.rowWarning svg {
+  flex: none;
+}
+
+.chevron {
+  color: var(--muted);
+}

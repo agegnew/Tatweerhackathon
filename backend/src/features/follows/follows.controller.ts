@@ -23,6 +23,15 @@ export class FollowsController {
     return list(page.items, page.nextCursor);
   }
 
+  /**
+   * getFollowStatus (A6) — whether the caller follows this business (storefront Follow button). Unknown or hidden
+   * businesses simply read `following: false`; nothing about them is revealed.
+   */
+  @Get(':businessId')
+  async getFollowStatus(@CurrentActor() actor: Actor, @Param('businessId', new ZodPipe(zUuid)) businessId: string) {
+    return ok({ following: await this.follows.isFollowing(actor.user!.id, businessId) });
+  }
+
   @Put(':businessId')
   @HttpCode(200)
   async followBusiness(@CurrentActor() actor: Actor, @Param('businessId', new ZodPipe(zUuid)) businessId: string) {

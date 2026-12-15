@@ -1,141 +1,120 @@
 'use client';
 
+// /passport (FE-019, cust-loyalty §2.1). Nati's stamp stack and cards, plus: kind filter, visit-stamp entry, rewards
+// strip, challenge cards that open the challenge (or the reward the server issued), stamps on the way, the reversed
+// history, and paging for older stamps. The backend awards and counts; this page shows its answer and refetches it
+// when the tab becomes visible again (there is no realtime socket).
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { api, ApiError, errorMessage, newIdempotencyKey, type Page } from '@/core/api';
-import { dayOfMonth, shortDate, text, type LocalizedText } from '@/core/format';
-import { businessArabic, businessPhoto, photoUrl } from '@/core/photos';
+import { useFormat, useLocale, useT } from '@liwa/i18n';
+import { api, ApiError, newIdempotencyKey, type Page } from '@/core/api';
+import { dayOfMonth } from '@/core/format';
+import { useOnline } from '@/core/online';
+import { businessPhoto, photoUrl, type PhotoKey } from '@/core/photos';
 import { useSession } from '@/core/session';
-import { IconChevronRight, IconPassport } from '@/core/ui/icons';
+import { ICON_FLIP_RTL, IconChevronRight } from '@/core/ui/icons';
 import u from '@/core/ui/ui.module.css';
 import { useApi } from '@/core/use-api';
-import { businessName, useLocations, type Location } from '@/features/discovery';
+import type { Location } from '@/features/discovery';
+import { passportCopy } from './copy';
+import {
+  activeStamps,
+  isNotOpened,
+  stampFilterKind,
+  stampKindKey,
+  useChallenges,
+  useOnVisible,
+  usePassport,
+  useRewards,
+  type OrderSummary,
+  type Stamp,
+} from './data';
+import { ActionBar, ErrorNote, PageTitle, Skeletons, useMapShops, useShopNames, type Shops } from './kit';
+import k from './loyalty.module.css';
+import {
+  ChallengeCard,
+  CollectVisitCard,
+  KindFilter,
+  ReversedHistory,
+  RewardsStrip,
+  secondaryArabic,
+  SeeAllChallenges,
+  StampsOnTheWay,
+  type KindFilterValue,
+} from './passport-extras';
 import p from './passport.module.css';
 import { StampCard } from './stamp-card';
 
-interface Stamp {
-  id: string;
-  businessId: string;
-  kind: string;
-  channel: string;
-  status: string;
-  awardedAt: string;
-  assurance: string;
-}
-
-interface ChallengeProgress {
-  challengeId: string;
-  count: number;
-  target: number;
-  completed: boolean;
-}
-
-interface Passport {
-  id: string;
-  stamps: Stamp[];
-  activeStampCount: number;
-  challengeProgress: ChallengeProgress[];
-}
-
-interface Challenge {
-  id: string;
-  title?: LocalizedText;
-  name?: LocalizedText;
-}
-
-const KIND: Record<string, string> = { IN_STORE: 'Purchase in person', ONLINE: 'Ordered online' };
 const PEEK = 64;
 const CARD = 220;
-const SEEN_KEY = 'liwa.passport.seen.v1';
+/** Newest `awardedAt` the visitor has seen; a newer ACTIVE stamp drops in once. */
+const SEEN_KEY = 'liwa.passport.seen.v2';
 
-function readSeen(): number | null {
+function readSeen(): string | null {
   try {
-    const v = window.localStorage.getItem(SEEN_KEY);
-    return v === null ? null : Number(v);
+    return window.localStorage.getItem(SEEN_KEY);
   } catch {
     return null;
   }
 }
 
-function writeSeen(n: number) {
+function writeSeen(iso: string) {
   try {
-    window.localStorage.setItem(SEEN_KEY, String(n));
+    window.localStorage.setItem(SEEN_KEY, iso);
   } catch {
     // Private mode: the drop-in plays again next time, nothing else changes.
   }
 }
 
 function Header({ count }: { count?: number }) {
+  const t = useT(passportCopy);
   return (
-    <header className={p.header}>
-      <div className={u.spread} style={{ alignItems: 'baseline' }}>
-        <h1 className={u.display}>Passport</h1>
-        <span className={`${u.arabic} ${p.headerArabic}`} lang="ar">
-          جواز ليوا
-        </span>
-      </div>
-      {count !== undefined && <p className={u.muted}>{count === 1 ? '1 stamp collected in Liwa' : `${count} stamps collected in Liwa`}</p>}
-    </header>
+    <PageTitle
+      title={t('title')}
+      other={t('titleOther')}
+      sub={count !== undefined ? <p className={u.muted}>{t('stampsCollected', { count })}</p> : undefined}
+    />
   );
 }
 
-function ChallengeCard({ progress, title }: { progress: ChallengeProgress; title: string }) {
-  const share = Math.min(1, progress.count / progress.target);
-  const left = Math.max(0, progress.target - progress.count);
-  return (
-    <div className={`${u.card} ${p.challenge}`}>
-      <span className={p.challengeIcon}>
-        <IconPassport size={22} />
-      </span>
-      <span className={p.challengeText}>
-        <span className={u.h3}>{title}</span>
-        <span className={p.bar} role="progressbar" aria-valuemin={0} aria-valuemax={progress.target} aria-valuenow={progress.count} aria-label={title}>
-          <span style={{ transform: `scaleX(${share})` }} />
-        </span>
-        <span className={`${u.caption} ${u.muted}`}>
-          {progress.completed ? 'Complete. Your reward is ready.' : `${progress.count} of ${progress.target}, ${left} to go`}
-        </span>
-      </span>
-      <IconChevronRight size={20} />
-    </div>
-  );
-}
-
-function StampStack({ stamps, names }: { stamps: Stamp[]; names: Map<string, Location> }) {
-  const [open, setOpen] = useState<number | null>(null);
-  const [fresh, setFresh] = useState<number>(0);
-
-  // The newest stamp drops into place once, the first time the visitor sees it.
-  useEffect(() => {
-    const seen = readSeen();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading browser storage after mount
-    if (seen !== null && stamps.length > seen) setFresh(stamps.length - seen);
-    writeSeen(stamps.length);
-  }, [stamps.length]);
-
-  const extra = open !== null && open < stamps.length - 1 ? CARD - PEEK + 12 : 0;
+function StampStack({
+  stamps,
+  shops,
+  fresh,
+  openId,
+  onToggle,
+}: {
+  stamps: Stamp[];
+  shops: Shops;
+  fresh: ReadonlySet<string>;
+  openId: string | null;
+  onToggle: (id: string, isLast: boolean) => void;
+}) {
+  const t = useT(passportCopy);
+  const f = useFormat();
+  const open = openId === null ? -1 : stamps.findIndex((s) => s.id === openId);
+  const extra = open >= 0 && open < stamps.length - 1 ? CARD - PEEK + 12 : 0;
   const height = (stamps.length - 1) * PEEK + CARD + extra;
 
   return (
     <div className={p.stack} style={{ height }}>
       {stamps.map((st, i) => {
-        const loc = names.get(st.businessId);
-        const top = i * PEEK + (open !== null && i > open ? CARD - PEEK + 12 : 0);
-        const isNew = i >= stamps.length - fresh;
+        const top = i * PEEK + (open >= 0 && i > open ? CARD - PEEK + 12 : 0);
+        const name = shops.name(st.businessId) || t('stamps.unknownShop');
         return (
           <StampCard
             key={st.id}
             className={p.stacked}
             style={{ transform: `translateY(${top}px)`, zIndex: i + 1 }}
-            name={loc ? businessName(loc.business) : 'Liwa business'}
-            arabic={loc ? businessArabic(loc.business) : undefined}
-            photo={businessPhoto(loc?.business)}
-            dateLabel={shortDate(st.awardedAt)}
+            name={name}
+            arabic={secondaryArabic(shops, st.businessId, name)}
+            photo={shops.photo(st.businessId)}
+            dateLabel={f.date(st.awardedAt, 'short')}
             day={dayOfMonth(st.awardedAt)}
-            kind={KIND[st.channel] ?? 'Purchase'}
-            isNew={isNew}
+            kind={t(`kind.${stampKindKey(st)}`)}
+            isNew={fresh.has(st.id)}
             expanded={open === i}
-            onClick={() => setOpen((cur) => (cur === i || i === stamps.length - 1 ? null : i))}
+            onClick={() => onToggle(st.id, i === stamps.length - 1)}
           />
         );
       })}
@@ -144,6 +123,7 @@ function StampStack({ stamps, names }: { stamps: Stamp[]; names: Map<string, Loc
 }
 
 function StillToCollect({ stamps, locations }: { stamps: Stamp[]; locations: Location[] }) {
+  const t = useT(passportCopy);
   const collected = new Set(stamps.map((st) => st.businessId));
   const all = [...new Map(locations.map((l) => [l.business.id, l])).values()];
   const left = all.filter((l) => !collected.has(l.business.id));
@@ -158,134 +138,247 @@ function StillToCollect({ stamps, locations }: { stamps: Stamp[]; locations: Loc
         ))}
       </span>
       <span className={p.challengeText}>
-        <span className={u.h3}>
-          {left.length === 1 ? '1 family business' : `${left.length} family businesses`} still to collect
-        </span>
-        <span className={p.bar} role="progressbar" aria-valuemin={0} aria-valuemax={all.length} aria-valuenow={done} aria-label="Businesses collected">
+        <span className={u.h3}>{t('stillToCollect.title', { count: left.length })}</span>
+        <span className={p.bar} role="progressbar" aria-valuemin={0} aria-valuemax={all.length} aria-valuenow={done} aria-label={t('stillToCollect.label')}>
           <span style={{ transform: `scaleX(${done / all.length})` }} />
         </span>
-        <span className={`${u.caption} ${u.muted}`}>
-          {done} of {all.length} collected. Plan a day through the rest.
-        </span>
+        <span className={`${u.caption} ${u.muted}`}>{t('stillToCollect.progress', { done, total: all.length })}</span>
       </span>
-      <IconChevronRight size={20} />
+      <IconChevronRight size={20} className={ICON_FLIP_RTL} />
     </Link>
+  );
+}
+
+function SignedOutPreview() {
+  const t = useT(passportCopy);
+  const examples: { photo: PhotoKey; name: string }[] = [
+    { photo: 'dates', name: t('preview.shop1') },
+    { photo: 'coffee', name: t('preview.shop2') },
+    { photo: 'weaving', name: t('preview.shop3') },
+  ];
+  return (
+    <div className={u.narrow}>
+      <Header />
+      <div className={p.preview} aria-hidden="true">
+        {examples.map((ex, i) => (
+          <StampCard
+            key={ex.photo}
+            className={p.stacked}
+            style={{ transform: `translateY(${i * PEEK}px)`, zIndex: i + 1 }}
+            name={ex.name}
+            photo={ex.photo}
+            dateLabel={t('preview.example')}
+            day={String(12 + i)}
+            kind={t('kind.IN_STORE')}
+          />
+        ))}
+      </div>
+      <div className={u.stack}>
+        <h2 className={u.h2}>{t('preview.heading')}</h2>
+        <p className={u.muted}>{t('preview.body')}</p>
+      </div>
+      <ActionBar>
+        <Link className={`${u.btn} ${u.btnBlock}`} href="/sign-in?next=/passport">
+          {t('preview.signIn')}
+        </Link>
+      </ActionBar>
+    </div>
   );
 }
 
 export function PassportPage() {
   const { me, checking } = useSession();
-  const { region, locations } = useLocations();
-  const programId = region?.passportProgramId ?? null;
-  const passport = useApi<{ data: Passport }>(me && programId ? `/me/passport?programId=${programId}` : null);
-  const challenges = useApi<Page<Challenge>>(region ? `/challenges?regionId=${region.id}` : null);
-  const [opening, setOpening] = useState(false);
-  const [error, setError] = useState('');
-
-  const names = useMemo(() => new Map((locations ?? []).map((l) => [l.business.id, l])), [locations]);
-  const challengeTitles = useMemo(() => new Map((challenges.data?.data ?? []).map((ch) => [ch.id, text(ch.title ?? ch.name) || 'Passport challenge'])), [challenges.data]);
-  const notOpened = passport.error instanceof ApiError && passport.error.code === 'PASSPORT_NOT_INITIALIZED';
-
-  if (!checking && !me) {
+  const t = useT(passportCopy);
+  if (checking) {
     return (
       <div className={u.narrow}>
         <Header />
-        <div className={p.preview} aria-hidden="true">
-          {(['dates', 'coffee', 'weaving'] as const).map((photo, i) => (
-            <StampCard key={photo} className={p.stacked} style={{ transform: `translateY(${i * PEEK}px)`, zIndex: i + 1 }} name={['Palm Pantry', 'Oasis Roastery', 'Heritage Workshop'][i]} photo={photo} dateLabel="Example" day={String(12 + i)} kind="Purchase in person" />
-          ))}
-        </div>
-        <div className={u.stack}>
-          <h2 className={u.h2}>Collect a stamp at every family business</h2>
-          <p className={u.muted}>Buy at a stall or order ahead, and each purchase the merchant confirms adds a photo stamp to your passport.</p>
-          <Link className={`${u.btn} ${u.btnBlock}`} href="/sign-in?next=/passport">
-            Sign in to see your passport
-          </Link>
-        </div>
+        <Skeletons heights={[84, 420]} label={t('loading')} radius={24} />
       </div>
     );
   }
+  if (!me) return <SignedOutPreview />;
+  return <SignedInPassport />;
+}
+
+function SignedInPassport() {
+  const t = useT(passportCopy);
+  const f = useFormat();
+  const { locale } = useLocale();
+  const online = useOnline();
+  const base = useMapShops();
+  const programId = base.region?.passportProgramId ?? null;
+  const pass = usePassport(programId, true);
+  const rewards = useRewards(true);
+  const orders = useApi<Page<OrderSummary>>('/me/orders?limit=20');
+  const progress = useMemo(() => pass.passport?.challengeProgress ?? [], [pass.passport]);
+  const progressIds = useMemo(() => progress.map((c) => c.challengeId), [progress]);
+  const challenges = useChallenges(base.region?.id, progressIds);
+
+  const ids = useMemo(
+    () => [...new Set([...pass.stamps.map((s) => s.businessId), ...(orders.data?.data ?? []).map((o) => o.businessId)])],
+    [pass.stamps, orders.data],
+  );
+  const shops = useShopNames(base, ids);
+
+  const [opening, setOpening] = useState(false);
+  const [openError, setOpenError] = useState<{ error?: unknown; message?: string } | null>(null);
+  const [kind, setKind] = useState<KindFilterValue>('ALL');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
+
+  // The cheap substitute for the missing realtime socket: refetch when the visitor comes back to the tab.
+  useOnVisible(() => {
+    pass.reload();
+    rewards.reload();
+    orders.reload();
+  });
+
+  const active = useMemo(() => activeStamps(pass.stamps), [pass.stamps]);
+
+  // A stamp newer than the last one the visitor saw drops into place once ("New stamp"); badges stay until they leave.
+  useEffect(() => {
+    const newest = active[0]?.awardedAt;
+    if (!newest) return;
+    const seen = readSeen();
+    if (seen && newest <= seen) return;
+    writeSeen(newest);
+    if (!seen) return; // first look: nothing is "new"
+    const added = active.filter((s) => s.awardedAt > seen).map((s) => s.id);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading browser storage once the server answered
+    setFresh((prev) => new Set([...prev, ...added]));
+  }, [active]);
 
   async function openPassport() {
     if (!programId) return;
     setOpening(true);
-    setError('');
+    setOpenError(null);
     try {
       await api.post('/me/passports', { programId }, { idempotencyKey: newIdempotencyKey() });
-      passport.reload();
+      pass.reload();
     } catch (err) {
-      setError(errorMessage(err));
+      if (err instanceof ApiError && err.code === 'INELIGIBLE') setOpenError({ message: t('open.ineligible') });
+      else setOpenError({ error: err });
     } finally {
       setOpening(false);
     }
   }
 
-  const stamps = [...(passport.data?.data.stamps ?? [])].filter((st) => st.status === 'ACTIVE').sort((a, b) => a.awardedAt.localeCompare(b.awardedAt));
-  const progress = passport.data?.data.challengeProgress ?? [];
+  const notOpened = isNotOpened(pass.error);
+  const regionReady = base.region !== undefined;
+  const noProgram = regionReady && !programId;
+  const data = pass.passport;
+
+  // Oldest at the top of the stack, newest in front (Nati's wallet stack), filtered by kind.
+  const shown = active.filter((s) => kind === 'ALL' || stampFilterKind(s) === kind).reverse();
+  const openStamp = shown.find((s) => s.id === openId) ?? (openId === null ? shown[shown.length - 1] : undefined);
 
   return (
     <div className={u.narrow}>
-      <Header count={passport.data ? stamps.length : undefined} />
+      <Header count={data && !notOpened ? data.activeStampCount : undefined} />
 
-      {error && (
-        <p className={u.error} role="alert">
-          {error}
-        </p>
-      )}
-      {passport.error && !notOpened && (
-        <p className={u.error} role="alert">
-          {errorMessage(passport.error)}
+      {!online && pass.loadedAt !== undefined && (
+        <p className={`${u.notice} ${k.offline}`} role="status">
+          {t('offline', { time: f.time(pass.loadedAt) })}
         </p>
       )}
 
-      {notOpened ? (
+      {base.error !== undefined && !regionReady ? (
+        <ErrorNote error={base.error} />
+      ) : noProgram ? (
+        <p className={u.notice} role="status">
+          {t('noProgram')}
+        </p>
+      ) : notOpened ? (
         <section className={`${u.card} ${u.cardPad}`}>
-          <h2 className={u.h2}>Open your passport</h2>
-          <p className={u.muted}>Your passport collects a stamp for every purchase from a Liwa family business. It is private to you, and opening it does not sign you up for any messages.</p>
-          <button type="button" className={`${u.btn} ${u.btnBlock}`} disabled={opening} onClick={() => void openPassport()}>
-            {opening ? 'Opening…' : 'Open my passport'}
+          <h2 className={u.h2}>{t('open.heading')}</h2>
+          <p className={u.muted}>{t('open.body')}</p>
+          {openError && <ErrorNote error={openError.error} message={openError.message} />}
+          <button type="button" className={`${u.btn} ${u.btnBlock}`} disabled={opening || !online} aria-busy={opening || undefined} onClick={() => void openPassport()}>
+            {opening ? t('open.opening') : t('open.action')}
           </button>
         </section>
-      ) : passport.loading || checking || !programId ? (
-        <div className={u.skeleton} style={{ height: 420, borderRadius: 24 }} />
-      ) : passport.data ? (
+      ) : !data ? (
+        pass.error ? (
+          <ErrorNote error={pass.error} onRetry={pass.reload} />
+        ) : (
+          <Skeletons heights={[84, 420]} label={t('loading')} radius={24} />
+        )
+      ) : (
         <>
+          {pass.error !== undefined && <ErrorNote error={pass.error} onRetry={pass.reload} />}
+
+          <CollectVisitCard />
+          <RewardsStrip grants={rewards.items} />
+
           {progress.map((pr) => (
-            <ChallengeCard key={pr.challengeId} progress={pr} title={challengeTitles.get(pr.challengeId) ?? 'Passport challenge'} />
+            <ChallengeCard key={pr.challengeId} progress={pr} title={challenges.byId.get(pr.challengeId)?.title} grants={rewards.items} />
           ))}
+          <SeeAllChallenges />
 
           <div className={u.spread}>
-            <h2 className={u.h2}>Your stamps</h2>
-            {stamps.length > 1 && <span className={`${u.caption} ${u.muted}`}>Tap a card to open it</span>}
+            <h2 className={u.h2}>{t('stamps.heading')}</h2>
+            {shown.length > 1 && <span className={`${u.caption} ${u.muted}`}>{t('stamps.tapHint')}</span>}
           </div>
 
-          {stamps.length > 0 ? (
-            <StampStack stamps={stamps} names={names} />
+          <KindFilter
+            stamps={active}
+            value={kind}
+            onChange={(v) => {
+              setKind(v);
+              setOpenId(null);
+            }}
+          />
+
+          {shown.length > 0 ? (
+            <>
+              <StampStack
+                stamps={shown}
+                shops={shops}
+                fresh={fresh}
+                openId={openId}
+                onToggle={(id, isLast) => setOpenId((cur) => (cur === id || isLast ? null : id))}
+              />
+              {openStamp && (
+                <Link className={`${u.link} ${k.detailsLink}`} href={`/passport/stamps/${openStamp.id}`}>
+                  {t('stamps.detailsFor', { shop: shops.name(openStamp.businessId) || t('stamps.unknownShop') })}
+                  <IconChevronRight size={18} className={ICON_FLIP_RTL} />
+                </Link>
+              )}
+            </>
           ) : (
             <div className={p.emptySlot}>
               <span className={p.emptySeal}>
                 <span className={p.sealWord}>LIWA</span>
               </span>
-              <h3 className={u.h3}>Your first stamp goes here</h3>
-              <p className={`${u.small} ${u.muted}`}>Buy from a family business, at the stall or online, and the merchant&apos;s stamp lands in this spot.</p>
-              <Link className={`${u.btn} ${u.btnSmall}`} href="/">
-                Find a business on the map
+              <h3 className={u.h3}>{t('stamps.emptyTitle')}</h3>
+              <p className={`${u.small} ${u.muted}`}>{t('stamps.emptyBody')}</p>
+              <Link className={`${u.btn} ${u.btnSmall}`} href="/" style={{ minHeight: 44 }}>
+                {t('stamps.emptyAction')}
               </Link>
             </div>
           )}
 
-          <StillToCollect stamps={stamps} locations={locations ?? []} />
-
-          {stamps.length > 0 && (
-            <p className={`${u.small} ${u.muted}`}>
-              Stamps are added when the merchant confirms a purchase: straight away at the stall, and for online orders when you collect them.{' '}
-              <Link className={u.link} href="/plan">
-                Plan a day to collect more
-              </Link>
-            </p>
+          {pass.hasMore && (
+            <button type="button" className={`${u.btn} ${u.btnSecondary} ${u.btnBlock}`} disabled={pass.loadingMore} aria-busy={pass.loadingMore || undefined} onClick={pass.loadMore}>
+              {pass.loadingMore ? t('stamps.loadingOlder') : t('stamps.older')}
+            </button>
           )}
+
+          <StampsOnTheWay orders={orders.data?.data} shops={shops} />
+
+          <StillToCollect stamps={active} locations={base.locations ?? []} />
+
+          <ReversedHistory stamps={pass.stamps} shops={shops} />
+
+          <p className={`${u.small} ${u.muted}`} lang={locale}>
+            {t('footer')}{' '}
+            <Link className={u.link} href="/plan">
+              {t('footerLink')}
+            </Link>
+          </p>
         </>
-      ) : null}
+      )}
     </div>
   );
 }

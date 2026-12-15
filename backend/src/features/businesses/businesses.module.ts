@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MediaModule } from '../media/media.module';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { BranchesController } from './branches.controller';
 import { BranchesService } from './branches.service';
@@ -13,7 +14,7 @@ import { BusinessesService } from './businesses.service';
  * commands used by the admin feature) and BranchesService.
  */
 @Module({
-  imports: [MembershipsModule],
+  imports: [MembershipsModule, MediaModule],
   controllers: [BusinessesController, BranchesController],
   providers: [BusinessesService, BusinessLifecycleService, BranchesService],
   exports: [BusinessesService, BusinessLifecycleService, BranchesService],

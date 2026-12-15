@@ -3,7 +3,7 @@ import { MediaModule } from '../media/media.module';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { FeedService } from './feed.service';
 import { LiveLiwaConsumers } from './live-liwa.consumers';
-import { BusinessPostsController, FeedController } from './posts.controller';
+import { BusinessPostsController, FeedController, PublicPostsController } from './posts.controller';
 import { PostsService } from './posts.service';
 
 /**
@@ -12,7 +12,7 @@ import { PostsService } from './posts.service';
  */
 @Module({
   imports: [MembershipsModule, MediaModule],
-  controllers: [BusinessPostsController, FeedController],
+  controllers: [BusinessPostsController, FeedController, PublicPostsController],
   providers: [PostsService, FeedService, LiveLiwaConsumers],
   exports: [PostsService, FeedService],
 })

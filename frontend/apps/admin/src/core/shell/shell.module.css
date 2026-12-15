@@ -82,6 +82,10 @@
   background: var(--press-wash);
 }
 
+.context:active {
+  transform: scale(0.98);
+}
+
 .contextText {
   display: grid;
   min-width: 0;
@@ -133,6 +137,10 @@
 .navLink:hover {
   background: var(--hover-wash);
   color: var(--ink);
+}
+
+.navLink:active {
+  background: var(--press-wash);
 }
 
 .navLink[aria-current='page'] {
@@ -215,8 +223,34 @@
   cursor: pointer;
 }
 
-.footerButton:hover {
+.footerButton:hover,
+.userButton:hover {
   background: var(--hover-wash);
+}
+
+.footerButton:active,
+.userButton:active {
+  background: var(--press-wash);
+}
+
+/* The side nav's user row is the desktop way into the account sheet (visitor/business apps, sign-out explained). */
+.userButton {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--dur-fade) var(--ease-out);
+}
+
+.userButton > svg {
+  margin-inline-start: auto;
+  flex: none;
+  color: var(--muted);
 }
 
 .danger {
@@ -239,12 +273,47 @@
   backdrop-filter: blur(24px) saturate(1.6);
   -webkit-backdrop-filter: blur(24px) saturate(1.6);
   border-block-end: 1px solid var(--line);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 @media (min-width: 1024px) {
   .topbar {
     display: none;
   }
+}
+
+/* Sub-screens: a 44px back arrow where the brand sits, and the section title in the middle. */
+.backButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: -8px;
+  border-radius: 999px;
+  color: var(--ink);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: background-color var(--dur-fade) var(--ease-out);
+}
+
+.backButton:hover {
+  background: var(--hover-wash);
+}
+
+.backButton:active {
+  background: var(--press-wash);
+  transform: scale(0.94);
+}
+
+.topTitle {
+  justify-self: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 1.02rem;
 }
 
 .chipButton {
@@ -262,6 +331,14 @@
   font-weight: 600;
   font-size: var(--text-small);
   cursor: pointer;
+  transition:
+    background-color var(--dur-fade) var(--ease-out),
+    transform var(--dur-press, 180ms) var(--ease-out);
+}
+
+.chipButton:active {
+  background: var(--press-wash);
+  transform: scale(0.97);
 }
 
 .chipButton span {
@@ -280,6 +357,11 @@
   border-radius: 999px;
   background: none;
   cursor: pointer;
+  transition: transform var(--dur-press, 180ms) var(--ease-out);
+}
+
+.avatarButton:active {
+  transform: scale(0.94);
 }
 
 /* ---------- Content column ---------- */
@@ -348,8 +430,11 @@
   display: flex;
   gap: 0.5rem;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
   padding: 16px var(--gutter) 0;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 @media (min-width: 1024px) {
@@ -362,7 +447,7 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 1rem;
   border-radius: 999px;
   background: var(--surface);
@@ -371,6 +456,11 @@
   font-size: var(--text-small);
   font-weight: 500;
   text-decoration: none;
+  transition: transform var(--dur-press, 180ms) var(--ease-out);
+}
+
+.sectionTab:active {
+  transform: scale(0.97);
 }
 
 .sectionTab[aria-current='page'] {
@@ -395,6 +485,8 @@
   backdrop-filter: blur(24px) saturate(1.6);
   -webkit-backdrop-filter: blur(24px) saturate(1.6);
   border-block-start: 1px solid var(--line);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 @media (min-width: 1024px) {
@@ -416,7 +508,7 @@
   justify-items: center;
   align-content: center;
   gap: 0.2rem;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0;
   border: 0;
   background: none;
@@ -491,10 +583,20 @@
   text-align: start;
   text-decoration: none;
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    background-color var(--dur-fade) var(--ease-out),
+    transform var(--dur-press, 180ms) var(--ease-out);
 }
 
 .sheetRow:hover {
   background: var(--hover-wash);
+}
+
+.sheetRow:active {
+  background: var(--press-wash);
+  transform: scale(0.98);
 }
 
 .sheetRow[aria-current='page'],
@@ -577,7 +679,13 @@
   box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--ink);
   font-weight: 500;
+  text-decoration: none;
   cursor: pointer;
+  transition: transform var(--dur-press, 180ms) var(--ease-out);
+}
+
+.langButton:active {
+  transform: scale(0.97);
 }
 
 .offline {

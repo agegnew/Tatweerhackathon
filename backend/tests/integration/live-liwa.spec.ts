@@ -356,7 +356,7 @@ describe('BE-024 Live Liwa posts and feed', () => {
       expect(res.body.page).toEqual({ nextCursor: null });
       expect(res.body.data.map((p: { id: string }) => p.id)).toEqual([productPost.id, imagePost.id, videoPost.id]);
       const shownVideo = res.body.data[2];
-      expect(Object.keys(shownVideo).sort()).toEqual(['body', 'businessId', 'endsAt', 'id', 'kind', 'media', 'mediaId', 'startsAt', 'status', 'title']);
+      expect(Object.keys(shownVideo).sort()).toEqual(['body', 'business', 'businessId', 'endsAt', 'id', 'kind', 'media', 'mediaId', 'startsAt', 'status', 'title']);
       expect(shownVideo).toMatchObject({ status: 'PUBLISHED', kind: 'VIDEO', media: { id: video.id, kind: 'VIDEO', durationSeconds: 20 } });
 
       // Media later quarantined → the post leaves the feed; product archived → its promotion leaves too.

@@ -1,0 +1,378 @@
+/* Return to Liwa (/events, /events/[eventId]) and event rows. Nati's tokens; logical properties only. */
+
+.page {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: calc(1.25rem + var(--safe-top)) 1.25rem 0;
+  display: grid;
+  gap: 1.1rem;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .page {
+    padding-top: 1rem;
+  }
+}
+
+.head {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.arabicTitle {
+  justify-self: start;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.group {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.nowHeading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--green);
+}
+
+.rows {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* Event row: the whole row is one link. */
+.row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 84px;
+  padding: 0.75rem;
+  padding-inline-end: 0.85rem;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-s);
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform 0.18s var(--ease-out),
+    background-color 0.2s var(--ease-out);
+}
+
+.row:active {
+  transform: scale(0.99);
+  background: var(--surface-sunk);
+}
+
+.dateBlock {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 56px;
+  min-height: 60px;
+  padding: 0.35rem 0;
+  border-radius: 14px;
+  background: var(--canvas);
+  line-height: 1.1;
+  user-select: none;
+}
+
+.dateWeekday,
+.dateMonth {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dateDay {
+  font-size: 1.35rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowText {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.rowTitle {
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.rowPlace {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rowTags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin-top: 0.2rem;
+}
+
+.organizer {
+  color: var(--ink-2);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.rowChevron {
+  color: var(--faint);
+}
+
+.ask {
+  justify-self: start;
+  min-height: 44px;
+}
+
+.newsCard {
+  gap: 0.85rem;
+}
+
+.newsHead {
+  display: grid;
+  gap: 0.25rem;
+}
+
+/* ---------- Empty ---------- */
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 0.25rem;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink-2);
+}
+
+/* ---------- Detail ---------- */
+
+.detail {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(1.25rem + var(--safe-top)) 1.25rem 0;
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .detail {
+    padding-top: 1rem;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: start;
+    gap: 2rem;
+  }
+}
+
+.detailMain,
+.detailSide {
+  display: grid;
+  gap: 1.1rem;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .detailSide {
+    position: sticky;
+    top: 100px;
+  }
+}
+
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.happening {
+  justify-self: start;
+}
+
+.titleBlock {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.titleBlock h1 {
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.fact dt {
+  padding-top: 0.15rem;
+  color: var(--muted);
+}
+
+.fact dd {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mapCard {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-s);
+}
+
+.miniMap {
+  height: 200px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.directions {
+  min-height: 48px;
+}
+
+.barHint {
+  text-align: center;
+}
+
+.booking {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.section {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.description {
+  color: var(--ink-2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.eyebrow {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.host {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.hostLink {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 64px;
+  margin: -0.25rem;
+  padding: 0.25rem;
+  border-radius: 16px;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform 0.18s var(--ease-out),
+    background-color 0.2s var(--ease-out);
+}
+
+.hostLink:active {
+  transform: scale(0.99);
+  background: rgba(20, 21, 23, 0.05);
+}
+
+.hostLink > svg {
+  color: var(--faint);
+}
+
+.hostPhoto {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  object-fit: cover;
+  background: var(--surface-sunk);
+}
+
+.hostText {
+  display: grid;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
+.hostName {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hostVisit {
+  color: var(--green);
+  font-weight: 500;
+}
+
+.community {
+  align-items: flex-start;
+}
+
+.report {
+  display: flex;
+  justify-content: center;
+}

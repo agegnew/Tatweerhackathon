@@ -96,7 +96,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type BusinessGate =
   | { phase: 'invalid' }
   | { phase: 'not-member' }
-  | { phase: 'loading' }
+  | { phase: 'loading'; membership: Membership }
   | { phase: 'error'; error: unknown; retry: () => void }
   | { phase: 'ready'; value: BusinessContextValue };
 
@@ -304,7 +304,7 @@ export function useBusinessGate(businessId: string): BusinessGate {
   if (!valid) return { phase: 'invalid' };
   if (!membership) return { phase: 'not-member' };
   if (error && !value) return { phase: 'error', error, retry: () => setAttempt((n) => n + 1) };
-  if (!value) return { phase: 'loading' };
+  if (!value) return { phase: 'loading', membership };
   return { phase: 'ready', value };
 }
 

@@ -22,6 +22,7 @@ import {
   settlementBoxWorld,
   settlementViewOf,
 } from '../support/factories/settlements';
+import { contractProblems } from '../support/contract';
 import { createTestApp, TestApp } from '../support/harness';
 
 /** Accepted payout per unit: merchant i, variant j (ordered by price). Deliberately unequal. */
@@ -30,7 +31,7 @@ const PAYOUTS = [
   [900, 1100],
   [2750, 3000],
 ];
-const SETTLEMENT_KEYS = ['adjustmentMinor', 'amountMinor', 'businessId', 'id', 'isSimulated', 'orderId', 'status'];
+const SETTLEMENT_KEYS = ['adjustmentMinor', 'amountMinor', 'businessId', 'businessName', 'id', 'isSimulated', 'orderGroupReference', 'orderId', 'orderReference', 'status'];
 
 /**
  * BE-032 settlement statements and payout simulation against real PostgreSQL. Boxes are published, paid, fulfilled
@@ -48,6 +49,20 @@ describe('BE-032 settlement statements and payout simulation', () => {
 
   async function count(sql: string, params: unknown[] = []) {
     return (await t.db.one<{ n: number }>(`SELECT count(*)::int AS n FROM (${sql}) x`, params)).n;
+  }
+
+  /** Display fields of a statement: the business's public name and the child order / box references. */
+  async function displayOf(orderId: string) {
+    const r = await t.db.one<{ name_en: string; name_ar: string | null; reference: string; group_reference: string }>(
+      `SELECT b.name_en, b.name_ar, o.reference, g.reference AS group_reference
+         FROM orders o JOIN businesses b ON b.id = o.business_id JOIN order_groups g ON g.id = o.order_group_id WHERE o.id = $1`,
+      [orderId],
+    );
+    return {
+      businessName: r.name_ar ? { en: r.name_en, ar: r.name_ar } : { en: r.name_en },
+      orderReference: r.reference,
+      orderGroupReference: r.group_reference,
+    };
   }
 
   /** Merchant 0 x2 of its cheapest product, merchants 1 and 2 x1: merchant 0's child has one line of two units. */
@@ -136,7 +151,17 @@ describe('BE-032 settlement statements and payout simulation', () => {
       expect(res.headers['cache-control']).toBe('no-store');
       const view = res.body.data.find((s: { orderId: string }) => s.orderId === box.childOf(m.businessId).id);
       expect(Object.keys(view).sort()).toEqual(SETTLEMENT_KEYS);
-      expect(view).toEqual({ id: m0.id, businessId: m.businessId, orderId: m0.order_id, amountMinor: 3800, adjustmentMinor: 0, status: 'PENDING', isSimulated: true });
+      expect(view).toEqual({
+        id: m0.id,
+        businessId: m.businessId,
+        orderId: m0.order_id,
+        amountMinor: 3800,
+        adjustmentMinor: 0,
+        status: 'PENDING',
+        isSimulated: true,
+        ...(await displayOf(m0.order_id)),
+      });
+      expect(contractProblems('Settlement', view)).toEqual([]);
       expect(res.body.page).toEqual({ nextCursor: null });
 
       // Fulfillment evidence (hub completion) makes the payables eligible.
@@ -276,7 +301,16 @@ describe('BE-032 settlement statements and payout simulation', () => {
       const key = 'settlement-release-key-0001';
       const res = await releaseSettlement(b.admin, b.regionId, sa.id, { idempotencyKey: key });
       expect(res.status).toBe(201);
-      expect(res.body.data).toEqual({ id: sa.id, businessId: m1.businessId, orderId: sa.order_id, amountMinor: 900, adjustmentMinor: 0, status: 'SIMULATED_PAID', isSimulated: true });
+      expect(res.body.data).toEqual({
+        id: sa.id,
+        businessId: m1.businessId,
+        orderId: sa.order_id,
+        amountMinor: 900,
+        adjustmentMinor: 0,
+        status: 'SIMULATED_PAID',
+        isSimulated: true,
+        ...(await displayOf(sa.order_id)),
+      });
       const replay = await releaseSettlement(b.admin, b.regionId, sa.id, { idempotencyKey: key });
       expect(replay.status).toBe(201);
       expect(replay.headers['idempotent-replayed']).toBe('true');

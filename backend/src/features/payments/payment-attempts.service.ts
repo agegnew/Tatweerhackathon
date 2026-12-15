@@ -361,9 +361,45 @@ export class PaymentAttemptsService {
           orderIds: result.orders.map((o) => o.orderId),
         },
       });
-      const out: ManualSaleResultDto = { checkout: await this.checkouts.toDto(result.checkout, actor) };
+      const out: ManualSaleResultDto = { checkout: await this.checkouts.toDto(result.checkout, actor, 'MERCHANT') };
       if (!result.checkout.payer_user_id) out.receiptClaim = await this.receiptClaims.issueForCheckout(c.id);
       return out;
+    });
+  }
+
+  /**
+   * issuePayerReceiptClaim (B3; bound guest payer, Idempotency-Key, sensitive replay — runs in the interceptor's
+   * transaction). A guest who paid by card, wallet or any other method can save the purchase to a passport from the
+   * same session: this issues the same one-time claim proof that confirmManual hands to an unbound sale (any earlier
+   * proof of the checkout is revoked), so the customer app opens `/claim#<token>`, signs in and claims. Only the
+   * session bound as payer may ask (anyone else: 404); the checkout must be PAID with every order still unclaimed.
+   * The secret is never logged or audited.
+   */
+  async issuePayerReceiptClaim(actor: Actor, checkoutId: string): Promise<ReceiptClaimProofDto> {
+    const scope = actorScope(actor);
+    if (!scope) throw Errors.sessionRequired();
+    if (!isUuid(checkoutId)) throw Errors.notFound('Checkout not found');
+    this.limiter.consume('payer-receipt-claim', scope, 20, 300);
+    return this.db.transaction(async () => {
+      const c = await this.checkouts.lockCheckout(checkoutId);
+      const guestPayer = !!(c && !c.payer_user_id && actor.guestSession && c.payer_guest_session_id === actor.guestSession.id);
+      if (!c || !this.checkouts.isBoundPayer(actor, c)) throw Errors.notFound('Checkout not found');
+      if (!guestPayer) throw Errors.conflict('RECEIPT_ALREADY_CLAIMED', 'This purchase is already attached to your account');
+      if (c.status !== 'PAID') {
+        throw Errors.conflict('CHECKOUT_STATE_CONFLICT', 'A purchase can be saved once it is paid', [{ status: c.status }]);
+      }
+      const proof = await this.receiptClaims.issueForCheckout(c.id);
+      const applied = await this.db.maybeOne<{ method: string }>(`SELECT method FROM payment_attempts WHERE checkout_id = $1 AND applied_to_checkout`, [c.id]);
+      await this.audit.record({
+        action: 'receipt.claim_issued_to_payer',
+        resourceType: 'checkout',
+        resourceId: c.id,
+        actorUserId: null,
+        businessId: c.business_id,
+        regionId: c.region_id,
+        detail: { orderIds: proof.orderIds, expiresAt: proof.claimExpiresAt, method: applied?.method ?? null, source: c.source },
+      });
+      return proof;
     });
   }
 
@@ -376,10 +412,12 @@ export class PaymentAttemptsService {
    */
   async cancelCheckout(actor: Actor, checkoutId: string, reason: string): Promise<CheckoutDto> {
     if (!isUuid(checkoutId)) throw Errors.notFound('Checkout not found');
+    let asPayer = false;
     const row = await this.db.transaction(async () => {
       const c = await this.checkouts.lockCheckout(checkoutId);
       if (!c) throw Errors.notFound('Checkout not found');
       const payer = this.checkouts.isBoundPayer(actor, c);
+      asPayer = payer;
       const merchant = payer ? null : await this.checkouts.merchantAccess(actor, c, 'checkout.create');
       if (!payer && !merchant) throw Errors.notFound('Checkout not found');
       if (c.status === 'CANCELLED') return c;
@@ -397,7 +435,7 @@ export class PaymentAttemptsService {
       }
       return this.checkouts.cancelLocked(c, { role: payer ? 'PAYER' : 'MERCHANT', actorUserId: actor.user?.id ?? null, reason });
     });
-    return this.checkouts.toDto(row, actor);
+    return this.checkouts.toDto(row, actor, asPayer ? 'FULL' : 'MERCHANT');
   }
 
   // ================================================================================================ hooks

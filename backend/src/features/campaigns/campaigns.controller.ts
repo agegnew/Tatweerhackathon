@@ -129,6 +129,18 @@ export class CampaignsAdminController {
     return ok(await this.campaigns.assignOperator(actor, regionId, campaignId, body));
   }
 
+  /** getCampaignReadiness — region.campaigns.manage; the live publication checklist (read-only, never cached). */
+  @Get(':campaignId/readiness')
+  async getCampaignReadiness(
+    @CurrentActor() actor: Actor,
+    @Param('regionId', Uuid) regionId: string,
+    @Param('campaignId', Uuid) campaignId: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('Cache-Control', 'no-store');
+    return ok(await this.campaigns.readiness(actor, regionId, campaignId));
+  }
+
   /** listCampaignParticipations — region.campaigns.manage. */
   @Get(':campaignId/participations')
   async listCampaignParticipations(

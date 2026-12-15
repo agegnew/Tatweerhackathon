@@ -1,58 +1,64 @@
 'use client';
 
+// Plan my day. The visitor says who is coming, for how long and what they love; Liwa builds a route through places
+// that are open while they are there.
+//  - With the AI (default): POST /v1/routes/assistant reads the words, plans with the same deterministic planner and
+//    explains it (summary, a note per stop, "What we understood"). "Adjust" hands the plan back to the visitor's own
+//    words and the planner without AI.
+//  - Without it: the local parser (understand.ts) and POST /v1/routes/preview. This is also the silent fallback when
+//    the AI is off, resting, slow, rate-limited or unreachable; the route then says it was planned without the AI.
+//  - If the planner itself is down, the open places are listed with directions (FE-026 "labelled list fallback").
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { api, errorMessage, newIdempotencyKey } from '@/core/api';
+import { useLocale, useT } from '@liwa/i18n';
+import { api, ApiError, errorMessage, newIdempotencyKey } from '@/core/api';
 import { clock, closesToday, duration, money } from '@/core/format';
 import { businessArabic, businessPhoto, photoUrl } from '@/core/photos';
 import { useSession } from '@/core/session';
-import { IconCar, IconCheck, IconChevronLeft, IconClose, IconCube, IconInfo, IconMic, IconNavigate, IconPin, IconRoute, IconWalk } from '@/core/ui/icons';
+import { IconCar, IconCheck, IconChevronLeft, IconClose, IconCube, IconInfo, IconMic, IconNavigate, IconPin, IconRefresh, IconRoute, IconSparkle, IconWalk } from '@/core/ui/icons';
 import { MapSheet, sheetPadding } from '@/core/ui/map-sheet';
 import u from '@/core/ui/ui.module.css';
 import { useIsDesktop, useViewportHeight } from '@/core/use-media';
-import { businessName, toPlace, uniqueBusinesses, useLocations, type Location } from '@/features/discovery';
+import { businessName, directionsUrl, OpenState, toPlace, uniqueBusinesses, useLocations, type Location } from '@/features/discovery';
+import {
+  AiCallError,
+  detectLocale,
+  dirFor,
+  displayText,
+  isAiDown,
+  isWalkingRoute,
+  loadPlanResult,
+  markAiDown,
+  PLAN_HANDOFF_EVENT,
+  planWithAssistant,
+  savePlanResult,
+  useAiAvailability,
+  useGuide,
+  type PlanAi,
+  type PlanResult,
+  type PlanStart,
+  type RoutePreview,
+  type RouteStop,
+} from '@/features/guide';
 import { LiwaMap, type MapPlace } from '@/features/map';
+import { describeUnderstood, refreshRequest, requestFromUnderstood, toUnderstood, type RouteRequestBody } from './assistant';
+import { planAiCopy } from './copy';
 import p from './plan.module.css';
 import { roadBetween, type Road } from './road';
 import { EXAMPLES, plannerInterests, understand, type Understood } from './understand';
 
-interface RouteStop {
-  branchId: string;
-  businessId: string;
-  arrivalAt: string;
-  departureAt: string;
-  travelSeconds?: number;
-  visitMinutes: number;
-  estimatedSpendMinor: number;
-  reason: string;
-}
-
-interface RoutePreview {
-  id: string;
-  stops: RouteStop[];
-  estimatedTravelSeconds?: number;
-  estimatedSpendMinor: number;
-  travelEstimateStatus: 'AVAILABLE' | 'UNAVAILABLE';
-  warnings: string[];
-  expiresAt: string;
-}
-
-interface Start {
-  lat: number;
-  lng: number;
-  label: string;
-  /** The visitor's own position: never sent to the road router (see road.ts). */
-  mine: boolean;
-}
+type Start = PlanStart;
 
 /** Liwa City (Mezaira'a), where the festival and most visitors begin. */
-const LIWA_CITY: Start = { lat: 23.1386, lng: 53.7872, label: 'Liwa City', mine: false };
+const LIWA_CITY: Start = { lat: 23.1386, lng: 53.7872, label: 'Liwa City', mine: false, place: 'city' };
 
 const WARNINGS: Record<string, string> = {
   TRAVEL_ESTIMATE_STRAIGHT_LINE: 'Travel times are estimates from the distance between places, not live traffic.',
   OPENING_HOURS_CHECKED: 'Opening hours were checked just now, and each visit plans about 20 minutes. Check again before you set off.',
   SPEND_ESTIMATE: 'Spend is estimated from the lowest listed price that matches what you asked for. It is not a price promise.',
+  ROUTE_ESTIMATE_UNAVAILABLE: 'The map service did not answer, so travel times are not shown. Check directions before you set off.',
+  STOP_UNAVAILABLE: 'A stop is no longer open at that time.',
 };
 
 function friendlyWarning(w: string): string {
@@ -85,6 +91,17 @@ function mapsUrl(start: Start, stops: Location[]): string {
   if (!start.mine) params.set('origin', `${start.lat},${start.lng}`);
   if (stops.length > 1) params.set('waypoints', stops.slice(0, -1).map(pt).join('|'));
   return `https://www.google.com/maps/dir/?${params.toString()}`;
+}
+
+/** The region and the places load once per page (discovery's useLocations); a fresh load asks for both again. */
+function reloadPage() {
+  window.location.reload();
+}
+
+/** No answer at all, or the planner itself failed (5xx): show the open places instead of a dead end. */
+function isPlannerOutage(err: unknown): boolean {
+  if (err instanceof ApiError) return err.status === 0 || err.status >= 500;
+  return err instanceof TypeError;
 }
 
 // ---------- Voice input (Web Speech API, where the browser has it) ----------
@@ -152,7 +169,18 @@ function UnderstoodChips({ u: und, text }: { u: Understood; text: string }) {
   );
 }
 
-function StopCard({ stop, loc, index, active, asked, onSelect }: { stop: RouteStop; loc: Location | undefined; index: number; active: boolean; asked: Understood | null; onSelect: () => void }) {
+interface StopCardProps {
+  stop: RouteStop;
+  loc: Location | undefined;
+  index: number;
+  active: boolean;
+  asked: Understood | null;
+  onSelect: () => void;
+  /** The AI's tip for this stop, in the language it planned in. */
+  note?: { text: string; locale: 'en' | 'ar' };
+}
+
+function StopCard({ stop, loc, index, active, asked, onSelect, note }: StopCardProps) {
   const name = loc ? businessName(loc.business) : 'Liwa business';
   const ar = loc ? businessArabic(loc.business) : '';
   const matched = matchedFrom(stop.reason, asked);
@@ -176,6 +204,11 @@ function StopCard({ stop, loc, index, active, asked, onSelect }: { stop: RouteSt
             </span>
           )}
           <span className={p.stopMeta}>{matched ?? 'Local family business'}</span>
+          {note && (
+            <span className={p.stopNote} lang={note.locale} dir={dirFor(note.locale)}>
+              {note.text}
+            </span>
+          )}
           <span className={p.stopOpen}>
             <span className={u.openDot} />
             {until ? `Open until ${until}` : 'Open while you are there'}
@@ -189,11 +222,19 @@ function StopCard({ stop, loc, index, active, asked, onSelect }: { stop: RouteSt
 // ---------- Page ----------
 
 type Phase = 'ask' | 'planning' | 'route';
+type Source = PlanResult['source'];
+/** The caption above a route planned without the AI. */
+type Note = 'fallback' | 'adjusted' | null;
 
 export function PlanPage() {
   const params = useSearchParams();
   const { me } = useSession();
-  const { region, locations, loading } = useLocations();
+  const { locale } = useLocale();
+  const tai = useT(planAiCopy);
+  const guide = useGuide();
+  const aiAvailability = useAiAvailability();
+  const aiEnabled = aiAvailability !== 'off';
+  const { region, locations, loading, error: placesError } = useLocations();
   const desktop = useIsDesktop();
   const vh = useViewportHeight();
   const speech = useSpeechSupported();
@@ -214,27 +255,95 @@ export function PlanPage() {
   const recognition = useRef<Recognition | null>(null);
   const roadAbort = useRef<AbortController | null>(null);
 
+  // The AI assistant (cust-ai).
+  const [ai, setAi] = useState<PlanAi | null>(null);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [mode, setMode] = useState<'ai' | 'manual'>('ai');
+  const [source, setSource] = useState<Source | null>(null);
+  const [note, setNote] = useState<Note>(null);
+  const [aiRunning, setAiRunning] = useState(false);
+  const [planStep, setPlanStep] = useState<0 | 1 | 2>(0);
+  const [slow, setSlow] = useState(false);
+  const [declined, setDeclined] = useState(false);
+  const [outage, setOutage] = useState(false);
+  const [lastRequest, setLastRequest] = useState<RouteRequestBody | null>(null);
+  const aiAbort = useRef<AbortController | null>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** Only the latest planning run may change the screen (a late AI answer after "Plan without AI" is ignored). */
+  const runId = useRef(0);
+
   const understood = useMemo(() => understand(text), [text]);
   const businesses = useMemo(() => uniqueBusinesses(locations), [locations]);
-  const openCount = businesses.filter((l) => l.branch.isOpenNow !== false).length;
+  const openNow = useMemo(() => businesses.filter((l) => l.branch.isOpenNow === true), [businesses]);
+  const openCount = openNow.length;
   const padding = useMemo(() => sheetPadding(desktop, vh), [desktop, vh]);
 
   const byBranch = useMemo(() => new Map((locations ?? []).map((l) => [l.branch.id, l])), [locations]);
   const byBusiness = useMemo(() => new Map(businesses.map((l) => [l.business.id, l])), [businesses]);
-  const stopLocations = useMemo(
-    () => (preview?.stops ?? []).map((s) => byBranch.get(s.branchId) ?? byBusiness.get(s.businessId)).filter((l): l is Location => Boolean(l)),
+  /** Each stop's own pin, looked up by id. A stop that left the map (closed or unpublished since) has none. */
+  const stopPins = useMemo(
+    () => (preview?.stops ?? []).map((s) => byBranch.get(s.branchId) ?? byBusiness.get(s.businessId)),
     [preview, byBranch, byBusiness],
   );
+  /** The stops that still have a pin, in order (the road line and Google Maps directions). */
+  const stopLocations = useMemo(() => stopPins.filter((l): l is Location => Boolean(l)), [stopPins]);
+  const startTitle = start.place ? tai(`start.${start.place}`) : start.mine ? tai('start.mine') : start.label;
 
   const places: MapPlace[] = useMemo(() => {
     if (phase === 'route' && preview?.stops.length) {
-      const stops = stopLocations.map((l, i) => toPlace(l, { number: i + 1 }));
-      return [{ id: 'start', lng: start.lng, lat: start.lat, title: start.mine ? 'You' : start.label, photo: '', start: true }, ...stops];
+      // Numbered by the stop's real position, so the map matches the cards even when a stop has no pin.
+      const stops = stopPins.flatMap((l, i) => (l ? [toPlace(l, { number: i + 1 })] : []));
+      return [{ id: 'start', lng: start.lng, lat: start.lat, title: startTitle, photo: '', start: true }, ...stops];
     }
-    return businesses.map((l) => toPlace(l, { dim: l.branch.isOpenNow === false }));
-  }, [phase, preview, stopLocations, businesses, start]);
+    return businesses.map((l) => toPlace(l, { dim: l.branch.isOpenNow !== true }));
+  }, [phase, preview, stopPins, businesses, start, startTitle]);
 
   useEffect(() => () => recognition.current?.stop(), []);
+
+  // Leaving the page stops an AI call in flight and its status timers.
+  useEffect(
+    () => () => {
+      aiAbort.current?.abort();
+      timers.current.forEach(clearTimeout);
+    },
+    [],
+  );
+
+  // A route handed over by the Liwa Guide ("Show on map"), a saved route, or this plan after signing in to save it.
+  useEffect(() => {
+    const restore = (handOffOnly: boolean) => {
+      const r = loadPlanResult();
+      if (!r) return;
+      const from = params.get('from');
+      const q = params.get('q');
+      const wanted = handOffOnly
+        ? r.source === 'guide'
+        : (from === 'guide' && r.source === 'guide') || (from === 'saved' && r.source === 'saved') || (!!r.text && r.text === q);
+      if (!wanted) return;
+      runId.current++;
+      aiAbort.current?.abort();
+      setPreview(r.preview);
+      setStart(r.start);
+      setAi(r.ai ?? null);
+      setAiPrompt(r.source === 'assistant' ? r.text : '');
+      setSource(r.source);
+      setNote(null);
+      setAsked(r.ai?.understood ? toUnderstood(r.ai.understood) : r.source === 'local' ? understand(r.text) : null);
+      if (r.source === 'assistant' || r.source === 'local') setText(r.text);
+      setLastRequest(null);
+      setSaved('idle');
+      setSelected(null);
+      setOutage(false);
+      setDeclined(false);
+      setError('');
+      setPhase('route');
+      setExpanded(false);
+    };
+    restore(false);
+    const onHandOff = () => restore(true);
+    window.addEventListener(PLAN_HANDOFF_EVENT, onHandOff);
+    return () => window.removeEventListener(PLAN_HANDOFF_EVENT, onHandOff);
+  }, [params]);
 
   function listen() {
     const Ctor = recognitionCtor();
@@ -270,7 +379,7 @@ export function PlanPage() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLocating(false);
-        setStart({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'Your location', mine: true });
+        setStart({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'Your location', mine: true, place: 'mine' });
       },
       () => {
         setLocating(false);
@@ -280,32 +389,181 @@ export function PlanPage() {
     );
   }
 
-  async function plan(withoutInterests = false) {
-    if (!region) return;
-    const und = understand(text);
-    setAsked(und);
+  function stopTimers() {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setAiRunning(false);
+    setPlanStep(0);
+    setSlow(false);
+  }
+
+  /** The planner request for the visitor's own words (the original, AI-free path). */
+  function localRequest(und: Understood, withoutInterests: boolean, regionId: string): RouteRequestBody {
+    return {
+      regionId,
+      start: { latitude: start.lat, longitude: start.lng },
+      startsAt: und.startsAt.toISOString(),
+      availableMinutes: und.minutes,
+      interests: withoutInterests ? [] : plannerInterests(und),
+      travelMode: und.walking ? 'WALKING' : 'DRIVING',
+      ...(und.budgetMinor !== undefined ? { budgetMinor: und.budgetMinor } : {}),
+    };
+  }
+
+  function beginRun(): number {
+    const id = ++runId.current;
     setPhase('planning');
     setError('');
+    setDeclined(false);
+    setOutage(false);
     setSelected(null);
     setSaved('idle');
     setRoad(null);
+    return id;
+  }
+
+  /** POST /v1/routes/preview: the deterministic planner, no AI. */
+  async function runLocal(body: RouteRequestBody, opts: { asked: Understood | null; note: Note }) {
+    const id = beginRun();
     try {
-      const res = await api.post<{ data: RoutePreview }>('/routes/preview', {
-        regionId: region.id,
-        start: { latitude: start.lat, longitude: start.lng },
-        startsAt: und.startsAt.toISOString(),
-        availableMinutes: und.minutes,
-        interests: withoutInterests ? [] : plannerInterests(und),
-        travelMode: und.walking ? 'WALKING' : 'DRIVING',
-        ...(und.budgetMinor !== undefined ? { budgetMinor: und.budgetMinor } : {}),
-      });
+      const res = await api.post<{ data: RoutePreview }>('/routes/preview', body);
+      if (id !== runId.current) return;
       setPreview(res.data);
+      setAi(null);
+      setSource('local');
+      setNote(opts.note);
+      setAsked(opts.asked);
+      setLastRequest(body);
       setPhase('route');
       setExpanded(false);
+      savePlanResult({ v: 1, source: 'local', createdAt: Date.now(), text, start, preview: res.data });
     } catch (err) {
+      if (id !== runId.current) return;
+      if (isPlannerOutage(err)) {
+        setPreview(null);
+        setAi(null);
+        setSource(null);
+        setOutage(true);
+        setPhase('route');
+        return;
+      }
       setError(errorMessage(err));
       setPhase('ask');
     }
+  }
+
+  async function plan(withoutInterests = false) {
+    if (!region) return;
+    const prompt = text.trim();
+
+    if (withoutInterests && ai?.understood) {
+      await runLocal(requestFromUnderstood(ai.understood, region.id, start, { interests: [] }), {
+        asked: { ...toUnderstood(ai.understood), interests: [] },
+        note: 'adjusted',
+      });
+      return;
+    }
+
+    const wantsAi = !withoutInterests && mode === 'ai' && aiEnabled && prompt.length > 0;
+    if (!wantsAi || isAiDown()) {
+      const und = understand(text);
+      // The guide is resting after an outage: plan without it, and say so (F6).
+      await runLocal(localRequest(und, withoutInterests, region.id), { asked: und, note: wantsAi ? 'fallback' : null });
+      return;
+    }
+
+    const id = beginRun();
+    setAsked(understand(text));
+    setAiRunning(true);
+    timers.current.push(
+      setTimeout(() => setPlanStep(1), 4000),
+      setTimeout(() => setPlanStep(2), 10_000),
+      setTimeout(() => setSlow(true), 25_000),
+    );
+    const controller = new AbortController();
+    aiAbort.current = controller;
+    const aiLocale = detectLocale(prompt, locale);
+    try {
+      const result = await planWithAssistant(
+        { regionId: region.id, start: { latitude: start.lat, longitude: start.lng }, prompt: prompt.slice(0, 1000), locale: aiLocale },
+        { signal: controller.signal },
+      );
+      if (id !== runId.current) return;
+      stopTimers();
+      const aiState: PlanAi = {
+        summary: result.summary,
+        stopNotes: result.stopNotes ?? [],
+        followUps: result.followUps ?? [],
+        understood: result.understood ?? null,
+        locale: aiLocale,
+      };
+      setPreview(result.route);
+      setAi(aiState);
+      setAiPrompt(prompt);
+      setSource('assistant');
+      setNote(null);
+      setAsked(result.understood ? toUnderstood(result.understood) : understand(text));
+      setLastRequest(null);
+      setPhase('route');
+      setExpanded(false);
+      savePlanResult({ v: 1, source: 'assistant', createdAt: Date.now(), text, start, preview: result.route, ai: aiState });
+    } catch (err) {
+      if (id !== runId.current) return;
+      stopTimers();
+      const failure = err instanceof AiCallError ? err.failure : 'other';
+      if (failure === 'aborted') return;
+      if (err instanceof AiCallError && err.marksDown) markAiDown();
+      if (failure === 'declined') {
+        setDeclined(true);
+        setPhase('ask');
+        return;
+      }
+      // Off, resting, slow, too many requests or unreachable: plan without the AI and say so.
+      const und = understand(text);
+      await runLocal(localRequest(und, false, region.id), { asked: und, note: 'fallback' });
+    } finally {
+      if (aiAbort.current === controller) aiAbort.current = null;
+    }
+  }
+
+  /** "Plan without AI": from the slow state or after the AI declined. */
+  function planWithoutAi() {
+    if (!region) return;
+    aiAbort.current?.abort();
+    stopTimers();
+    const und = understand(text);
+    void runLocal(localRequest(und, false, region.id), { asked: und, note: 'fallback' });
+  }
+
+  /** F3: the AI's reading back in the visitor's box, planned next time without the AI. */
+  function adjust() {
+    setText(ai?.understood ? describeUnderstood(ai.understood) : aiPrompt || text);
+    setMode('manual');
+    setDeclined(false);
+    setError('');
+    setPhase('ask');
+    setExpanded(true);
+  }
+
+  /** R-1: the same plan with one stop fewer (FE-026 "route can be shortened"). */
+  const shortenRequest = (): RouteRequestBody | null => {
+    if (!region || !preview || preview.stops.length < 2) return null;
+    const maxStops = preview.stops.length - 1;
+    if (source === 'assistant') return ai?.understood ? requestFromUnderstood(ai.understood, region.id, start, { maxStops }) : null;
+    if (source === 'local') return lastRequest ? refreshRequest(lastRequest, { maxStops }) : { ...localRequest(understand(text), false, region.id), maxStops };
+    return null;
+  };
+
+  function fewerStops() {
+    const body = shortenRequest();
+    if (!body) return;
+    void runLocal(body, { asked, note: source === 'assistant' ? 'adjusted' : note });
+  }
+
+  function askGuideNext(question: string) {
+    if (!ai) return;
+    const seed = aiPrompt ? [{ role: 'user' as const, text: aiPrompt }, { role: 'assistant' as const, text: ai.summary }] : undefined;
+    guide.open({ seed, question, locale: ai.locale });
   }
 
   // Road line for the planned stops.
@@ -328,21 +586,41 @@ export function PlanPage() {
   async function save() {
     if (!preview) return;
     setSaved('saving');
+    setError('');
     try {
       await api.post('/me/routes', { previewId: preview.id }, { idempotencyKey: newIdempotencyKey() });
       setSaved('saved');
     } catch (err) {
-      setError(errorMessage(err));
+      setError(saveErrorMessage(err));
       setSaved('idle');
     }
+  }
+
+  function saveErrorMessage(err: unknown): string {
+    if (err instanceof ApiError) {
+      if (err.status === 401) return tai('save.sessionRequired');
+      if (err.status === 404 || err.status === 410) return tai('save.expired');
+      if (err.status === 409) return tai('save.changed');
+      if (err.status === 429) return tai('save.tooMany');
+      if (err.status === 0) return tai('save.network');
+      return tai('save.generic');
+    }
+    if (err instanceof TypeError) return tai('save.network');
+    return errorMessage(err) || tai('save.generic');
   }
 
   const stops = preview?.stops ?? [];
   const first = stops[0];
   const last = stops[stops.length - 1];
-  const travelWord = asked?.walking ? 'walking' : 'driving';
+  // A route from the chat or a saved route has no words of the visitor's to read: the preview itself says the mode.
+  const walking = asked ? asked.walking : !!preview && isWalkingRoute(preview);
+  const travelWord = walking ? 'walking' : 'driving';
   const missing = (asked?.interests ?? []).filter((i) => !i.supported);
   const routeLine = phase === 'route' && stops.length ? (road?.line ?? null) : null;
+  const showAiBlock = ai !== null && source === 'assistant';
+  const canAskNext = ai !== null && source === 'assistant' && guide.available && aiAvailability === 'on';
+  const statusText = planStep === 2 ? tai('status.timing') : planStep === 1 ? tai('status.checking') : tai('status.reading');
+  const signInNext = source === 'guide' ? '/plan?from=guide' : `/plan?q=${encodeURIComponent(text)}`;
 
   // ---------- Overlays on the map ----------
 
@@ -365,8 +643,22 @@ export function PlanPage() {
             خطط يومك
           </span>
           <span className={`${u.chip} ${u.chipFrost} ${p.heroChip}`}>
-            <span className={u.openDot} />
-            {loading ? 'Checking what is open' : `${openCount} ${openCount === 1 ? 'place' : 'places'} open now`}
+            {loading ? (
+              <>
+                <span className={u.openDot} />
+                Checking what is open
+              </>
+            ) : placesError ? (
+              <>
+                <IconInfo size={16} />
+                {tai('placesError')}
+              </>
+            ) : (
+              <>
+                <span className={u.openDot} />
+                {`${openCount} ${openCount === 1 ? 'place' : 'places'} open now`}
+              </>
+            )}
           </span>
         </div>
         <Link href="/" className={u.iconButton} aria-label="Close and go back to the map">
@@ -377,6 +669,41 @@ export function PlanPage() {
 
   // ---------- Sheet content ----------
 
+  const followUpChips = (list: string[]) =>
+    canAskNext && list.length > 0 ? (
+      <div className={p.askNext}>
+        <span className={`${u.caption} ${u.muted}`}>{tai('askNext')}</span>
+        <div className={p.followUps} role="group" aria-label={tai('askNext')}>
+          {/* Shown without the seed's "Demo " prefix; the server's own words go to the guide. */}
+          {list.map((q) => (
+            <button key={q} type="button" className={`${u.chip} ${p.followUp}`} onClick={() => askGuideNext(q)} lang={ai?.locale} dir={ai ? dirFor(ai.locale) : undefined}>
+              <IconSparkle size={14} />
+              {displayText(q)}
+            </button>
+          ))}
+        </div>
+      </div>
+    ) : null;
+
+  const aiBlock = ({ chips, adjustLink }: { chips: boolean; adjustLink: boolean }) =>
+    ai ? (
+      <div className={p.aiBlock}>
+        <span className={p.aiLabel}>
+          <IconSparkle size={16} />
+          {tai('aiLabel')}
+        </span>
+        <p className={p.aiText} lang={ai.locale} dir={dirFor(ai.locale)}>
+          {displayText(ai.summary)}
+        </p>
+        {chips && asked && <UnderstoodChips u={asked} text="·" />}
+        {adjustLink && (
+          <button type="button" className={`${u.textButton} ${p.inlineAction}`} onClick={adjust}>
+            {tai('adjust')}
+          </button>
+        )}
+      </div>
+    ) : null;
+
   const ask = (
     <div className={p.ask}>
       <div className={p.desktopTitle}>
@@ -385,6 +712,15 @@ export function PlanPage() {
           خطط يومك
         </span>
       </div>
+      {aiEnabled && mode === 'manual' && (
+        <div className={p.modeRow}>
+          <span className={`${u.caption} ${u.muted}`}>{tai('planningWithoutAi')}</span>
+          <button type="button" className={`${u.textButton} ${p.inlineAction}`} onClick={() => setMode('ai')}>
+            <IconSparkle size={16} />
+            {tai('useGuide')}
+          </button>
+        </div>
+      )}
       <div className={p.composer}>
         <label htmlFor="plan-text" className={u.srOnly}>
           Who is coming, for how long, and what do you love?
@@ -397,6 +733,8 @@ export function PlanPage() {
           onChange={(e) => setText(e.target.value)}
           onFocus={() => !desktop && setExpanded(true)}
           placeholder="Who is coming, for how long, and what do you love?"
+          maxLength={1000}
+          dir="auto"
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void plan();
           }}
@@ -438,15 +776,57 @@ export function PlanPage() {
         </div>
       </div>
 
+      {declined && (
+        <div className={p.declined}>
+          <p className={u.error} role="alert">
+            {tai('declined')}
+          </p>
+          <button type="button" className={`${u.textButton} ${p.inlineAction}`} onClick={planWithoutAi}>
+            {tai('planWithoutAi')}
+          </button>
+        </div>
+      )}
+
       {error && (
         <p className={u.error} role="alert">
           {error}
         </p>
       )}
+
+      {/* Only the pins failed: planning still works (the footer covers the case where nothing loaded). */}
+      {placesError && region && (
+        <div className={p.declined}>
+          <p className={u.error} role="alert">
+            {tai('mapError')}
+          </p>
+          <button type="button" className={`${u.textButton} ${p.inlineAction}`} onClick={reloadPage}>
+            <IconRefresh size={16} />
+            {tai('tryAgain')}
+          </button>
+        </div>
+      )}
+
+      {me && (
+        <Link href="/plan/saved" className={`${u.textButton} ${p.inlineAction}`}>
+          <IconRoute size={16} />
+          {tai('savedRoutes')}
+        </Link>
+      )}
     </div>
   );
 
-  const askFooter = (
+  const askFooter = placesError && !region ? (
+    // Nothing to plan with: say so where the plan button would be, and make trying again the one action.
+    <div className={p.footerStack}>
+      <p className={u.error} role="alert">
+        {tai('loadError')}
+      </p>
+      <button type="button" className={`${u.btn} ${u.btnBlock}`} onClick={reloadPage}>
+        <IconRefresh size={20} />
+        {tai('tryAgain')}
+      </button>
+    </div>
+  ) : (
     <div className={p.footerStack}>
       <button type="button" className={`${u.btn} ${u.btnBlock}`} onClick={() => void plan()} disabled={!region || phase === 'planning'}>
         {phase === 'planning' ? (
@@ -461,108 +841,219 @@ export function PlanPage() {
           </>
         )}
       </button>
-      <span className={`${u.caption} ${u.muted}`} style={{ textAlign: 'center' }}>
-        We only use places that are open while you are there.
-      </span>
+      {phase === 'planning' && aiRunning ? (
+        <div className={p.planStatus} aria-live="polite">
+          <span className={`${u.caption} ${u.muted}`}>{slow ? tai('slow') : statusText}</span>
+          {slow && (
+            <button type="button" className={`${u.textButton} ${p.inlineAction}`} onClick={planWithoutAi}>
+              {tai('planWithoutAi')}
+            </button>
+          )}
+        </div>
+      ) : (
+        <span className={`${u.caption} ${u.muted}`} style={{ textAlign: 'center' }}>
+          We only use places that are open while you are there.
+        </span>
+      )}
     </div>
   );
 
-  const routeView =
-    preview && stops.length > 0 ? (
-      <div className={p.route}>
-        <div className={p.summary}>
-          <h2 className={u.title}>
-            {stops.length} {stops.length === 1 ? 'stop' : 'stops'}, {clock(first.arrivalAt)} to {clock(last.departureAt)}
-          </h2>
-          <p className={p.summaryLine}>
-            {asked?.walking ? <IconWalk size={18} /> : <IconCar size={18} />}
-            <span>
-              {preview.estimatedTravelSeconds !== undefined ? `${duration(preview.estimatedTravelSeconds)} of ${travelWord}` : `Mostly ${travelWord}`}
-              {road?.meters ? `, ${(road.meters / 1000).toFixed(road.meters < 10000 ? 1 : 0)} km` : ''}
-              {preview.estimatedSpendMinor > 0 ? `, about ${money(preview.estimatedSpendMinor)} to spend` : ''}
-            </span>
-          </p>
-        </div>
+  const sourceCaption =
+    source === 'guide' ? (
+      <div className={p.sourceRow}>
+        <span className={`${u.caption} ${u.muted} ${p.sourceText}`}>
+          <IconSparkle size={14} />
+          {tai('fromChat')}
+        </span>
+        {guide.available && aiAvailability === 'on' && (
+          <button type="button" className={`${u.textButton} ${p.inlineAction}`} onClick={() => guide.open()}>
+            {tai('backToChat')}
+          </button>
+        )}
+      </div>
+    ) : source === 'saved' ? (
+      <p className={`${u.caption} ${u.muted}`}>{tai('fromSaved')}</p>
+    ) : note ? (
+      <p className={`${u.caption} ${u.muted}`}>{note === 'fallback' ? tai('fallback') : tai('adjusted')}</p>
+    ) : null;
 
-        <ol className={p.stops} aria-label="Stops in order">
-          {stops.map((st, i) => (
+  const canShorten = stops.length > 1 && !!region && ((source === 'assistant' && !!ai?.understood) || source === 'local');
+
+  const routeView = outage ? (
+    <div className={p.route}>
+      <h2 className={u.title}>{tai('outageTitle')}</h2>
+      <p className={u.notice} role="status">
+        <IconInfo size={18} />
+        <span>{openNow.length ? tai('outage') : tai('outageNoneOpen')}</span>
+      </p>
+      {openNow.length > 0 && (
+        <ul className={p.outageList}>
+          {openNow.map((l) => (
+            <li key={l.business.id}>
+              <a
+                className={p.outageRow}
+                href={directionsUrl(l.branch.coordinates.latitude, l.branch.coordinates.longitude)}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={tai('directions', { name: businessName(l.business) })}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- placeholder photo until merchants upload their own */}
+                <img className={p.outagePhoto} src={photoUrl(businessPhoto(l.business), 'sm')} alt="" />
+                <span className={p.stopText}>
+                  <span className={p.stopName}>{businessName(l.business)}</span>
+                  {businessArabic(l.business) && (
+                    <span className={`${u.arabic} ${p.stopArabic}`} lang="ar">
+                      {businessArabic(l.business)}
+                    </span>
+                  )}
+                  {/* "Open until 9:00 PM" / "مفتوح حتى 9:00 م" (discovery's shared, bilingual open state). */}
+                  <OpenState branch={l.branch} className={p.stopOpen} />
+                </span>
+                <IconNavigate size={20} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  ) : preview && stops.length > 0 ? (
+    <div className={p.route}>
+      {sourceCaption}
+      {showAiBlock && aiBlock({ chips: true, adjustLink: true })}
+      <div className={p.summary}>
+        <h2 className={u.title}>
+          {stops.length} {stops.length === 1 ? 'stop' : 'stops'}, {clock(first.arrivalAt)} to {clock(last.departureAt)}
+        </h2>
+        <p className={p.summaryLine}>
+          {walking ? <IconWalk size={18} /> : <IconCar size={18} />}
+          <span>
+            {preview.estimatedTravelSeconds !== undefined ? `${duration(preview.estimatedTravelSeconds)} of ${travelWord}` : `Mostly ${travelWord}`}
+            {road?.meters ? `, ${(road.meters / 1000).toFixed(road.meters < 10000 ? 1 : 0)} km` : ''}
+            {preview.estimatedSpendMinor > 0 ? `, about ${money(preview.estimatedSpendMinor)} to spend` : ''}
+          </span>
+        </p>
+      </div>
+
+      <ol className={p.stops} aria-label="Stops in order">
+        {stops.map((st, i) => {
+          const tip = showAiBlock ? ai?.stopNotes.find((n) => n.branchId === st.branchId)?.note : undefined;
+          return (
             <StopCard
               key={st.branchId}
               stop={st}
-              loc={stopLocations[i]}
+              loc={stopPins[i]}
               index={i}
               active={selected === st.businessId}
               asked={asked}
               onSelect={() => setSelected((cur) => (cur === st.businessId ? null : st.businessId))}
+              note={tip && ai ? { text: displayText(tip), locale: ai.locale } : undefined}
             />
-          ))}
-        </ol>
+          );
+        })}
+      </ol>
 
-        {selected && (
-          <button type="button" className={u.textButton} onClick={() => setSelected(null)} style={{ justifySelf: 'start' }}>
-            Show the whole route
-          </button>
-        )}
-
-        {missing.length > 0 && (
-          <p className={u.notice}>
-            <IconInfo size={18} />
-            <span>Not on Liwa yet: {missing.map((m) => m.label.toLowerCase()).join(' and ')}. We left that out of this route.</span>
-          </p>
-        )}
-
-        <details className={p.how}>
-          <summary>How we planned this</summary>
-          <ul>
-            <li>Every stop is a verified Liwa business that is open for your whole visit.</li>
-            {preview.warnings.map((w) => (
-              <li key={w}>{friendlyWarning(w)}</li>
-            ))}
-          </ul>
-        </details>
-
-        {error && (
-          <p className={u.error} role="alert">
-            {error}
-          </p>
-        )}
-      </div>
-    ) : preview ? (
-      <div className={p.route}>
-        <h2 className={u.title}>No open place fits that yet</h2>
-        <p className={u.muted}>
-          Nothing on Liwa matches {asked?.interests.filter((i) => i.supported).map((i) => i.label.toLowerCase()).join(' and ') || 'your plan'} and stays open for your visit. Try another time, or
-          see every open place instead.
-        </p>
-        <div className={u.row}>
-          <button type="button" className={u.btn} onClick={() => void plan(true)}>
-            Plan without interests
-          </button>
-          <button type="button" className={`${u.btn} ${u.btnSecondary}`} onClick={() => setPhase('ask')}>
-            Change my plan
-          </button>
+      {(selected || canShorten) && (
+        <div className={p.routeTools}>
+          {selected && (
+            <button type="button" className={`${u.textButton} ${p.inlineAction}`} onClick={() => setSelected(null)}>
+              Show the whole route
+            </button>
+          )}
+          {canShorten && (
+            <button type="button" className={`${u.textButton} ${p.inlineAction}`} onClick={fewerStops} aria-label={tai('fewerStopsLabel')}>
+              {tai('fewerStops')}
+            </button>
+          )}
         </div>
-      </div>
-    ) : null;
+      )}
 
-  const routeFooter =
-    preview && stops.length > 0 ? (
-      <div className={p.routeActions}>
+      {missing.length > 0 && (
+        <p className={u.notice}>
+          <IconInfo size={18} />
+          <span>Not on Liwa yet: {missing.map((m) => m.label.toLowerCase()).join(' and ')}. We left that out of this route.</span>
+        </p>
+      )}
+
+      <details className={p.how}>
+        <summary>How we planned this</summary>
+        <ul>
+          <li>Every stop is a verified Liwa business that is open for your whole visit.</li>
+          {preview.warnings.map((w) => (
+            <li key={w}>{friendlyWarning(w)}</li>
+          ))}
+        </ul>
+      </details>
+
+      {showAiBlock && ai && followUpChips(ai.followUps)}
+
+      {error && (
+        <p className={u.error} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  ) : ai && source === 'assistant' ? (
+    <div className={p.route}>
+      <h2 className={u.title}>{tai('nothingFits')}</h2>
+      {aiBlock({ chips: false, adjustLink: false })}
+      <div className={p.actionsWrap}>
+        <button type="button" className={u.btn} onClick={adjust}>
+          {tai('adjust')}
+        </button>
+        <button type="button" className={`${u.btn} ${u.btnSecondary}`} onClick={() => void plan(true)}>
+          {tai('planWithoutInterests')}
+        </button>
+      </div>
+      {followUpChips(ai.followUps)}
+    </div>
+  ) : preview ? (
+    <div className={p.route}>
+      {sourceCaption}
+      <h2 className={u.title}>No open place fits that yet</h2>
+      <p className={u.muted}>
+        Nothing on Liwa matches {asked?.interests.filter((i) => i.supported).map((i) => i.label.toLowerCase()).join(' and ') || 'your plan'} and stays open for your visit. Try another time, or
+        see every open place instead.
+      </p>
+      <div className={u.row}>
+        <button type="button" className={u.btn} onClick={() => void plan(true)}>
+          Plan without interests
+        </button>
+        <button type="button" className={`${u.btn} ${u.btnSecondary}`} onClick={() => setPhase('ask')}>
+          Change my plan
+        </button>
+      </div>
+    </div>
+  ) : null;
+
+  const routeFooter = outage ? (
+    <div className={p.routeActions}>
+      <button type="button" className={`${u.btn} ${u.btnBlock}`} onClick={() => void plan()} disabled={!region}>
+        {tai('tryAgain')}
+      </button>
+      <button type="button" className={`${u.btn} ${u.btnSecondary}`} onClick={() => setPhase('ask')}>
+        {tai('changePlan')}
+      </button>
+    </div>
+  ) : preview && stops.length > 0 ? (
+    <div className={p.routeActions}>
+      {/* Directions need at least one stop that is still on the map. */}
+      {stopLocations.length > 0 && (
         <a className={`${u.btn} ${u.btnBlock}`} href={mapsUrl(start, stopLocations)} target="_blank" rel="noreferrer">
           <IconNavigate size={18} />
           Start route
         </a>
-        {me ? (
-          <button type="button" className={`${u.btn} ${u.btnSecondary}`} onClick={() => void save()} disabled={saved !== 'idle'}>
-            {saved === 'saved' ? 'Saved' : saved === 'saving' ? 'Saving…' : 'Save'}
-          </button>
-        ) : (
-          <Link className={`${u.btn} ${u.btnSecondary}`} href={`/sign-in?next=${encodeURIComponent(`/plan?q=${encodeURIComponent(text)}`)}`}>
-            Sign in to save
-          </Link>
-        )}
-      </div>
-    ) : undefined;
+      )}
+      {source === 'saved' ? null : me ? (
+        <button type="button" className={`${u.btn} ${u.btnSecondary}`} onClick={() => void save()} disabled={saved !== 'idle'}>
+          {saved === 'saved' ? 'Saved' : saved === 'saving' ? 'Saving…' : 'Save'}
+        </button>
+      ) : (
+        <Link className={`${u.btn} ${u.btnSecondary}`} href={`/sign-in?next=${encodeURIComponent(signInNext)}`}>
+          Sign in to save
+        </Link>
+      )}
+    </div>
+  ) : undefined;
 
   return (
     <div className={p.screen}>

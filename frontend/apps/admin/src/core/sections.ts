@@ -184,6 +184,22 @@ export function segmentOf(pathname: string, regionId: string): string {
   return at >= 0 ? (parts[at + 1] ?? '') : '';
 }
 
+/**
+ * Where the top-bar back arrow of a sub-screen leads (_rulings §5: detail screens show a back arrow in the top bar).
+ * null on a section's own screen (`/r`, `/r/events`): the tab bar is the way around there.
+ * `/r/verifications/x` → `/r/verifications`; `/r/moderation/help/x` → `/r/moderation?tab=help`;
+ * `/r/moderation/x` → `/r/moderation?tab=reports`; `/r/events/new` → `/r/events`.
+ */
+export function parentPath(pathname: string, regionId: string): string | null {
+  const parts = pathname.split('/').filter(Boolean);
+  const at = parts.indexOf(regionId);
+  if (at < 0) return null;
+  const rest = parts.slice(at + 1);
+  if (rest.length < 2) return null;
+  if (rest[0] === 'moderation') return `/${regionId}/moderation?tab=${rest[1] === 'help' ? 'help' : 'reports'}`;
+  return `/${regionId}/${rest[0]}`;
+}
+
 /** Which section (and tab) a route segment belongs to; undefined for routes no section owns. */
 export function sectionFor(segment: string): { section: SectionDef; tab?: SectionTab } | undefined {
   for (const section of SECTIONS) {

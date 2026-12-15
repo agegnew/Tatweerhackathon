@@ -237,6 +237,16 @@ export class GuideService {
     return { region, origin: centre, originIsVisitor: false };
   }
 
+  /**
+   * Whether a guide request could be served right now (feature flag for clients, A10): provider configured, external
+   * effects on and daily budget left. Rate limits are per caller and not reflected. Consumes nothing.
+   */
+  isAvailable(): boolean {
+    if (this.llm.name === 'disabled' || !this.config.env.EXTERNAL_EFFECTS_ENABLED) return false;
+    const used = Date.now() >= this.dailyResetAt ? 0 : this.dailyCount;
+    return used < this.config.env.AI_GUIDE_DAILY_LIMIT;
+  }
+
   /** Process-wide daily cap on guide requests (cost control; 0 disables the guide). */
   private consumeDailyBudget() {
     const now = Date.now();

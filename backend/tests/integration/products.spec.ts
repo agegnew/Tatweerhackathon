@@ -46,6 +46,16 @@ describe('BE-006 products, variants and prices', () => {
     return res.body.data;
   }
 
+  /** Puts a product on sale (needs an active variant since A11); returns the new product version. */
+  async function publish(w: Awaited<ReturnType<typeof merchant>>, productId: string, over: Record<string, unknown> = {}) {
+    const current = await w.owner.get(`/v1/businesses/${w.businessId}/catalog/${productId}`);
+    const res = await w.owner.patch(`/v1/businesses/${w.businessId}/products/${productId}`, productBody({ ...over, status: 'ACTIVE' }), {
+      ifMatch: current.body.data.version,
+    });
+    expect(res.status).toBe(200);
+    return res.body.data.version as number;
+  }
+
   describe('managed catalog', () => {
     it('creates a draft product with localized fields, ETag and idempotent replay', async () => {
       const w = await merchant();
@@ -209,8 +219,9 @@ describe('BE-006 products, variants and prices', () => {
 
     it('archives instead of deleting; history and open checkout snapshots are never rewritten (T-006)', async () => {
       const w = await merchant();
-      const product = await newProduct(w, { status: 'ACTIVE' });
+      const product = await newProduct(w);
       const v = await newVariant(w, product.id, { priceMinor: 4500 });
+      const published = await publish(w, product.id);
       const snapshot = { sku: v.sku, name: 'Khalas dates 1kg (synthetic)', unitPriceMinor: 4500 };
       const checkout = await createCheckoutWithLines(t.db, {
         regionId: w.regionId,
@@ -220,7 +231,7 @@ describe('BE-006 products, variants and prices', () => {
       });
       const repriced = await w.owner.patch(`/v1/businesses/${w.businessId}/variants/${v.id}`, variantBody({ sku: v.sku, priceMinor: 6000 }), { ifMatch: 1 });
       expect(repriced.status).toBe(200);
-      const archived = await w.owner.patch(`/v1/businesses/${w.businessId}/products/${product.id}`, productBody({ status: 'ARCHIVED' }), { ifMatch: 1 });
+      const archived = await w.owner.patch(`/v1/businesses/${w.businessId}/products/${product.id}`, productBody({ status: 'ARCHIVED' }), { ifMatch: published });
       expect(archived.status).toBe(200);
       expect(archived.body.data.status).toBe('ARCHIVED');
       const line = await t.db.one(`SELECT unit_price_minor, snapshot FROM checkout_lines WHERE id = $1`, [checkout.lineIds[0]]);
@@ -237,7 +248,14 @@ describe('BE-006 products, variants and prices', () => {
     it('paginates the managed catalog with a stable cursor, including drafts and archived products', async () => {
       const w = await merchant();
       const ids: string[] = [];
-      for (const status of ['DRAFT', 'ACTIVE', 'DRAFT', 'ACTIVE', 'DRAFT']) ids.push((await newProduct(w, { status })).id);
+      for (const status of ['DRAFT', 'ACTIVE', 'DRAFT', 'ACTIVE', 'DRAFT']) {
+        const p = await newProduct(w);
+        if (status === 'ACTIVE') {
+          await newVariant(w, p.id);
+          await publish(w, p.id);
+        }
+        ids.push(p.id);
+      }
       const seen: string[] = [];
       let cursor: string | null = null;
       do {
@@ -257,27 +275,34 @@ describe('BE-006 products, variants and prices', () => {
   describe('public projections', () => {
     it('lists only ACTIVE products with active variants of VERIFIED businesses', async () => {
       const w = await merchant();
-      const active = await newProduct(w, { status: 'ACTIVE', name: { en: 'Visible dates' } });
+      const active = await newProduct(w, { name: { en: 'Visible dates' } });
       const v1 = await newVariant(w, active.id, { priceMinor: 3000 });
       const hiddenVariant = await newVariant(w, active.id, { priceMinor: 3500 });
       await w.owner.patch(`/v1/businesses/${w.businessId}/variants/${hiddenVariant.id}`, variantBody({ sku: hiddenVariant.sku, active: false }), { ifMatch: 1 });
+      await publish(w, active.id, { name: { en: 'Visible dates' } });
       await setStock(t.db, { businessId: w.businessId, branchId: w.branchId, variantId: v1.id, onHand: 7 });
       const draft = await newProduct(w, { name: { en: 'Draft dates' } });
       await newVariant(w, draft.id);
-      const archived = await newProduct(w, { status: 'ACTIVE', name: { en: 'Archived dates' } });
+      const archived = await newProduct(w, { name: { en: 'Archived dates' } });
       await newVariant(w, archived.id);
-      await w.owner.patch(`/v1/businesses/${w.businessId}/products/${archived.id}`, productBody({ status: 'ARCHIVED' }), { ifMatch: 1 });
-      await newProduct(w, { status: 'ACTIVE', name: { en: 'No variants yet' } });
+      const archivedVersion = await publish(w, archived.id, { name: { en: 'Archived dates' } });
+      await w.owner.patch(`/v1/businesses/${w.businessId}/products/${archived.id}`, productBody({ status: 'ARCHIVED' }), { ifMatch: archivedVersion });
+      // A11: a product without an active price option cannot go on sale (created ACTIVE or published later).
+      const noVariants = await w.owner.post(`/v1/businesses/${w.businessId}/products`, productBody({ status: 'ACTIVE', name: { en: 'No variants yet' } }), { idempotencyKey: true });
+      expect(noVariants.status).toBe(422);
+      expect(noVariants.body.error.code).toBe('NO_ACTIVE_VARIANTS');
 
       const anon = t.client();
       const res = await anon.get(`/v1/businesses/${w.businessId}/products`);
       expect(res.status).toBe(200);
-      expect(res.headers['cache-control']).toBe('public, max-age=60');
+      expect(res.headers['cache-control']).toBe('public, max-age=10');
       expect(res.body.data).toHaveLength(1);
       expect(res.body.data[0]).toMatchObject({ id: active.id, status: 'ACTIVE', name: { en: 'Visible dates' } });
       expect(res.body.data[0].variants).toEqual([expect.objectContaining({ id: v1.id, active: true, priceMinor: 3000, availableQuantity: 7 })]);
       const single = await anon.get(`/v1/products/${active.id}`);
       expect(single.status).toBe(200);
+      expect(single.headers['cache-control']).toBe('public, max-age=10');
+      expect(single.body.data).not.toHaveProperty('moderation');
       expect(single.body.data.variants).toHaveLength(1);
       for (const hidden of [draft.id, archived.id]) expect((await anon.get(`/v1/products/${hidden}`)).status).toBe(404);
       expect((await anon.get(`/v1/products/not-a-uuid`)).status).toBe(404);
@@ -316,8 +341,9 @@ describe('BE-006 products, variants and prices', () => {
       }
       expect((await w.owner.post(url, productBody({ mediaIds: [own.id, own.id] }), { idempotencyKey: true })).status).toBe(400);
 
-      const product = await newProduct(w, { status: 'ACTIVE', mediaIds: [noAlt.id, own.id] });
+      const product = await newProduct(w, { mediaIds: [noAlt.id, own.id] });
       await newVariant(w, product.id);
+      await publish(w, product.id, { mediaIds: [noAlt.id, own.id] });
       expect(product.mediaIds).toEqual([noAlt.id, own.id]);
       const pub = await t.client().get(`/v1/products/${product.id}`);
       expect(pub.body.data.media).toEqual([
@@ -349,6 +375,7 @@ describe('BE-006 products, variants and prices', () => {
           taxCode: null,
           unit: 'item',
           active: true,
+          moderationHidden: false,
           productStatus: 'ACTIVE',
           variantVersion: 1,
         },

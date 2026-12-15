@@ -8,10 +8,14 @@ import '@liwa/ui/tokens.css';
 import '@liwa/ui/base.css';
 import './globals.css';
 
+// The manifest (app/manifest.ts) and the home-screen icons (app/icon.svg, app/apple-icon.png) are linked by Next.
 export const metadata: Metadata = {
   title: { default: 'Liwa Business', template: '%s · Liwa Business' },
   description: 'Sell, manage orders and grow your family business on Liwa.',
+  applicationName: 'Liwa Business',
   robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: 'Liwa Biz', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {

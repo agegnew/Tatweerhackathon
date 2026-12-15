@@ -32,7 +32,7 @@ describe('BE-021 visit and experience verification', () => {
   async function issueCode(w: LoyaltyWorld, staff: { client: any }, branchId = w.branchId) {
     const res = await staff.client.post(`/v1/businesses/${w.businessId}/branches/${branchId}/visit-challenges`, undefined, { idempotencyKey: true });
     if (res.status !== 201) throw new Error(`createVisitChallenge ${res.status} ${JSON.stringify(res.body)}`);
-    return res.body.data as { id: string; branchId: string; token: string; expiresAt: string };
+    return res.body.data as { id: string; branchId: string; token: string; expiresAt: string; url: string };
   }
 
   const scan = (customer: { client: any }, token: string) => customer.client.post('/v1/visits/checkins', { challengeToken: token }, { idempotencyKey: true });
@@ -54,7 +54,9 @@ describe('BE-021 visit and experience verification', () => {
     it('scan creates a pending check-in only; staff confirmation awards one VISIT stamp', async () => {
       const { w, staff, customer } = await visitWorld();
       const code = await issueCode(w, staff);
-      expect(code).toEqual({ id: expect.any(String), branchId: w.branchId, token: expect.any(String), expiresAt: expect.any(String) });
+      expect(code).toEqual({ id: expect.any(String), branchId: w.branchId, token: expect.any(String), expiresAt: expect.any(String), url: expect.any(String) });
+      // A9: the QR link opens the customer app with the token in the fragment (never sent to a server).
+      expect(code.url).toBe(`http://localhost:3000/visit#${code.token}`);
       expect(new Date(code.expiresAt).getTime() - Date.now()).toBeLessThanOrEqual(305_000); // 5 min TTL (DB clock tolerance)
       const stored = await t.db.one(`SELECT token_hash FROM visit_challenges WHERE id = $1`, [code.id]);
       expect(stored.token_hash).not.toBe(code.token);

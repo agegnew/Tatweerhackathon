@@ -300,26 +300,40 @@ export class MediaService {
    */
   async requireEvidence(businessId: string, assetIds: string[]): Promise<void> {
     const ids = [...new Set(assetIds)].filter(isUuid);
-    const rows = ids.length
-      ? await this.db.query<{ id: string }>(
-          `SELECT id FROM media_assets WHERE id = ANY($1::uuid[]) AND business_id = $2 AND status = 'APPROVED' AND kind IN ('DOCUMENT','IMAGE')`,
-          [ids, businessId],
-        )
-      : [];
-    if (rows.length !== new Set(assetIds).size) {
-      throw Errors.unprocessable('EVIDENCE_NOT_AVAILABLE', 'Evidence must be validated documents uploaded by this business');
+    if (!ids.length) {
+      throw Errors.unprocessable('EVIDENCE_NOT_AVAILABLE', 'Add at least one validated document before submitting for review', [
+        { field: 'evidenceMediaIds', reason: 'REQUIRED' },
+      ]);
+    }
+    const rows = await this.db.query<{ id: string }>(
+      `SELECT id FROM media_assets WHERE id = ANY($1::uuid[]) AND business_id = $2 AND status = 'APPROVED' AND kind IN ('DOCUMENT','IMAGE')`,
+      [ids, businessId],
+    );
+    const ok = new Set(rows.map((r) => r.id.toLowerCase()));
+    const bad = [...new Set(assetIds)].filter((id) => !ok.has(id.toLowerCase()));
+    if (bad.length) {
+      // Same answer for unknown, foreign, unvalidated or still-processing ids: nothing about another tenant is confirmed.
+      throw Errors.unprocessable(
+        'EVIDENCE_NOT_AVAILABLE',
+        'Evidence must be validated documents uploaded by this business',
+        bad.map((assetId) => ({ field: 'evidenceMediaIds', assetId })),
+      );
     }
   }
 
-  /** PublicMedia projections for currently publishable assets (others are silently omitted). */
-  async publicMedia(assetIds: string[]): Promise<Map<string, PublicMediaDto>> {
+  /**
+   * PublicMedia projections for currently publishable assets (others are silently omitted). With `businessId`, only
+   * assets owned by that business are projected (a listing can never show another tenant's media).
+   */
+  async publicMedia(assetIds: string[], businessId?: string): Promise<Map<string, PublicMediaDto>> {
     const ids = [...new Set(assetIds)].filter(isUuid);
     const out = new Map<string, PublicMediaDto>();
-    if (!ids.length) return out;
+    if (!ids.length || (businessId !== undefined && !isUuid(businessId))) return out;
     const rows = await this.db.query(
       `SELECT id, kind, approved_object_key, alt_text_en, alt_text_ar, duration_seconds FROM media_assets
-        WHERE id = ANY($1::uuid[]) AND status = 'APPROVED' AND kind IN ('IMAGE','VIDEO') AND approved_object_key IS NOT NULL`,
-      [ids],
+        WHERE id = ANY($1::uuid[]) AND status = 'APPROVED' AND kind IN ('IMAGE','VIDEO') AND approved_object_key IS NOT NULL
+          AND ($2::uuid IS NULL OR business_id = $2::uuid)`,
+      [ids, businessId ?? null],
     );
     for (const r of rows) {
       const dto: PublicMediaDto = {

@@ -1,0 +1,103 @@
+// Shared words of the admin programs area (Impact, Insights, Campaigns, Money › Settlements, Newsletter): the period
+// picker, the Simulated and Demo data labels, server warning notices by code, and access states.
+// Arabic: Modern Standard Arabic ("Liwa" = "ليوا"), Latin digits; needs a fluent review before the finals.
+import { defineMessages } from '@liwa/i18n';
+
+export const programsCopy = defineMessages({
+  en: {
+    simulated: 'Simulated',
+    simulatedTip: 'No real money moved. Payment simulator, demo wallet or simulated settlement.',
+    demoData: 'Demo data: these businesses, products and sales are synthetic.',
+    enTag: 'EN',
+    enTagLabel: 'Shown in English',
+    unknownBusiness: 'Business …{suffix}',
+    period: {
+      label: 'Period',
+      today: 'Today',
+      '7d': 'Last 7 days',
+      '30d': 'Last 30 days',
+      festival: 'Festival season',
+      custom: 'Custom…',
+      customTitle: 'Choose the dates',
+      customHint: 'Both days are included. Up to 366 days, in UAE time.',
+      from: 'First day',
+      to: 'Last day',
+      apply: 'Show these dates',
+      showing: 'Showing {range}',
+      errors: {
+        INVALID_DATE: 'Choose two valid dates.',
+        END_BEFORE_START: 'The last day must be on or after the first day.',
+        TOO_LONG: 'Choose a period of at most 366 days.',
+      },
+    },
+    warn: {
+      title: 'Read these numbers with care',
+      DEMO_BUSINESSES: 'Includes synthetic demo businesses. These are not real merchants or real sales.',
+      SIMULATED: 'This period includes simulated activity (payment simulator, demo wallet or Liwa Box). It is kept apart and is not real sales.',
+      UNCLAIMED_GUESTS: {
+        one: '{count} completed guest order is not linked to a signed-in visitor. It counts in sales, not in visitor figures.',
+        other: '{count} completed guest orders are not linked to a signed-in visitor. They count in sales, not in visitor figures.',
+      },
+      UNCLAIMED_GUESTS_PLAIN: 'Some completed guest orders are not linked to a signed-in visitor. They count in sales, not in visitor figures.',
+      SMALL_NUMBERS: 'Small numbers: read these figures as directional evidence, not a measured economic effect.',
+      NO_SALES: 'No completed orders in this period.',
+    },
+    access: {
+      title: "You don't have access to this section",
+      back: 'Back to the overview',
+      notFound: "This region or item isn't available to you.",
+    },
+    updated: 'Updated {time}',
+    copyFailed: "Couldn't copy. Select the text and copy it yourself.",
+  },
+  ar: {
+    simulated: 'محاكاة',
+    simulatedTip: 'لم تُحوَّل أي أموال حقيقية. محاكي الدفع أو المحفظة التجريبية أو تسوية تجريبية.',
+    demoData: 'بيانات تجريبية: هذه الأنشطة والمنتجات والمبيعات غير حقيقية.',
+    enTag: 'EN',
+    enTagLabel: 'معروض بالإنجليزية',
+    unknownBusiness: 'نشاط تجاري …{suffix}',
+    period: {
+      label: 'الفترة',
+      today: 'اليوم',
+      '7d': 'آخر 7 أيام',
+      '30d': 'آخر 30 يومًا',
+      festival: 'موسم المهرجان',
+      custom: 'فترة مخصصة…',
+      customTitle: 'اختر التواريخ',
+      customHint: 'يشمل اليومين. حتى 366 يومًا، بتوقيت الإمارات.',
+      from: 'اليوم الأول',
+      to: 'اليوم الأخير',
+      apply: 'عرض هذه التواريخ',
+      showing: 'عرض {range}',
+      errors: {
+        INVALID_DATE: 'اختر تاريخين صحيحين.',
+        END_BEFORE_START: 'يجب أن يكون اليوم الأخير في يوم البداية أو بعده.',
+        TOO_LONG: 'اختر فترة لا تزيد على 366 يومًا.',
+      },
+    },
+    warn: {
+      title: 'اقرأ هذه الأرقام بعناية',
+      DEMO_BUSINESSES: 'تشمل أنشطة تجارية تجريبية. هؤلاء ليسوا تجارًا حقيقيين وهذه ليست مبيعات حقيقية.',
+      SIMULATED: 'تشمل هذه الفترة نشاطًا تجريبيًا (محاكي الدفع أو المحفظة التجريبية أو صندوق ليوا). يُعرض منفصلًا وليس مبيعات حقيقية.',
+      UNCLAIMED_GUESTS: {
+        zero: 'لا توجد طلبات زوار غير مرتبطة بحساب.',
+        one: 'طلب زائر مكتمل واحد غير مرتبط بزائر مسجّل الدخول. يُحتسب في المبيعات لا في أرقام الزوار.',
+        two: 'طلبا زوار مكتملان غير مرتبطين بزائر مسجّل الدخول. يُحتسبان في المبيعات لا في أرقام الزوار.',
+        few: '{count} طلبات زوار مكتملة غير مرتبطة بزائر مسجّل الدخول. تُحتسب في المبيعات لا في أرقام الزوار.',
+        many: '{count} طلبًا مكتملًا للزوار غير مرتبط بزائر مسجّل الدخول. تُحتسب في المبيعات لا في أرقام الزوار.',
+        other: '{count} طلب زائر مكتمل غير مرتبط بزائر مسجّل الدخول. تُحتسب في المبيعات لا في أرقام الزوار.',
+      },
+      UNCLAIMED_GUESTS_PLAIN: 'بعض طلبات الزوار المكتملة غير مرتبطة بزائر مسجّل الدخول. تُحتسب في المبيعات لا في أرقام الزوار.',
+      SMALL_NUMBERS: 'أرقام صغيرة: اقرأها كمؤشر على الاتجاه، لا كأثر اقتصادي مُقاس.',
+      NO_SALES: 'لا توجد طلبات مكتملة في هذه الفترة.',
+    },
+    access: {
+      title: 'لا تملك صلاحية الوصول إلى هذا القسم',
+      back: 'العودة إلى النظرة العامة',
+      notFound: 'هذه المنطقة أو هذا العنصر غير متاح لك.',
+    },
+    updated: 'آخر تحديث {time}',
+    copyFailed: 'تعذّر النسخ. حدّد النص وانسخه بنفسك.',
+  },
+});

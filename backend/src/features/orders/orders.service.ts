@@ -10,6 +10,8 @@ import { CryptoService } from '../../core/security/crypto.service';
 import { BusinessesService } from '../businesses/businesses.service';
 import { AccessService, isUuid } from '../memberships/access.service';
 import { cursorAtSql, pageOf, readCursor } from '../memberships/keyset';
+import { lineRefundableMinor, remainingRefundableMinor } from '../refunds/refund-allocation';
+import { CAPACITY_STATUSES, REFUNDABLE_ATTEMPT_STATUSES } from '../refunds/refund.types';
 import {
   BoxChildTermsSnapshot,
   CONSOLIDATED_BOX_MODES,
@@ -17,9 +19,11 @@ import {
   FulfillmentMode,
   FulfillmentStatus,
   OrderDto,
+  OrderLineDto,
   OrderStatus,
   OrderTermsSnapshot,
   ReceiptDto,
+  ReceiptRefundDto,
   StampStatus,
   toFulfillmentView,
   toOrderLineDto,
@@ -129,8 +133,9 @@ function newReference(): string {
  * (`order_lines.snapshot`, `orders.terms_snapshot`) and survive later catalog/profile edits.
  *
  * Documented read-only cross-feature reads (guide §3 rule 2): `stamps`, `passport_programs` and the
- * passport consumer's `consumer_inbox` rows (loyalty status projection), `reviews` (canReview) and `refunds`
- * (receipt refund history). This feature never writes them.
+ * passport consumer's `consumer_inbox` rows (loyalty status projection), `reviews` (canReview), `refunds`/`refund_lines`
+ * (receipt refund history, merchant refund capacity) and `payment_attempts` (the captured attempt bounding refund
+ * capacity). This feature never writes them; refund capacity uses the refunds feature's pure allocation functions.
  *
  * Exported for later builders (refunds BE-020, online orders BE-025): `createForPaidSale`, `lockOrder`,
  * `getOrderRecord`, `setFinancialStatus`, `ordersForCheckout`, `stampStatuses`, `hydrate`.
@@ -313,7 +318,7 @@ export class OrdersService {
     return (await this.hydrate([row], viewer, actor.user?.locale ?? 'en'))[0];
   }
 
-  /** getReceipt: immutable receipt projection plus refund history. */
+  /** getReceipt: immutable receipt projection plus refund history (method, branch, refund reasons: B4). */
   async getReceipt(actor: Actor, orderId: string): Promise<ReceiptDto> {
     const { row, viewer } = await this.loadVisible(actor, orderId);
     const [order] = await this.hydrate([row], viewer, actor.user?.locale ?? 'en');
@@ -321,17 +326,26 @@ export class OrdersService {
     const seller = await this.businesses.load(row.business_id);
     if (terms.seller?.nameEn) seller.name = terms.seller.nameAr ? { en: terms.seller.nameEn, ar: terms.seller.nameAr } : { en: terms.seller.nameEn };
     const refunds = await this.db.query(
-      `SELECT id, amount_minor, status FROM refunds WHERE order_id = $1 ORDER BY created_at, id`,
+      `SELECT id, amount_minor, status, reason, confirmed_at FROM refunds WHERE order_id = $1 ORDER BY created_at, id`,
       [row.id],
     );
     const receipt: ReceiptDto = {
       order,
       issuedAt: new Date(row.created_at).toISOString(),
       seller,
-      refunds: refunds.map((r) => ({ refundId: r.id, amountMinor: r.amount_minor, status: r.status })),
+      refunds: refunds.map((r) => {
+        const out: ReceiptRefundDto = { refundId: r.id, amountMinor: r.amount_minor, status: r.status, reason: String(r.reason ?? '').slice(0, 1000) };
+        if (r.confirmed_at) out.confirmedAt = new Date(r.confirmed_at).toISOString();
+        return out;
+      }),
       isDemo: true,
     };
     if (terms.taxLabel) receipt.taxLabel = terms.taxLabel.slice(0, 100);
+    if (order.paymentMethod) receipt.paymentMethod = order.paymentMethod;
+    const branchName =
+      terms.seller?.branchName ||
+      (await this.db.maybeOne<{ name: string }>(`SELECT name FROM branches WHERE id = $1`, [row.branch_id]))?.name;
+    if (branchName) receipt.branchName = String(branchName).slice(0, 300);
     return receipt;
   }
 
@@ -350,8 +364,15 @@ export class OrdersService {
     return { items: await this.hydrate(p.rows, { kind: 'CUSTOMER', userId }, actor.user?.locale ?? 'en'), nextCursor: p.nextCursor };
   }
 
-  /** listMerchantOrders: branch-scoped merchant view (members limited to some branches see only those). */
-  async listForBusiness(actor: Actor, businessId: string, query: { status?: string; branchId?: string; cursor?: string; limit: number }) {
+  /**
+   * listMerchantOrders: branch-scoped merchant view (members limited to some branches see only those), optionally one
+   * sales channel (B6: IN_STORE counter sales, ONLINE orders or BOX Liwa Box child orders).
+   */
+  async listForBusiness(
+    actor: Actor,
+    businessId: string,
+    query: { status?: string; branchId?: string; channel?: 'IN_STORE' | 'ONLINE' | 'BOX'; cursor?: string; limit: number },
+  ) {
     const access = await this.access.requireBusiness(actor, businessId, 'orders.read', { branchId: query.branchId });
     let statuses: string[] | null = null;
     if (query.status) {
@@ -368,11 +389,22 @@ export class OrdersService {
         WHERE o.business_id = $1 AND ($2::uuid[] IS NULL OR o.branch_id = ANY($2::uuid[]))
           AND ($3::text[] IS NULL OR o.status = ANY($3::text[]))
           AND ($4::timestamptz IS NULL OR (o.created_at, o.id) < ($4::timestamptz, $5::uuid))
+          AND ($7::text IS NULL OR o.channel = $7::text)
         ORDER BY o.created_at DESC, o.id DESC LIMIT $6`,
-      [access.businessId, branches, statuses, c?.at ?? null, c?.id ?? null, query.limit + 1],
+      [access.businessId, branches, statuses, c?.at ?? null, c?.id ?? null, query.limit + 1, query.channel ?? null],
     );
     const p = pageOf(rows, query.limit);
     return { items: await this.hydrate(p.rows, { kind: 'MERCHANT' }, actor.user?.locale ?? 'en'), nextCursor: p.nextCursor };
+  }
+
+  /** Batched {@link ordersForCheckout}: checkout id → its orders (ordered by id), for list projections. */
+  async ordersForCheckouts(checkoutIds: string[]): Promise<Map<string, Array<{ id: string; status: OrderStatus }>>> {
+    const ids = [...new Set(checkoutIds)].filter(isUuid);
+    const out = new Map<string, Array<{ id: string; status: OrderStatus }>>();
+    if (!ids.length) return out;
+    const rows = await this.db.query(`SELECT id, checkout_id, status FROM orders WHERE checkout_id = ANY($1::uuid[]) ORDER BY id`, [ids]);
+    for (const r of rows) out.set(r.checkout_id, [...(out.get(r.checkout_id) ?? []), { id: r.id, status: r.status }]);
+    return out;
   }
 
   /** Orders created for a checkout (one per merchant), for checkout projections and receipt claims. */
@@ -436,8 +468,18 @@ export class OrdersService {
             ]),
           )
         : new Map<string, { id: string; userId: string }>();
+    // B7: members (and owners) of a business cannot review it, so they never get the review prompt either.
+    const affiliated = viewer.kind === 'CUSTOMER' ? new Set(await this.access.affiliatedBusinessIds(viewer.userId)) : new Set<string>();
+    const capacity = viewer.kind === 'MERCHANT' ? await this.refundCapacities(rows, lines) : null;
     return rows.map((o) => {
-      const own = lines.filter((l) => l.order_id === o.id).map((l) => toOrderLineDto(l, o.business_id, locale));
+      const cap = capacity?.get(o.id);
+      const own: OrderLineDto[] = lines
+        .filter((l) => l.order_id === o.id)
+        .map((l) => {
+          const dto: OrderLineDto = toOrderLineDto(l, o.business_id, locale);
+          if (cap) dto.refundableMinor = Math.min(cap.lines.get(l.id) ?? 0, cap.orderMinor);
+          return dto;
+        });
       const discount = own.reduce((s, l) => s + l.discountMinor, 0);
       let subtotal = own.reduce((s, l) => s + l.unitPriceMinor * l.quantity, 0);
       if (subtotal - discount !== o.merchandise_minor) subtotal = o.merchandise_minor + discount;
@@ -468,18 +510,93 @@ export class OrdersService {
           return toFulfillmentView(f, this.remoteContact(f, o.status, viewer));
         })(),
       };
+      if (o.branch_id) dto.branchId = o.branch_id;
       if (o.order_group_id) dto.orderGroupId = o.order_group_id;
       if (o.completed_at) dto.completedAt = new Date(o.completed_at).toISOString();
       if (o.created_at) dto.createdAt = new Date(o.created_at).toISOString();
-      const method = (o.terms_snapshot as Partial<OrderTermsSnapshot> | null | undefined)?.payment?.method;
+      const terms = o.terms_snapshot as Partial<OrderTermsSnapshot> | null | undefined;
+      const method = terms?.payment?.method;
       if (typeof method === 'string' && PAYMENT_METHODS.has(method)) dto.paymentMethod = method as PaymentMethod;
+      if (cap) dto.refundableMinor = cap.orderMinor;
+      // B5: a box child's merchant sees the campaign and its own payout frozen at payment (not the buyer allocation).
+      if (viewer.kind === 'MERCHANT' && o.channel === 'BOX' && terms?.campaign?.campaignId) {
+        const payout = Number(terms.campaign.payoutTotalMinor);
+        dto.box = { campaignId: terms.campaign.campaignId, payoutMinor: Number.isSafeInteger(payout) && payout >= 0 ? payout : 0 };
+      }
       if (viewer.kind === 'CUSTOMER' && o.customer_user_id === viewer.userId) {
         const review = reviews.get(o.id);
         if (review && review.userId === viewer.userId) dto.reviewId = review.id;
-        else if (!review && o.status === 'COMPLETED') dto.canReview = true;
+        else if (!review && o.status === 'COMPLETED' && !affiliated.has(o.business_id)) dto.canReview = true;
       }
       return dto;
     });
+  }
+
+  /**
+   * What staff can still refund per order and per line (B5), with the same accounting as the refund workflow
+   * (`refund-allocation.ts`): every completed AND open refund holds capacity; the order is bounded by its received
+   * allocation and by what remains of the captured payment attempt (a Liwa Box payment is shared by its children).
+   * Nothing is refundable without a captured attempt, or while the order is disputed. Read-only cross-feature reads of
+   * `refunds`/`refund_lines` and `payment_attempts` (never written here).
+   */
+  private async refundCapacities(rows: Row[], lines: Row[]): Promise<Map<string, { orderMinor: number; lines: Map<string, number> }>> {
+    const ids = rows.map((r) => r.id as string);
+    const used = CAPACITY_STATUSES as readonly string[];
+    const lineUse = await this.db.query<{ order_line_id: string; quantity: number; amount: number }>(
+      `SELECT rl.order_line_id, COALESCE(sum(rl.quantity), 0)::int AS quantity, COALESCE(sum(rl.amount_minor), 0)::bigint AS amount
+         FROM refund_lines rl JOIN refunds r ON r.id = rl.refund_id
+        WHERE r.order_id = ANY($1::uuid[]) AND r.status = ANY($2::text[]) AND rl.kind = 'MERCHANDISE' AND rl.order_line_id IS NOT NULL
+        GROUP BY rl.order_line_id`,
+      [ids, used],
+    );
+    const orderUse = await this.db.query<{ order_id: string; amount: number }>(
+      `SELECT order_id, COALESCE(sum(amount_minor), 0)::bigint AS amount FROM refunds
+        WHERE order_id = ANY($1::uuid[]) AND status = ANY($2::text[]) GROUP BY order_id`,
+      [ids, used],
+    );
+    const allocations = await this.db.query<{ order_id: string; amount_minor: number }>(
+      `SELECT order_id, amount_minor FROM order_payment_allocations WHERE order_id = ANY($1::uuid[])`,
+      [ids],
+    );
+    const attempts = await this.db.query<{ checkout_id: string; id: string; amount_minor: number; status: string; used: number }>(
+      `SELECT pa.checkout_id, pa.id, pa.amount_minor, pa.status,
+              COALESCE((SELECT sum(r.amount_minor) FROM refunds r WHERE r.payment_attempt_id = pa.id AND r.status = ANY($2::text[])), 0)::bigint AS used
+         FROM payment_attempts pa WHERE pa.checkout_id = ANY($1::uuid[]) AND pa.applied_to_checkout`,
+      [[...new Set(rows.map((r) => r.checkout_id as string))], used],
+    );
+    const out = new Map<string, { orderMinor: number; lines: Map<string, number> }>();
+    for (const o of rows) {
+      const attempt = attempts.find((a) => a.checkout_id === o.checkout_id);
+      const refundable = !!attempt && (REFUNDABLE_ATTEMPT_STATUSES as readonly string[]).includes(attempt.status) && o.financial_status !== 'DISPUTED';
+      const allocation = allocations.find((a) => a.order_id === o.id);
+      const orderMinor = refundable
+        ? remainingRefundableMinor({
+            orderReceivedMinor: allocation ? Math.min(Number(allocation.amount_minor), Number(o.total_minor)) : Number(o.total_minor),
+            orderUsedMinor: Number(orderUse.find((u) => u.order_id === o.id)?.amount ?? 0),
+            attemptCapturedMinor: Number(attempt!.amount_minor),
+            attemptUsedMinor: Number(attempt!.used),
+          })
+        : 0;
+      const perLine = new Map<string, number>();
+      for (const l of lines.filter((x) => x.order_id === o.id)) {
+        const u = lineUse.find((x) => x.order_line_id === l.id);
+        perLine.set(
+          l.id,
+          refundable
+            ? lineRefundableMinor({
+                id: l.id,
+                variantId: l.variant_id,
+                quantity: l.quantity,
+                paidMinor: Number(l.paid_minor),
+                usedQuantity: Number(u?.quantity ?? 0),
+                usedMinor: Number(u?.amount ?? 0),
+              })
+            : 0,
+        );
+      }
+      out.set(o.id, { orderMinor, lines: perLine });
+    }
+    return out;
   }
 
   // ------------------------------------------------------------------------------------------ fulfillment

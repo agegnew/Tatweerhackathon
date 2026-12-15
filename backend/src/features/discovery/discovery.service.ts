@@ -30,7 +30,7 @@ function visibleBranchAt(alias: string, instantParam: string): string {
 /** Category list on the business itself or on any ACTIVE catalog product (case-insensitive). */
 function categoryMatch(categoriesParam: string): string {
   return `(lower(b.category) = ANY(${categoriesParam}::text[])
-    OR EXISTS (SELECT 1 FROM products pc WHERE pc.business_id = b.id AND pc.status = 'ACTIVE'
+    OR EXISTS (SELECT 1 FROM products pc WHERE pc.business_id = b.id AND pc.status = 'ACTIVE' AND NOT pc.moderation_hidden
                 AND lower(pc.category) = ANY(${categoriesParam}::text[])))`;
 }
 
@@ -55,7 +55,8 @@ function eligibleChallengeIds(fromParam: string, toParam: string): string {
 }
 
 const BUSINESS_CATEGORIES = `ARRAY(SELECT DISTINCT cat FROM (
-     SELECT b.category AS cat UNION SELECT pcat.category FROM products pcat WHERE pcat.business_id = b.id AND pcat.status = 'ACTIVE'
+     SELECT b.category AS cat UNION SELECT pcat.category FROM products pcat
+      WHERE pcat.business_id = b.id AND pcat.status = 'ACTIVE' AND NOT pcat.moderation_hidden
    ) cats ORDER BY cat LIMIT 20)`;
 
 export interface BusinessListQuery {
@@ -152,7 +153,7 @@ export class DiscoveryService {
       // Discoverable while it has a visible location or an active catalog (02-FEATURES §2).
       `(EXISTS (SELECT 1 FROM branches vb WHERE vb.business_id = b.id AND ${visibleBranchAt('vb', '$1')})
         OR EXISTS (SELECT 1 FROM products vp JOIN product_variants vv ON vv.product_id = vp.id AND vv.business_id = vp.business_id
-                    WHERE vp.business_id = b.id AND vp.status = 'ACTIVE' AND vv.active))`,
+                    WHERE vp.business_id = b.id AND vp.status = 'ACTIVE' AND NOT vp.moderation_hidden AND vv.active))`,
     ];
     if (query.regionId) where.push(`b.region_id = ${p(query.regionId)}`);
     if (query.categories?.length) where.push(categoryMatch(p(query.categories)));
@@ -161,7 +162,7 @@ export class DiscoveryService {
       where.push(`(b.name_en ILIKE ${like} ESCAPE '\\' OR b.name_ar ILIKE ${like} ESCAPE '\\'
         OR b.description_en ILIKE ${like} ESCAPE '\\' OR b.description_ar ILIKE ${like} ESCAPE '\\'
         OR b.category ILIKE ${like} ESCAPE '\\'
-        OR EXISTS (SELECT 1 FROM products qp WHERE qp.business_id = b.id AND qp.status = 'ACTIVE'
+        OR EXISTS (SELECT 1 FROM products qp WHERE qp.business_id = b.id AND qp.status = 'ACTIVE' AND NOT qp.moderation_hidden
                     AND (qp.name_en ILIKE ${like} ESCAPE '\\' OR qp.name_ar ILIKE ${like} ESCAPE '\\')))`);
     }
     const cursor = stringCursor(query.cursor);
@@ -272,10 +273,10 @@ export class DiscoveryService {
       hours: (schedule?.hours ?? []).slice(0, 30),
       status: 'ACTIVE',
       version: Number(row.branch_version),
+      isOpenNow: !!schedule && isOpenAt(schedule, now),
     };
     if (row.valid_from) branch.validFrom = new Date(row.valid_from).toISOString();
     if (row.valid_until) branch.validUntil = new Date(row.valid_until).toISOString();
-    if (schedule && isOpenAt(schedule, now)) branch.isOpenNow = true;
     return {
       business: toPublicBusiness(row, this.mediaBase),
       branch,
@@ -325,7 +326,7 @@ export class DiscoveryService {
       `SELECT p.business_id, p.id, p.category, p.name_en, p.name_ar, min(v.price_minor) AS min_price
          FROM products p
          JOIN product_variants v ON v.product_id = p.id AND v.business_id = p.business_id AND v.active
-        WHERE p.business_id = ANY($1::uuid[]) AND p.status = 'ACTIVE'
+        WHERE p.business_id = ANY($1::uuid[]) AND p.status = 'ACTIVE' AND NOT p.moderation_hidden
         GROUP BY p.business_id, p.id
         ORDER BY p.business_id, min_price, p.id`,
       [businessIds],

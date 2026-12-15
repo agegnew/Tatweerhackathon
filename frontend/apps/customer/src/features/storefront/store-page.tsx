@@ -2,56 +2,82 @@
 
 import Link from 'next/link';
 import { use, useMemo } from 'react';
-import { ApiError, errorMessage, type Page } from '@/core/api';
+import { LocalizedText, useFormat, useLocale, useT } from '@liwa/i18n';
+import { ApiError, type Page } from '@/core/api';
 import { cart, cartCount, cartEstimateMinor, useCart } from '@/core/cart';
-import { closesToday, hoursSummary, money, text } from '@/core/format';
-import { businessArabic, businessPhoto, photoUrl, productPhoto } from '@/core/photos';
-import { IconBag, IconChevronLeft, IconMinus, IconNavigate, IconPlus, IconShield } from '@/core/ui/icons';
+import { hoursSummary } from '@/core/format';
+import { businessArabic, businessPhoto } from '@/core/photos';
+import { ICON_FLIP_RTL, IconBag, IconChevronLeft, IconMinus, IconNavigate, IconPlus, IconShield } from '@/core/ui/icons';
 import u from '@/core/ui/ui.module.css';
 import { useApi } from '@/core/use-api';
-import { businessName, directionsUrl, productName, type Branch, type Business, type Product, type Variant } from '@/features/discovery';
+import {
+  businessImage,
+  businessName,
+  directionsUrl,
+  ErrorNote,
+  isSoldOut,
+  localName,
+  maxQuantity,
+  OpenState,
+  productImage,
+  productName,
+  StallUntil,
+  stockState,
+  useLocationIndex,
+  variantLabel,
+  type Branch,
+  type Business,
+  type Product,
+  type Variant,
+} from '@/features/discovery';
+import { FollowButton } from '@/features/following';
 import { LiwaMap } from '@/features/map';
+import { StoreOffers } from '@/features/offers';
+import { StoreLoyalty } from '@/features/passport';
+import { ReportButton } from '@/features/reports';
+import { RatingFact, StoreReviews, useReviewsVersion } from '@/features/reviews';
+import { storefrontCopy } from './copy';
+import { AlsoAt, StoreContact, StoreUpdates } from './store-extras';
+import { useBasketGuard } from './use-basket-guard';
 import st from './store.module.css';
-
-function stockNote(v: Variant): string {
-  if (v.availableQuantity === null || v.availableQuantity === undefined) return '';
-  if (v.availableQuantity <= 0) return 'Sold out';
-  if (v.availableQuantity < 10) return `Only ${v.availableQuantity} left`;
-  return '';
-}
-
-function variantLabel(product: string, v: Variant): string {
-  const unit = v.unit && v.unit !== 'item' ? ` per ${v.unit}` : '';
-  return product.toLowerCase().includes(v.label.toLowerCase()) ? unit.trim() : `${v.label}${unit}`;
-}
 
 export function StorePage({ params }: { params: Promise<{ businessId: string }> }) {
   const { businessId } = use(params);
-  const biz = useApi<{ data: Business }>(`/businesses/${businessId}`);
+  const t = useT(storefrontCopy);
+  const f = useFormat();
+  const { locale } = useLocale();
+  const reviewsVersion = useReviewsVersion();
+  const biz = useApi<{ data: Business }>(`/businesses/${businessId}${reviewsVersion ? `?v=${reviewsVersion}` : ''}`);
   const branches = useApi<Page<Branch>>(`/businesses/${businessId}/branches`);
   const products = useApi<Page<Product>>(`/businesses/${businessId}/products?limit=50`);
+  const { region, byBusiness, byBranch } = useLocationIndex();
   const basket = useCart();
+  const { guard, sheet } = useBasketGuard(businessId);
 
   const business = biz.data?.data;
-  const name = businessName(business);
-  const ar = businessArabic(business);
+  // The business read has no logo/cover (backend gap B3): the map pin of the same business carries them.
+  const pinned = byBusiness.get(businessId)?.business;
+  const look = business ? { ...business, logo: business.logo ?? pinned?.logo, cover: business.cover ?? pinned?.cover } : undefined;
+  const name = localName(business?.name, locale);
+  const ar = locale === 'en' ? businessArabic(business) : '';
   const branch = branches.data?.data[0];
   const mine = basket && basket.businessId === businessId ? basket : null;
   const photo = businessPhoto(business);
-  const until = closesToday(branch?.hours);
+  const heroSrc = businessImage(look, 'lg');
+  const pinPhoto = businessImage(look, 'sm');
   const pins = useMemo(
-    () => (branch ? [{ id: branch.id, lat: branch.coordinates.latitude, lng: branch.coordinates.longitude, title: branch.name, photo: photoUrl(photo, 'sm') }] : []),
-    [branch, photo],
+    () => (branch ? [{ id: branch.id, lat: branch.coordinates.latitude, lng: branch.coordinates.longitude, title: branch.name, photo: pinPhoto }] : []),
+    [branch, pinPhoto],
   );
 
   if (biz.error) {
     const missing = biz.error instanceof ApiError && biz.error.status === 404;
     return (
       <div className={u.narrow}>
-        <h1 className={u.title}>{missing ? 'This business is not on Liwa' : 'This store could not be loaded'}</h1>
-        <p className={u.muted}>{missing ? 'It may have moved or is no longer verified.' : errorMessage(biz.error)}</p>
+        <h1 className={u.title}>{missing ? t('missingTitle') : t('failedTitle')}</h1>
+        {missing ? <p className={u.muted}>{t('missingBody')}</p> : <ErrorNote error={biz.error} onRetry={biz.reload} />}
         <Link className={u.btn} href="/">
-          Back to the map
+          {t('backToMap')}
         </Link>
       </div>
     );
@@ -61,40 +87,41 @@ export function StorePage({ params }: { params: Promise<{ businessId: string }> 
 
   const setQuantity = (p: Product, v: Variant, quantity: number) => {
     if (!branch || !business) return;
-    if (basket && basket.businessId !== businessId && basket.lines.length > 0) {
-      const ok = window.confirm(`Your order from ${basket.businessName} will be replaced with this one. Continue?`);
-      if (!ok) return;
-    }
-    cart.setQuantity(
-      { businessId, businessName: name, branchId: branch.id, branchName: branch.name },
-      { variantId: v.id, productName: productName(p), label: variantLabel(productName(p), v), unitPriceMinor: v.priceMinor },
-      quantity,
+    guard(() =>
+      cart.setQuantity(
+        // The order keeps the English names, as checkout and reorder expect.
+        { businessId, businessName: businessName(business), branchId: branch.id, branchName: branch.name },
+        { variantId: v.id, productName: productName(p), label: variantLabel(productName(p), v), unitPriceMinor: v.priceMinor },
+        quantity,
+      ),
     );
   };
 
   const items = (products.data?.data ?? []).flatMap((p) => p.variants.filter((v) => v.active).map((v) => ({ p, v })));
   const count = cartCount(mine);
+  const otherBranches = branches.data?.data.slice(1) ?? [];
 
   return (
     <div className={st.store}>
       <header className={st.hero}>
         {business ? (
-          // eslint-disable-next-line @next/next/no-img-element -- placeholder photo until the merchant uploads their own
-          <img className={st.heroPhoto} src={photoUrl(photo)} alt="" />
+          // eslint-disable-next-line @next/next/no-img-element -- merchant cover or a placeholder photo
+          <img className={st.heroPhoto} src={heroSrc} alt="" />
         ) : (
           <span className={`${st.heroPhoto} ${u.skeleton}`} style={{ borderRadius: 0 }} />
         )}
-        <Link href="/" className={`${u.iconButton} ${st.back}`} aria-label="Back to the map">
-          <IconChevronLeft size={22} />
+        <Link href="/" className={`${u.iconButton} ${st.back}`} aria-label={t('backToMap')}>
+          <IconChevronLeft size={22} className={ICON_FLIP_RTL} />
         </Link>
+        {business && <FollowButton businessId={businessId} businessName={name} variant="hero" newsSource="customer-web/store" />}
         <div className={st.heroText}>
           {business?.status === 'VERIFIED' && (
             <span className={st.verified}>
               <IconShield size={15} />
-              Verified family business
+              {t('verified')}
             </span>
           )}
-          {business ? <h1 className={st.name}>{name}</h1> : <span className={u.skeleton} style={{ height: 44, width: 260, opacity: 0.4 }} />}
+          {business ? <h1 className={st.name}>{name}</h1> : <span className={u.skeleton} style={{ height: 44, width: 'min(260px, 70vw)', opacity: 0.4 }} />}
           {ar && (
             <span className={`${u.arabic} ${st.arabic}`} lang="ar">
               {ar}
@@ -106,59 +133,71 @@ export function StorePage({ params }: { params: Promise<{ businessId: string }> 
       <div className={st.layout}>
         <div className={st.content}>
           <div className={st.facts}>
-            {branch && (
-              <span className={st.fact}>
-                <span className={branch.isOpenNow === false ? u.closedDot : u.openDot} />
-                {branch.isOpenNow === false ? 'Closed now' : until ? `Open until ${until}` : 'Open now'}
-              </span>
-            )}
-            {branch && <span className={`${st.fact} ${u.muted}`}>Pickup at {branch.name}</span>}
+            {branch && <OpenState branch={branch} className={st.fact} />}
+            {branch && <span className={`${st.fact} ${u.muted}`}>{t('pickupAt', { branch: branch.name })}</span>}
+            {branch && <StallUntil branch={branch} className={`${st.fact} ${u.muted}`} />}
+            <RatingFact businessId={businessId} className={st.fact} />
           </div>
-          {business?.description && <p className={`${u.small} ${u.muted}`}>{text(business.description)}</p>}
+          {business?.description && <LocalizedText value={business.description} as="p" className={`${u.small} ${u.muted}`} />}
+
+          <StoreOffers businessId={businessId} products={products.data?.data} shopName={name} variant="store" />
 
           <section aria-labelledby="products-title" className={st.section}>
             <div className={u.spread}>
               <h2 id="products-title" className={u.h2}>
-                What they sell
+                {t('whatTheySell')}
               </h2>
-              {products.data && <span className={`${u.caption} ${u.muted}`}>{items.length} items</span>}
+              {products.data && <span className={`${u.caption} ${u.muted}`}>{t('items', { count: items.length })}</span>}
             </div>
-            {products.error && <p className={u.error}>{errorMessage(products.error)}</p>}
+            {products.error && <ErrorNote error={products.error} title={t('productsFailed')} onRetry={products.reload} />}
             <ul className={st.grid}>
               {products.loading && [0, 1, 2, 3].map((i) => <li key={i} className={u.skeleton} style={{ aspectRatio: '3 / 4' }} />)}
               {items.map(({ p, v }, i) => {
                 const q = quantityOf(v.id);
-                const soldOut = v.availableQuantity !== null && v.availableQuantity !== undefined && v.availableQuantity <= 0;
-                const pname = productName(p);
-                const label = variantLabel(pname, v);
-                const note = stockNote(v);
-                const max = v.availableQuantity ?? Infinity;
+                const soldOut = isSoldOut(v);
+                const pname = localName(p.name, locale);
+                const label = variantLabel(pname, v, (unit) => t('perUnit', { unit }));
+                const stock = stockState(v);
+                const note = stock?.kind === 'soldOut' ? t('stock.soldOut') : stock?.kind === 'few' ? t('stock.few', { count: stock.count }) : '';
+                const max = maxQuantity(v);
+                const image = productImage(p, productName(p), photo, 'sm');
+                const href = `/products/${p.id}`;
                 return (
-                  <li key={v.id} className={st.product} style={{ animationDelay: `${i * 50}ms` }}>
+                  <li key={v.id} className={st.product} style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }}>
                     <div className={st.productPhotoWrap}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- placeholder photo until the merchant uploads their own */}
-                      <img className={st.productPhoto} src={photoUrl(productPhoto(pname, photo), 'sm')} alt="" loading="lazy" />
+                      <Link href={href} tabIndex={-1} aria-hidden="true" className={st.productPhotoLink}>
+                        {/* eslint-disable-next-line @next/next/no-img-element -- merchant photo or a placeholder */}
+                        <img className={st.productPhoto} src={image.src} alt="" loading="lazy" />
+                      </Link>
                       {q > 0 ? (
-                        <div className={st.stepper} role="group" aria-label={`Quantity of ${pname}`}>
-                          <button type="button" aria-label={`Remove one ${pname}`} onClick={() => setQuantity(p, v, q - 1)}>
+                        <div className={st.stepper} role="group" aria-label={t('quantityOf', { name: pname })}>
+                          <button type="button" aria-label={t('removeOne', { name: pname })} onClick={() => setQuantity(p, v, q - 1)}>
                             <IconMinus size={16} />
                           </button>
                           <output aria-live="polite">{q}</output>
-                          <button type="button" aria-label={`Add one more ${pname}`} disabled={q >= max} onClick={() => setQuantity(p, v, q + 1)}>
+                          <button type="button" aria-label={t('addOneMore', { name: pname })} disabled={q >= max} onClick={() => setQuantity(p, v, q + 1)}>
                             <IconPlus size={16} />
                           </button>
                         </div>
                       ) : (
-                        <button type="button" className={st.add} disabled={soldOut || !branch} onClick={() => setQuantity(p, v, 1)} aria-label={soldOut ? `${pname} is sold out` : `Add ${pname} to your order`}>
+                        <button
+                          type="button"
+                          className={st.add}
+                          disabled={soldOut || !branch}
+                          onClick={() => setQuantity(p, v, 1)}
+                          aria-label={soldOut ? t('soldOutLabel', { name: pname }) : t('addLabel', { name: pname })}
+                        >
                           <IconPlus size={20} />
                         </button>
                       )}
                     </div>
                     <div className={st.productText}>
-                      <span className={st.productName}>{pname}</span>
+                      <Link href={href} className={st.productName}>
+                        {pname}
+                      </Link>
                       {label && <span className={`${u.caption} ${u.muted}`}>{label}</span>}
                       <span className={st.price}>
-                        {money(v.priceMinor)}
+                        {f.money(v.priceMinor)}
                         {note && <span className={st.stock}>{note}</span>}
                       </span>
                     </div>
@@ -166,36 +205,50 @@ export function StorePage({ params }: { params: Promise<{ businessId: string }> 
                 );
               })}
             </ul>
-            {products.data && items.length === 0 && <p className={u.notice}>This business has not listed products yet. Visit the stall to see what is on offer.</p>}
+            {products.data && items.length === 0 && <p className={u.notice}>{t('noProducts')}</p>}
           </section>
+
+          <StoreUpdates businessId={businessId} shopName={name} regionId={business?.regionId ?? region?.id} poster={heroSrc} byBusiness={byBusiness} byBranch={byBranch} />
+
+          {business && <StoreReviews businessId={businessId} businessName={name} />}
 
           {branch && (
             <section aria-labelledby="pickup-title" className={st.section}>
               <h2 id="pickup-title" className={u.h2}>
-                Pickup point
+                {t('pickupPoint')}
               </h2>
               <div className={st.pickup}>
                 <div className={st.miniMap}>
-                  <LiwaMap places={pins} interactive={false} label={`Map of ${branch.name}`} />
+                  <LiwaMap places={pins} interactive={false} label={t('mapOf', { place: branch.name })} />
                 </div>
                 <div className={st.pickupText}>
                   <strong>{branch.name}</strong>
                   <span className={`${u.small} ${u.muted}`}>{branch.publicAddress}</span>
                   <span className={`${u.small} ${u.muted}`}>{hoursSummary(branch.hours)}</span>
-                  <a className={`${u.btn} ${u.btnSecondary} ${u.btnSmall}`} href={directionsUrl(branch.coordinates.latitude, branch.coordinates.longitude)} target="_blank" rel="noreferrer" style={{ justifySelf: 'start', marginTop: '0.5rem' }}>
-                    <IconNavigate size={16} />
-                    Directions
+                  <a className={`${u.btn} ${u.btnSecondary} ${st.directions}`} href={directionsUrl(branch.coordinates.latitude, branch.coordinates.longitude)} target="_blank" rel="noreferrer">
+                    <IconNavigate size={18} />
+                    {t('directions')}
                   </a>
                 </div>
               </div>
+              <StoreLoyalty businessId={businessId} />
             </section>
+          )}
+
+          <AlsoAt branches={otherBranches} />
+          <StoreContact contact={business?.publicContact} />
+
+          {business && (
+            <div className={st.report}>
+              <ReportButton resourceType="BUSINESS" resourceId={businessId} />
+            </div>
           )}
         </div>
 
         <aside className={st.aside} aria-labelledby="order-title">
           <div className={`${u.card} ${u.cardPad}`}>
             <h2 id="order-title" className={u.h3}>
-              Your order
+              {t('yourOrder')}
             </h2>
             {mine && mine.lines.length > 0 ? (
               <>
@@ -205,42 +258,41 @@ export function StorePage({ params }: { params: Promise<{ businessId: string }> 
                       <span className={u.small}>
                         {l.quantity} × {l.productName}
                       </span>
-                      <span className={`${u.small} ${u.tabular}`}>{money(l.unitPriceMinor * l.quantity)}</span>
+                      <span className={`${u.small} ${u.tabular}`}>{f.money(l.unitPriceMinor * l.quantity)}</span>
                     </li>
                   ))}
                 </ul>
                 <div className={u.total}>
-                  <span>Estimated total</span>
-                  <span className={u.tabular}>{money(cartEstimateMinor(mine))}</span>
+                  <span>{t('estimatedTotal')}</span>
+                  <span className={u.tabular}>{f.money(cartEstimateMinor(mine))}</span>
                 </div>
                 <Link className={`${u.btn} ${u.btnBlock}`} href="/checkout">
-                  Check out for pickup
+                  {t('checkout')}
                 </Link>
-                <span className={u.hint}>The merchant confirms the price when you place the order.</span>
+                <span className={u.hint}>{t('confirmHint')}</span>
               </>
             ) : (
-              <p className={`${u.small} ${u.muted}`}>Add what you would like, then collect it at the pickup point. Every purchase stamps your Liwa passport.</p>
+              <p className={`${u.small} ${u.muted}`}>{t('orderEmpty')}</p>
             )}
           </div>
         </aside>
       </div>
 
       {count > 0 && (
-        <div className={st.orderBar}>
+        <div className={st.orderBar} data-floating-bar>
           <span className={st.orderBarText}>
             <IconBag size={20} />
             <span>
-              <strong>
-                {count} {count === 1 ? 'item' : 'items'}
-              </strong>
-              <span className={st.orderBarTotal}>{money(cartEstimateMinor(mine))}</span>
+              <strong>{t('items', { count })}</strong>
+              <span className={st.orderBarTotal}>{f.money(cartEstimateMinor(mine))}</span>
             </span>
           </span>
           <Link className={`${u.btn} ${st.orderBarButton}`} href="/checkout">
-            Review order
+            {t('reviewOrder')}
           </Link>
         </div>
       )}
+      {sheet}
     </div>
   );
 }

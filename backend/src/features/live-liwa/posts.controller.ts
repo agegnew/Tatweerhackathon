@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, Patch, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, HttpCode, Param, Patch, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { parseIfMatch, setEtag } from '../../core/http/etag';
 import { Idempotent } from '../../core/http/idempotency';
@@ -114,8 +114,27 @@ export class FeedController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const followerUserId = query.following ? requireUserId(actor) : undefined;
-    const page = await this.feed.listFeed({ regionId: query.regionId, followerUserId, cursor: query.cursor, limit: query.limit });
+    const page = await this.feed.listFeed({
+      regionId: query.regionId,
+      followerUserId,
+      businessId: query.businessId,
+      cursor: query.cursor,
+      limit: query.limit,
+    });
     res.setHeader('Cache-Control', followerUserId ? 'private, no-store' : 'public, max-age=60');
     return list(page.items, page.nextCursor);
+  }
+}
+
+/** Public single post page (getPublicPost): a shared or notified post link. */
+@Controller('posts')
+export class PublicPostsController {
+  constructor(private readonly feed: FeedService) {}
+
+  /** Public; a live post (status PUBLISHED) or one whose window ended (status EXPIRED). Others are 404. */
+  @Get(':postId')
+  @Header('Cache-Control', 'public, max-age=60')
+  async getPublicPost(@Param('postId') postId: string) {
+    return ok(await this.feed.getPublicPost(postId));
   }
 }
