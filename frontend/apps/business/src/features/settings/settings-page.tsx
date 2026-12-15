@@ -34,6 +34,9 @@ export function SettingsPage() {
     <div className={p.form}>
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
 
+      {/* New-order phone calls first: the one switch an owner comes here for during the festival. */}
+      {biz.can('business.profile.write') && <OrderCallCard />}
+
       <section className={p.card} aria-labelledby="set-shop">
         <div className={p.rowBetween}>
           <h2 id="set-shop" className={p.cardTitle}>
@@ -82,8 +85,6 @@ export function SettingsPage() {
       </section>
 
       <Storefront />
-
-      {biz.can('business.profile.write') && <OrderCallCard />}
 
       {biz.can('branches.read') && (
         <section className={p.card} aria-labelledby="set-locations">
