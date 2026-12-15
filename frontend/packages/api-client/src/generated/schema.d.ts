@@ -387,7 +387,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List special days (closures and changed hours) of a branch
+         * @description Special days of one branch from `from` (default branch-local today) onwards, soonest first. Keyset-paginated by local date.
+         */
+        get: operations["listBranchExceptions"];
         put?: never;
         /**
          * Set local closure/open-hour override
@@ -395,6 +399,26 @@ export interface paths {
          */
         post: operations["setBranchException"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/businesses/{businessId}/branches/{branchId}/exceptions/{localDate}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove the special day of one local date
+         * @description Deletes the closure/override of one branch-local date so the weekly hours apply again (audited). Only today or a future date (422 DATE_IN_PAST); 404 when that date has no special day. `reference` is the removed exception id.
+         */
+        delete: operations["removeBranchException"];
         options?: never;
         head?: never;
         patch?: never;
@@ -664,6 +688,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/posts/{postId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one public post (shared or notified link)
+         * @description The same Post projection as a feed item (with `business`). A live post has status PUBLISHED; a post whose window ended stays readable with status EXPIRED (its media is omitted if no longer publishable). Drafts, scheduled, unpublished or moderation-hidden posts and posts of non-verified businesses are 404. Cache-Control public, max-age=60.
+         */
+        get: operations["getPublicPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which optional AI features clients should offer
+         * @description Booleans only (no provider, model or quota detail) so clients hide AI entry points instead of showing a button that answers 503. A true value is a hint; per-caller rate limits still apply. Cache-Control public, max-age=30.
+         */
+        get: operations["getFeatures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/guide/messages": {
         parameters: {
             query?: never;
@@ -895,7 +959,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Recent checkouts of the business, newest first
+         * @description Lets a sale be resumed on another device (B2). Branch-scoped like the orders list (members limited to some branches see only those). OPEN checkouts past their stock hold are expired first, so OPEN always means still payable. Items are merchant views (they carry payer).
+         */
+        get: operations["listBusinessCheckouts"];
         put?: never;
         /**
          * Create draft POS sale
@@ -1026,6 +1094,26 @@ export interface paths {
         get: operations["getPayerCheckout"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/{checkoutId}/receipt-claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receipt claim proof for the guest who paid
+         * @description B3. The guest session bound as payer of a PAID checkout (paid by card, wallet or at the counter) gets the same one-time receipt claim proof that confirmManualPayment returns for an unbound sale, so the customer app opens /claim#<token>, signs in and claims. Issuing revokes any earlier unclaimed proof of the checkout. A signed-in payer already owns the orders (409 RECEIPT_ALREADY_CLAIMED); anyone else gets 404.
+         */
+        post: operations["issuePayerReceiptClaim"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1416,6 +1504,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/businesses/{businessId}/management/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Merchant's review inbox with moderation state and replies
+         * @description PUBLISHED and moderation-HIDDEN reviews of the business (author-removed ones are gone), newest first, with `reply: {body, repliedAt} | null`. The page carries `unansweredCount` over the whole inbox. Cache-Control no-store.
+         */
+        get: operations["listManagedReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/passport": {
         parameters: {
             query?: never;
@@ -1527,7 +1635,7 @@ export interface paths {
         put?: never;
         /**
          * Activate funded reward capacity and terms
-         * @description Activate funded reward capacity and terms
+         * @description Activate funded reward capacity and terms. Rewards are earned only by completing a challenge, so a reward with no linked challengeId is rejected with 422 REWARD_NEEDS_CHALLENGE (B9).
          */
         post: operations["activateMerchantReward"];
         delete?: never;
@@ -1570,6 +1678,46 @@ export interface paths {
          * @description Release own unconfirmed reward reservation
          */
         post: operations["cancelRedemption"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reward-redemptions/{redemptionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read own reward redemption
+         * @description B8. The reward owner's redemption with the reward summary. A RESERVED proof past its expiry reads EXPIRED. The proof (redemptionToken) is never returned again.
+         */
+        get: operations["getMyRedemption"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/businesses/{businessId}/reward-redemptions/{redemptionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a redemption at the redeeming business
+         * @description B8. Lets the counter show what a scanned reward code is for before confirming it. It returns ids, status, expiry and the reward summary only, never the customer or the proof. A RESERVED proof past its expiry reads EXPIRED.
+         */
+        get: operations["getBusinessRedemption"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1650,6 +1798,26 @@ export interface paths {
          * @description Creates pending check-in; scanning or GPS alone never issues a stamp. Staff confirms presence. One check-in record per customer/branch/Asia-Dubai local date.
          */
         post: operations["requestVisitCheckin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/visit-checkins/{checkinId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read my own visit check-in status
+         * @description The caller's own check-in (another visitor's or an unknown id is 404), polled after scanning until staff confirm or reject. Private; Cache-Control no-store.
+         */
+        get: operations["getMyVisitCheckin"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1827,7 +1995,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Whether I follow this business
+         * @description Storefront Follow button state. An unknown or hidden business reads `following: false`; nothing about it is revealed.
+         */
+        get: operations["getFollowStatus"];
         /**
          * Follow a business without marketing consent
          * @description Follow a business without marketing consent
@@ -1902,6 +2074,26 @@ export interface paths {
         get: operations["listNotifications"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark all my in-app notifications read
+         * @description Marks every delivered in-app notice of the caller read (idempotent); `updated` is how many changed now.
+         */
+        post: operations["markAllNotificationsRead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3268,6 +3460,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/regions/{regionId}/campaigns/{campaignId}/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live publication checklist of the latest campaign version
+         * @description Read-only. The same evaluation publishCampaign enforces, for the latest version (hub operator, recorded funding, the economics proof and every open gate), so any administrator device shows the same checklist. code is the error publishCampaign would fail with now (null when ready).
+         */
+        get: operations["getCampaignReadiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/regions/{regionId}/campaigns/{campaignId}/participations": {
         parameters: {
             query?: never;
@@ -3665,6 +3877,16 @@ export interface components {
         Page: {
             nextCursor: string | null;
         };
+        FollowStatus: {
+            following: boolean;
+        };
+        /** @description Optional AI features clients should offer right now (hints; per-caller rate limits still apply). */
+        FeatureFlags: {
+            /** @description Liwa Guide chat and route assistant. */
+            aiGuide: boolean;
+            /** @description Merchant AI draft assistance. */
+            aiDrafts: boolean;
+        };
         Csrf: {
             csrfToken: string;
             /** Format: date-time */
@@ -3774,8 +3996,10 @@ export interface components {
             ratingAverage?: number | null;
             ratingCount?: number;
             isDemo?: boolean;
-            logo?: components["schemas"]["PublicMedia"];
-            cover?: components["schemas"]["PublicMedia"];
+            /** @description Approved logo of this business, or null when none is set or it is not publishable. Always present on getBusiness, getManagedBusiness and the owner's business commands; omitted by admin projections. */
+            logo?: components["schemas"]["PublicMedia"] | null;
+            /** @description Approved cover image of this business, or null. Same presence rules as logo. */
+            cover?: components["schemas"]["PublicMedia"] | null;
         };
         Membership: {
             /** Format: uuid */
@@ -3791,6 +4015,11 @@ export interface components {
             allBranches: boolean;
             /** @enum {string} */
             status: "ACTIVE" | "REVOKED";
+            /** @description Who the member is, for team screens. The full phone number or email address is never returned; contactHint is masked (e.g. ca•••@example.invalid, +97150•••4567). */
+            member?: {
+                displayName: string;
+                contactHint: string | null;
+            };
         };
         AccessContext: {
             businessMemberships: components["schemas"]["Membership"][];
@@ -3819,6 +4048,17 @@ export interface components {
             status: "PENDING" | "ACCEPTED" | "REVOKED";
             /** @enum {string} */
             deliveryStatus: "QUEUED" | "SIMULATED" | "SENT";
+            /** @enum {string} */
+            role?: "MANAGER" | "STAFF";
+            /** @description Effective permissions the invitee gets on acceptance (role defaults plus explicit grants). */
+            permissions?: string[];
+            allBranches?: boolean;
+            /** @description Branch scope when allBranches is false; empty when allBranches is true. */
+            branchIds?: string[];
+            /** @description Masked invited phone number or email address (e.g. ca•••@example.invalid). Never the full value. */
+            destinationHint?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
         };
         MembershipPatch: {
             permissions?: string[];
@@ -3885,6 +4125,7 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "HIDDEN" | "CLOSED";
             version: number;
+            /** @description Whether the branch is open at response time. Always present on map locations (false when closed or without hours). */
             isOpenNow?: boolean;
         };
         BranchExceptionInput: {
@@ -3897,6 +4138,24 @@ export interface components {
                 closesNextDay: boolean;
             }[];
             reason?: string;
+        };
+        /** @description A closure or changed opening hours of one branch-local date (a "special day"). */
+        BranchException: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            branchId: string;
+            /** Format: date */
+            localDate: string;
+            closed: boolean;
+            intervals: {
+                opensLocal: string;
+                closesLocal: string;
+                closesNextDay: boolean;
+            }[];
+            reason?: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
         VariantInput: {
             sku: string;
@@ -3960,6 +4219,12 @@ export interface components {
             variants: components["schemas"]["Variant"][];
             version: number;
             media: components["schemas"]["PublicMedia"][];
+            /** @description Managed reads only (catalog and the merchant's product commands). A regional moderation HIDE in force with its reason, or null. A hidden product is absent from every public read whatever its status. */
+            moderation?: {
+                /** @constant */
+                hidden: true;
+                reason: string;
+            } | null;
         };
         Inventory: {
             /** Format: uuid */
@@ -4062,6 +4327,13 @@ export interface components {
             /** @enum {string} */
             status: "DRAFT" | "PUBLISHED" | "HIDDEN" | "EXPIRED";
             media?: components["schemas"]["PublicMedia"];
+            /** @description Public reads only (listFeed, getPublicPost) — the publishing business. */
+            business?: {
+                /** Format: uuid */
+                id: string;
+                name: components["schemas"]["LocalizedText"];
+                slug: string;
+            };
         };
         /** @description Published event must have an eligible branchId or a publicAddress with coordinates; draft may be incomplete. Never reveal private producer home automatically. */
         EventInput: {
@@ -4291,6 +4563,8 @@ export interface components {
             discountMinor: number;
             paidAllocationMinor: number;
             taxIncludedMinor: number;
+            /** @description Merchant order views only. What can still be refunded for this line (its paid allocation minus completed and open refunds), capped by the order's refundableMinor. */
+            refundableMinor?: number;
         };
         Checkout: {
             /** Format: uuid */
@@ -4316,6 +4590,14 @@ export interface components {
             orderIds?: string[];
             /** @enum {string} */
             loyaltyStatus?: "UNCLAIMED" | "PENDING_PAYMENT" | "PENDING_FULFILLMENT" | "PENDING_SYNC" | "AWARDED" | "INELIGIBLE";
+            /** @description Selling branch (stall) name frozen in the checkout snapshot; null for a Liwa Box (no single branch). */
+            branchDisplayName?: string | null;
+            /** @description Merchant views only (create, edit, get, open, refresh-link, list, confirm-manual-payment and a merchant cancel). Whether a customer scanned and claimed this checkout, and when; never who the payer is. */
+            payer?: {
+                bound: boolean;
+                /** Format: date-time */
+                boundAt: string | null;
+            };
             isSimulated: boolean;
         };
         CheckoutLink: {
@@ -4325,6 +4607,8 @@ export interface components {
             /** @enum {string} */
             claimState: "UNCLAIMED" | "CLAIMED_BY_YOU" | "CLAIMED_BY_OTHER";
             businessDisplayName: string;
+            /** @description The selling branch (stall) name, e.g. "Demo collection point"; null for a Liwa Box. */
+            branchDisplayName?: string | null;
         };
         OpenedCheckout: {
             checkout: components["schemas"]["Checkout"];
@@ -4408,6 +4692,8 @@ export interface components {
             /** Format: uuid */
             businessId: string;
             /** Format: uuid */
+            branchId?: string;
+            /** Format: uuid */
             checkoutId: string;
             /** Format: uuid */
             orderGroupId?: string;
@@ -4433,6 +4719,14 @@ export interface components {
             /** @enum {string} */
             paymentMethod?: "CASH" | "EXTERNAL_CARD" | "PROVIDER_CARD" | "APPLE_PAY" | "GOOGLE_PAY" | "DEMO_WALLET";
             version: number;
+            /** @description Merchant views only. Money still refundable on this order; completed and open refunds count as used, bounded by the captured payment. 0 when nothing can be refunded (no captured payment, or disputed). */
+            refundableMinor?: number;
+            /** @description Merchant views of a Liwa Box child order only. The campaign and this merchant's payout frozen at payment (simulated; not the buyer allocation). */
+            box?: {
+                /** Format: uuid */
+                campaignId: string;
+                payoutMinor: number;
+            };
             fulfillment: components["schemas"]["FulfillmentView"];
         };
         Receipt: {
@@ -4441,11 +4735,21 @@ export interface components {
             issuedAt: string;
             seller: components["schemas"]["Business"];
             taxLabel?: string;
+            /**
+             * @description How the sale was paid, from the frozen receipt header.
+             * @enum {string}
+             */
+            paymentMethod?: "CASH" | "EXTERNAL_CARD" | "PROVIDER_CARD" | "APPLE_PAY" | "GOOGLE_PAY" | "DEMO_WALLET";
+            /** @description The selling branch name frozen at payment. */
+            branchName?: string;
             refunds: {
                 /** Format: uuid */
                 refundId: string;
                 amountMinor: number;
                 status: string;
+                reason?: string;
+                /** Format: date-time */
+                confirmedAt?: string;
             }[];
             isDemo: boolean;
         };
@@ -4508,6 +4812,33 @@ export interface components {
             reply?: string;
             /** @enum {string} */
             status: "PUBLISHED" | "HIDDEN" | "REMOVED_BY_AUTHOR";
+        };
+        /** @description A review as the merchant sees it in the review inbox (never the reviewer's order or contact). */
+        ManagedReview: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            businessId: string;
+            authorDisplayName: string;
+            rating: number;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            assurance: "MERCHANT_CONFIRMED" | "PROVIDER_VERIFIED" | "SIMULATED";
+            purchaseRefunded: boolean;
+            /** @enum {string} */
+            status: "PUBLISHED" | "HIDDEN";
+            reply: {
+                body: string;
+                /** Format: date-time */
+                repliedAt: string;
+            } | null;
+        };
+        ReviewInboxPage: {
+            nextCursor: string | null;
+            /** @description Reviews in the inbox still waiting for a reply (whole inbox, not just this page). */
+            unansweredCount: number;
         };
         /** @description Private owned-passport projection; orderId may be included for purchase receipts. Do not expose private source identifiers on public profiles. */
         Stamp: {
@@ -4662,6 +4993,12 @@ export interface components {
             status: "RESERVED" | "CONFIRMED" | "RELEASED" | "EXPIRED" | "REVERSED";
             /** Format: date-time */
             expiresAt: string;
+            /** @description What is being redeemed, from the grant's frozen terms (reserve, cancel, confirm and both reads). */
+            reward?: {
+                title: components["schemas"]["LocalizedText"];
+                /** @enum {string} */
+                kind: "DISCOUNT" | "PRODUCT" | "EXPERIENCE";
+            };
             redemptionToken?: string;
         };
         VisitProof: {
@@ -4679,6 +5016,11 @@ export interface components {
             token: string;
             /** Format: date-time */
             expiresAt: string;
+            /**
+             * Format: uri
+             * @description Customer-app link to encode in the on-site QR (`{PUBLIC_APP_BASE_URL}/visit#{token}`; the token is in the fragment, so it never reaches servers or Referer headers).
+             */
+            url?: string;
         };
         Checkin: {
             /** Format: uuid */
@@ -4691,6 +5033,31 @@ export interface components {
             localDate: string;
             /** Format: uuid */
             stampId?: string;
+        };
+        /** @description The visitor's own check-in, polled after scanning until staff decide. No staff identity. */
+        MyVisitCheckin: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            businessId: string;
+            /** Format: uuid */
+            branchId: string;
+            /** @enum {string} */
+            status: "PENDING_CONFIRMATION" | "CONFIRMED" | "REJECTED";
+            /** Format: date */
+            localDate: string;
+            /**
+             * Format: uuid
+             * @description Present once CONFIRMED and a stamp was added.
+             */
+            stampId?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When staff confirmed or rejected it; null while PENDING_CONFIRMATION.
+             */
+            decidedAt: string | null;
         };
         OfferRules: {
             eligibleVariantIds: string[];
@@ -4732,6 +5099,11 @@ export interface components {
             /** @enum {string} */
             status: "DRAFT" | "PUBLISHED" | "PAUSED" | "ENDED" | "ARCHIVED";
             version: number;
+            /** @description Managed views only (list, create, update, publish, pause). Checkouts that used the offer across all its versions; applied = paid, reserved = still holding a place (open, payment pending or paid but not yet applied). Counts only, never who. */
+            usage?: {
+                applied: number;
+                reserved: number;
+            };
         };
         BoxRules: {
             itemCount: number;
@@ -4839,6 +5211,47 @@ export interface components {
                 payoutPerUnitMinor: number;
                 maxPerBox: number;
             }[];
+            /** @description listParticipations items only. Campaign name, kind, observed status (a published campaign past its end reads ENDED) and the participation version's window. */
+            campaign?: {
+                name: components["schemas"]["LocalizedText"];
+                /** @enum {string} */
+                kind: "BOX" | "CHALLENGE" | "RETURN_EVENT" | "PROMOTION";
+                /** @enum {string} */
+                status: "DRAFT" | "INVITING" | "READY" | "PUBLISHED" | "PAUSED" | "ENDED" | "CANCELLED";
+                /** Format: date-time */
+                startsAt: string;
+                /** Format: date-time */
+                endsAt: string;
+            };
+            /** @description Participation lists only (merchant and admin). The participating business's public name. */
+            businessName?: components["schemas"]["LocalizedText"];
+        };
+        CampaignReadiness: {
+            /** Format: uuid */
+            campaignId: string;
+            version: number;
+            ready: boolean;
+            /** @enum {string|null} */
+            code: "CAMPAIGN_NOT_READY" | "ECONOMICS_NOT_VALIDATED" | "UNFUNDED_CAMPAIGN" | null;
+            operatorAssigned: boolean;
+            funding: {
+                committedMinor: number;
+                commitments: number;
+            };
+            economics: {
+                /** @enum {string} */
+                status: "VALIDATED" | "STALE" | "NOT_VALIDATED";
+                /** Format: date-time */
+                validatedAt: string | null;
+                costUpperBoundMinor: number | null;
+            };
+            issues: ({
+                /** @enum {string} */
+                gate: "KIND" | "TERMS" | "WINDOW" | "ACCEPTANCES" | "OPERATOR" | "ECONOMICS" | "FUNDING";
+                reason: string;
+            } & {
+                [key: string]: unknown;
+            })[];
         };
         FundingInput: {
             funderName: string;
@@ -4899,6 +5312,12 @@ export interface components {
             status: "PENDING" | "ELIGIBLE" | "SIMULATED_PAID" | "HELD" | "REVERSED";
             /** @constant */
             isSimulated: true;
+            /** @description The business's public name (display only). */
+            businessName?: components["schemas"]["LocalizedText"];
+            /** @description Reference of the merchant child order this statement pays. */
+            orderReference?: string;
+            /** @description Reference of the Liwa Box (order group) the child order belongs to. */
+            orderGroupReference?: string;
         };
         ConsentInput: {
             /** Format: uuid */
@@ -4947,6 +5366,22 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             read: boolean;
+            /** @description Who sent a MARKETING message (merchant or regional community team, current public name); null for operational notices. */
+            sender: {
+                /** @enum {string} */
+                type: "BUSINESS" | "REGION";
+                /** Format: uuid */
+                id: string;
+                name: components["schemas"]["LocalizedText"];
+            } | null;
+        };
+        NotificationPage: {
+            nextCursor: string | null;
+            /** @description Unread delivered in-app notices in the whole inbox (bell badge), not just this page. */
+            unreadCount: number;
+        };
+        NotificationsReadAll: {
+            updated: number;
         };
         NewsletterInput: {
             /** @enum {string} */
@@ -4972,6 +5407,12 @@ export interface components {
             /** @enum {string} */
             status: "DRAFT" | "SCHEDULED" | "SENDING" | "SENT" | "CANCELLED";
             eligibleRecipientCount: number;
+            /** @description Delivery outcomes so far (aggregate counts only). Present once sending started (SENDING, SENT, CANCELLED); absent while DRAFT or SCHEDULED. sent = delivered, failed = failed after bounded retries, suppressed = consent withdrawn, opted out or no destination. */
+            delivery?: {
+                sent: number;
+                failed: number;
+                suppressed: number;
+            };
         };
         DemoWallet: {
             /** Format: uuid */
@@ -5125,6 +5566,10 @@ export interface components {
                 maximumPerBox: number;
                 availableQuantity: number;
             }[];
+            /** @description BOX campaigns with a box cap. Boxes still available on the served version (cap minus reserved and sold). Indicative (public reads are briefly cached); reserving a box stays the authority (409 CAMPAIGN_SOLD_OUT). */
+            remainingBoxes?: number;
+            /** @description True when remainingBoxes is 0. Present together with remainingBoxes. */
+            soldOut?: boolean;
         };
         PublicRewardDefinition: {
             /** Format: uuid */
@@ -5449,6 +5894,8 @@ export type Coordinates = components['schemas']['Coordinates'];
 export type Error = components['schemas']['Error'];
 export type Ack = components['schemas']['Ack'];
 export type Page = components['schemas']['Page'];
+export type FollowStatus = components['schemas']['FollowStatus'];
+export type FeatureFlags = components['schemas']['FeatureFlags'];
 export type Csrf = components['schemas']['Csrf'];
 export type OtpRequest = components['schemas']['OtpRequest'];
 export type OtpChallenge = components['schemas']['OtpChallenge'];
@@ -5470,6 +5917,7 @@ export type HoursInterval = components['schemas']['HoursInterval'];
 export type BranchInput = components['schemas']['BranchInput'];
 export type Branch = components['schemas']['Branch'];
 export type BranchExceptionInput = components['schemas']['BranchExceptionInput'];
+export type BranchException = components['schemas']['BranchException'];
 export type VariantInput = components['schemas']['VariantInput'];
 export type Variant = components['schemas']['Variant'];
 export type ProductInput = components['schemas']['ProductInput'];
@@ -5516,6 +5964,8 @@ export type RefundInput = components['schemas']['RefundInput'];
 export type Refund = components['schemas']['Refund'];
 export type ReviewInput = components['schemas']['ReviewInput'];
 export type Review = components['schemas']['Review'];
+export type ManagedReview = components['schemas']['ManagedReview'];
+export type ReviewInboxPage = components['schemas']['ReviewInboxPage'];
 export type Stamp = components['schemas']['Stamp'];
 export type Passport = components['schemas']['Passport'];
 export type ChallengeRules = components['schemas']['ChallengeRules'];
@@ -5529,6 +5979,7 @@ export type Redemption = components['schemas']['Redemption'];
 export type VisitProof = components['schemas']['VisitProof'];
 export type VisitChallenge = components['schemas']['VisitChallenge'];
 export type Checkin = components['schemas']['Checkin'];
+export type MyVisitCheckin = components['schemas']['MyVisitCheckin'];
 export type OfferRules = components['schemas']['OfferRules'];
 export type OfferInput = components['schemas']['OfferInput'];
 export type Offer = components['schemas']['Offer'];
@@ -5538,6 +5989,7 @@ export type CampaignInput = components['schemas']['CampaignInput'];
 export type Campaign = components['schemas']['Campaign'];
 export type ParticipationInput = components['schemas']['ParticipationInput'];
 export type Participation = components['schemas']['Participation'];
+export type CampaignReadiness = components['schemas']['CampaignReadiness'];
 export type FundingInput = components['schemas']['FundingInput'];
 export type EconomicsProof = components['schemas']['EconomicsProof'];
 export type BoxSelection = components['schemas']['BoxSelection'];
@@ -5546,6 +5998,8 @@ export type Settlement = components['schemas']['Settlement'];
 export type ConsentInput = components['schemas']['ConsentInput'];
 export type Consent = components['schemas']['Consent'];
 export type Notification = components['schemas']['Notification'];
+export type NotificationPage = components['schemas']['NotificationPage'];
+export type NotificationsReadAll = components['schemas']['NotificationsReadAll'];
 export type NewsletterInput = components['schemas']['NewsletterInput'];
 export type Newsletter = components['schemas']['Newsletter'];
 export type DemoWallet = components['schemas']['DemoWallet'];
@@ -8251,6 +8705,91 @@ export interface operations {
             };
         };
     };
+    listBranchExceptions: {
+        parameters: {
+            query?: {
+                /** @description First branch-local date to list (default today in the branch timezone). */
+                from?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success; authoritative server state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BranchException"][];
+                        page: components["schemas"]["Page"];
+                    };
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Insufficient permission or CSRF */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not visible or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     setBranchException: {
         parameters: {
             query?: never;
@@ -8334,6 +8873,95 @@ export interface operations {
             };
             /** @description Version precondition failed */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Business rule or eligibility failure */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeBranchException: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                branchId: string;
+                localDate: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success; authoritative server state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Ack"];
+                    };
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Insufficient permission or CSRF */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not visible or not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9901,6 +10529,8 @@ export interface operations {
         parameters: {
             query: {
                 regionId: string;
+                /** @description Only posts of this business (its storefront Live strip); same visibility rules. */
+                businessId?: string;
                 following?: true;
                 cursor?: string;
                 limit?: number;
@@ -9993,6 +10623,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPublicPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success; authoritative server state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Post"];
+                    };
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not visible or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getFeatures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success; authoritative server state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FeatureFlags"];
+                    };
                 };
             };
             /** @description Rate limit */
@@ -11367,6 +12097,75 @@ export interface operations {
             };
         };
     };
+    listBusinessCheckouts: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated Checkout statuses, e.g. OPEN,PAYMENT_PENDING. All statuses when absent. */
+                status?: string;
+                /** @description Comma-separated IN_STORE and/or ONLINE. Defaults to IN_STORE (counter sales). */
+                source?: string;
+                branchId?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success; authoritative server state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Checkout"][];
+                        page: components["schemas"]["Page"];
+                    };
+                };
+            };
+            /** @description Malformed request or unknown status/source filter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Insufficient permission, or the branch is outside the membership scope */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not visible or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     createCheckout: {
         parameters: {
             query?: never;
@@ -12286,6 +13085,75 @@ export interface operations {
             };
             /** @description Dependency unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    issuePayerReceiptClaim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The one-time claim proof (the replay body is stored encrypted) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReceiptClaimProof"];
+                    };
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the bound payer, or no such checkout */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RECEIPT_ALREADY_CLAIMED (attached to an account) or CHECKOUT_STATE_CONFLICT (not paid yet) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13593,6 +14461,8 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string;
+                /** @description Only orders of this sales channel (BOX = Liwa Box child orders). */
+                channel?: "IN_STORE" | "ONLINE" | "BOX";
                 branchId?: string;
                 cursor?: string;
                 limit?: number;
@@ -14588,6 +15458,90 @@ export interface operations {
             };
         };
     };
+    listManagedReviews: {
+        parameters: {
+            query?: {
+                /** @description true keeps only reviews still waiting for a reply. */
+                unanswered?: boolean;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success; authoritative server state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ManagedReview"][];
+                        page: components["schemas"]["ReviewInboxPage"];
+                    };
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Insufficient permission or CSRF */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not visible or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getPassport: {
         parameters: {
             query: {
@@ -15516,6 +16470,118 @@ export interface operations {
             };
         };
     };
+    getMyRedemption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                redemptionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success; authoritative server state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Redemption"];
+                    };
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not the reward owner, or no such redemption */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getBusinessRedemption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+                redemptionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success; authoritative server state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Redemption"];
+                    };
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Insufficient permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a redemption at this business */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     confirmRedemption: {
         parameters: {
             query?: never;
@@ -15962,6 +17028,75 @@ export interface operations {
             };
             /** @description Business rule or eligibility failure */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMyVisitCheckin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkinId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success; authoritative server state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MyVisitCheckin"];
+                    };
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not visible or not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17058,6 +18193,66 @@ export interface operations {
             };
         };
     };
+    getFollowStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success; authoritative server state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FollowStatus"];
+                    };
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     followBusiness: {
         parameters: {
             query?: never;
@@ -17652,7 +18847,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["Notification"][];
-                        page: components["schemas"]["Page"];
+                        page: components["schemas"]["NotificationPage"];
                     };
                 };
             };
@@ -17721,6 +18916,64 @@ export interface operations {
             };
             /** @description Business rule or eligibility failure */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    markAllNotificationsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success; authoritative server state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationsReadAll"];
+                    };
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Insufficient permission or CSRF */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -26210,6 +27463,67 @@ export interface operations {
             };
             /** @description Dependency unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getCampaignReadiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                regionId: string;
+                campaignId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success; computed live, never cached (Cache-Control no-store) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignReadiness"];
+                    };
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing or invalid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Insufficient permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not a member of the region, or no such campaign in it */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

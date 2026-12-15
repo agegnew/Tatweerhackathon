@@ -138,6 +138,8 @@ jobs:
         run: |
           set -eu
           printf 'POSTGRES_PASSWORD=ci\nLIWA_APP_DB_PASSWORD=ci\nLIWA_IMAGE=liwa-backend:ci\nLIWA_HTTP_PORT=8081\nLIWA_EDGE_BIND_IP=127.0.0.2\n' > "$RUNNER_TEMP/ci.env"
+          # The services read env_file staging.env (git-ignored, secrets); render with the example in its place.
+          cp infrastructure/compose/staging.env.example infrastructure/compose/staging.env
           docker compose -f infrastructure/compose/docker-compose.staging.yml --env-file "$RUNNER_TEMP/ci.env" \
             config --no-env-resolution --quiet
           docker compose -f infrastructure/compose/docker-compose.staging.yml \
