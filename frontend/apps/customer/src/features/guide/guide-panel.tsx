@@ -11,7 +11,7 @@ import { IconChevronRight, IconNavigate, IconRefresh, IconSparkle, ICON_FLIP_RTL
 import { Sheet } from '@/core/ui/sheet';
 import u from '@/core/ui/ui.module.css';
 import { useIsDesktop, useReducedMotion } from '@/core/use-media';
-import { useLocations, type Location } from '@/features/discovery';
+import { useLocations, type Location } from '@/features/discovery/data';
 import { useAiAvailability, useAiDown } from './ai-status';
 import { guideCopy } from './copy';
 import { dirFor, displayText } from './format';

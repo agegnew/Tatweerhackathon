@@ -19,7 +19,7 @@ import { useSession } from '@/core/session';
 import { ICON_FLIP_RTL, IconAlert, IconBag, IconCheck, IconChevronLeft, IconClose } from '@/core/ui/icons';
 import u from '@/core/ui/ui.module.css';
 import { useApi } from '@/core/use-api';
-import { businessName, type Branch, type Business, type Product } from '@/features/discovery';
+import { businessName, type Branch, type Business, type Product } from '@/features/discovery/data';
 import { AirPayPanel, type AirPayPhase } from './airpay-panel';
 import { checkoutCopy } from './copy';
 import {

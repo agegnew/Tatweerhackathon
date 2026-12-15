@@ -16,7 +16,7 @@ import { businessPhoto, photoUrl } from '@/core/photos';
 import { ICON_FLIP_RTL, IconChevronRight, IconReceipt, IconStore } from '@/core/ui/icons';
 import u from '@/core/ui/ui.module.css';
 import { useLocations, type Location } from '@/features/discovery';
-import { useFollows, type FollowedShop } from '@/features/following';
+import { useFollows, type FollowedShop } from '@/features/following/follows-store';
 import { BackLink, ErrorNote, Skeletons, displayName } from '@/features/pay';
 import { useConsents } from './consents-store';
 import { settingsCopy } from './copy';

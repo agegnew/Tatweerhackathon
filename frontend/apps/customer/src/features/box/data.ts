@@ -8,7 +8,7 @@ import type { Page } from '@/core/api';
 import { cleanName } from '@/core/format';
 import { businessArabic } from '@/core/photos';
 import { useApi } from '@/core/use-api';
-import { businessName, useCatalog, useLocations, useRegion, type Business, type Location, type Product } from '@/features/discovery';
+import { businessName, useCatalog, useLocations, useRegion, type Business, type Location, type Product } from '@/features/discovery/data';
 import type { Campaign } from './types';
 
 /** PUBLISHED Liwa Box campaigns of the region (GET /v1/campaigns lists every kind; only BOX ones are boxes). */

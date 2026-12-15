@@ -10,7 +10,7 @@ import { api, type Page } from '@/core/api';
 import { cart, useCart } from '@/core/cart';
 import { ConfirmSheet } from '@/core/ui/sheet';
 import u from '@/core/ui/ui.module.css';
-import { businessName, type Branch, type Business, type Product } from '@/features/discovery';
+import { businessName, type Branch, type Business, type Product } from '@/features/discovery/data';
 import { reorderCopy } from './copy';
 import { REORDER_NOTES_KEY, type ReorderNotes } from './freshness';
 import { planReorder, type ReorderPlan } from './reorder';
