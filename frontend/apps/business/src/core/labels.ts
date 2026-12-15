@@ -3,7 +3,7 @@
 // Plain-words labels shared by the shell and the feature screens: permissions (never shown as raw strings),
 // sections, categories, branch kinds and visibility.
 import { useCallback } from 'react';
-import { useT } from '@liwa/i18n';
+import { useLocale, useT } from '@liwa/i18n';
 import { coreCopy, isKnownCategory } from './copy';
 import { permissionKey, type SectionId } from './permissions';
 
@@ -32,8 +32,30 @@ export function useSectionLabel(): (id: SectionId) => string {
   return useCallback((id: SectionId) => t(`nav.${id}`), [t]);
 }
 
-/** Category label; a free-text category (older data) is shown as is. */
+/** Product category words (products carry a short free code such as COFFEE). */
+const PRODUCT_CATEGORY: Record<string, { en: string; ar: string }> = {
+  ART: { en: 'Art', ar: 'فن' },
+  COFFEE: { en: 'Coffee', ar: 'قهوة' },
+  CRAFTS: { en: 'Crafts', ar: 'حرف' },
+  DATES: { en: 'Dates', ar: 'تمور' },
+  HONEY: { en: 'Honey', ar: 'عسل' },
+  POTTERY: { en: 'Pottery', ar: 'فخار' },
+  SOAP: { en: 'Soap', ar: 'صابون' },
+  SPICES: { en: 'Spices', ar: 'بهارات' },
+};
+
+/** Category label: a business category, a known product category, or a free-text code shown as words. */
 export function useCategoryLabel(): (code: string | null | undefined) => string {
   const t = useCoreT();
-  return useCallback((code) => (isKnownCategory(code) ? t(`category.${code}`) : (code ?? '')), [t]);
+  const { locale } = useLocale();
+  return useCallback(
+    (code) => {
+      if (isKnownCategory(code)) return t(`category.${code}`);
+      const word = code ? PRODUCT_CATEGORY[code] : undefined;
+      if (word) return locale === 'ar' ? word.ar : word.en;
+      if (code && /^[A-Z_]+$/.test(code)) return code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' ');
+      return code ?? '';
+    },
+    [t, locale],
+  );
 }
