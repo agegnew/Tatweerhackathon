@@ -11,7 +11,7 @@ export const passportCopy = defineMessages({
     loading: 'Loading your passport…',
     preview: {
       heading: 'Collect a stamp at every family business',
-      body: 'Buy, visit a stall or join an activity. Each one the merchant confirms adds a stamp to your passport.',
+      body: 'Buy or visit a stall to get stamps.',
       signIn: 'Sign in to see your passport',
       example: 'Example',
       shop1: 'Al Hamra Dates',
@@ -20,16 +20,16 @@ export const passportCopy = defineMessages({
     },
     open: {
       heading: 'Open your passport',
-      body: 'Your passport collects a stamp for every purchase, visit and activity at a Liwa family business. It is private to you, and opening it does not sign you up for any messages.',
+      body: 'A stamp for every purchase and visit.',
       action: 'Open my passport',
       opening: 'Opening…',
       ineligible: "This passport isn't taking new members right now.",
     },
     noProgram: 'The passport is not available in this area yet.',
-    offline: 'Showing what was loaded at {time}. Reconnect to refresh.',
+    offline: 'Offline. Showing {time}.',
     collect: {
       title: 'Collect a visit stamp',
-      body: 'At a stall or an activity? Show your code to the staff.',
+      body: 'Show your code to the staff.',
     },
     rewardsReady: { one: '1 reward ready to use', other: '{count} rewards ready to use' },
     rewardsReadyBody: "Show the code at the shop when you're ready. Rewards aren't cash.",
@@ -40,7 +40,7 @@ export const passportCopy = defineMessages({
       used: 'Complete. Reward used.',
       complete: 'Complete.',
       seeAll: 'See all challenges',
-      seeAllBody: 'Collect stamps for rewards from Liwa businesses.',
+      seeAllBody: 'Stamps unlock rewards.',
     },
     stamps: {
       heading: 'Your stamps',
@@ -63,7 +63,7 @@ export const passportCopy = defineMessages({
     },
     onTheWay: {
       heading: 'On the way',
-      body: 'These stamps arrive when the order is complete.',
+      body: 'Added when you collect.',
       PENDING_PAYMENT: 'Stamped once paid',
       PENDING_FULFILLMENT: 'Stamped when you collect it',
       PENDING_SYNC: 'Your passport is updating',
@@ -71,12 +71,12 @@ export const passportCopy = defineMessages({
     },
     stillToCollect: {
       title: { one: '1 family business still to collect', other: '{count} family businesses still to collect' },
-      progress: '{done} of {total} collected. Plan a day through the rest.',
+      progress: '{done} of {total} collected.',
       label: 'Businesses collected',
     },
     history: {
       title: { one: 'History ({count} correction)', other: 'History ({count} corrections)' },
-      body: 'Stamps removed after a refund stay here, so your history stays complete.',
+      body: 'Refunded stamps stay here.',
       reversed: 'Reversed',
     },
     footer:
@@ -115,7 +115,7 @@ export const passportCopy = defineMessages({
       challenges: 'Challenges',
       challengeProgress: '{count} of {target}',
       challengeDone: 'Complete',
-      challengesNote: 'Liwa works out challenge progress from all your stamps.',
+      challengesNote: 'Counts all your stamps.',
       signInTitle: 'Sign in to see this stamp',
       signInBody: 'Your stamps are private to you.',
     },
@@ -138,7 +138,7 @@ export const passportCopy = defineMessages({
     loading: 'جارٍ تحميل جوازك…',
     preview: {
       heading: 'اجمع ختمًا من كل مشروع عائلي',
-      body: 'اشترِ أو زُر ركنًا أو شارك في نشاط. كل ما يؤكده التاجر يضيف ختمًا إلى جوازك.',
+      body: 'اشترِ أو زر كشكًا لتحصل على أختام.',
       signIn: 'سجّل الدخول لترى جوازك',
       example: 'مثال',
       shop1: 'مخزن النخيل',
@@ -147,16 +147,16 @@ export const passportCopy = defineMessages({
     },
     open: {
       heading: 'افتح جوازك',
-      body: 'يجمع جوازك ختمًا عن كل عملية شراء وزيارة ونشاط لدى المشاريع العائلية في ليوا. الجواز خاص بك، وفتحه لا يشترك بك في أي رسائل.',
+      body: 'ختم لكل شراء وزيارة.',
       action: 'افتح جوازي',
       opening: 'جارٍ الفتح…',
       ineligible: 'هذا الجواز لا يقبل أعضاء جددًا حاليًا.',
     },
     noProgram: 'الجواز غير متاح في هذه المنطقة بعد.',
-    offline: 'نعرض ما تم تحميله الساعة {time}. أعد الاتصال للتحديث.',
+    offline: 'غير متصل. البيانات من {time}.',
     collect: {
       title: 'اجمع ختم زيارة',
-      body: 'في ركن أو نشاط؟ اعرض رمزك على الموظفين.',
+      body: 'اعرض رمزك على الموظف.',
     },
     rewardsReady: {
       one: 'مكافأة واحدة جاهزة للاستخدام',
@@ -173,7 +173,7 @@ export const passportCopy = defineMessages({
       used: 'مكتمل. استُخدمت المكافأة.',
       complete: 'مكتمل.',
       seeAll: 'اعرض كل التحديات',
-      seeAllBody: 'اجمع الأختام لتحصل على مكافآت من مشاريع ليوا.',
+      seeAllBody: 'الأختام تفتح المكافآت.',
     },
     stamps: {
       heading: 'أختامك',
@@ -196,7 +196,7 @@ export const passportCopy = defineMessages({
     },
     onTheWay: {
       heading: 'في الطريق',
-      body: 'تصل هذه الأختام عند اكتمال الطلب.',
+      body: 'تُضاف عند الاستلام.',
       PENDING_PAYMENT: 'يُختم بعد الدفع',
       PENDING_FULFILLMENT: 'يُختم عند استلامه',
       PENDING_SYNC: 'جوازك قيد التحديث',
@@ -210,7 +210,7 @@ export const passportCopy = defineMessages({
         many: 'بقي {count} مشروعًا عائليًا لم تجمع أختامها',
         other: 'بقي {count} مشروع عائلي لم تجمع أختامها',
       },
-      progress: 'جمعت {done} من {total}. خطّط ليوم تزور فيه البقية.',
+      progress: 'تم جمع {done} من {total}.',
       label: 'المشاريع التي جمعت أختامها',
     },
     history: {
@@ -221,7 +221,7 @@ export const passportCopy = defineMessages({
         many: 'السجل ({count} تصحيحًا)',
         other: 'السجل ({count} تصحيح)',
       },
-      body: 'تبقى هنا الأختام التي أُلغيت بعد استرداد المبلغ، ليبقى سجلك كاملًا.',
+      body: 'الأختام المستردة تبقى هنا.',
       reversed: 'ملغى',
     },
     footer:
@@ -260,7 +260,7 @@ export const passportCopy = defineMessages({
       challenges: 'التحديات',
       challengeProgress: '{count} من {target}',
       challengeDone: 'مكتمل',
-      challengesNote: 'يحسب ليوا تقدّمك في التحديات من جميع أختامك.',
+      challengesNote: 'تُحسب كل أختامك.',
       signInTitle: 'سجّل الدخول لترى هذا الختم',
       signInBody: 'أختامك خاصة بك.',
     },

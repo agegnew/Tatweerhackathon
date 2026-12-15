@@ -6,7 +6,7 @@ export const accountCopy = defineMessages({
     title: 'Account',
     visitorAccount: 'Visitor account',
     signInTitle: 'Sign in to keep your stamps',
-    signInBody: 'Your passport, orders and saved routes follow your account. We send a one-time code, no password.',
+    signInBody: 'Keep your passport and orders.',
     signingOut: 'Signing out…',
     groups: {
       yourLiwa: 'Your Liwa',
@@ -36,7 +36,7 @@ export const accountCopy = defineMessages({
     },
     language: {
       hint: 'Liwa remembers your choice on this device.',
-      hintSignedIn: 'Liwa remembers your choice on this device and in your account.',
+      hintSignedIn: 'Saved on this device.',
     },
     about: {
       title: 'About this demo',
@@ -52,7 +52,7 @@ export const accountCopy = defineMessages({
     title: 'الحساب',
     visitorAccount: 'حساب زائر',
     signInTitle: 'سجّل الدخول لتحتفظ بأختامك',
-    signInBody: 'جوازك وطلباتك ومساراتك المحفوظة تبقى مع حسابك. نرسل لك رمزًا لمرة واحدة، بلا كلمة مرور.',
+    signInBody: 'احفظ جوازك وطلباتك.',
     signingOut: 'جارٍ تسجيل الخروج…',
     groups: {
       yourLiwa: 'ليوا الخاصة بك',
@@ -82,7 +82,7 @@ export const accountCopy = defineMessages({
     },
     language: {
       hint: 'تتذكّر ليوا اختيارك على هذا الجهاز.',
-      hintSignedIn: 'تتذكّر ليوا اختيارك على هذا الجهاز وفي حسابك.',
+      hintSignedIn: 'محفوظ على هذا الجهاز.',
     },
     about: {
       title: 'عن هذا العرض التجريبي',
