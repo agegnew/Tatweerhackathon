@@ -13,8 +13,8 @@
       "id": "00000000-0000-4000-8000-000000000001",
       "slug": "al-dhafra-demo",
       "name": {
-        "en": "Al Dhafra — demo",
-        "ar": "الظفرة — عرض تجريبي"
+        "en": "Al Dhafra",
+        "ar": "الظفرة"
       },
       "timezone": "Asia/Dubai",
       "currency": "AED",
@@ -24,47 +24,47 @@
   "users": [
     {
       "id": "00000000-0000-4000-8000-000000000020",
-      "displayName": "Demo Owner 1",
+      "displayName": "Hamdan Al Mansoori",
       "email": "owner1@example.invalid",
       "roleIntent": "OWNER",
       "businessId": "00000000-0000-4000-8000-000000000100"
     },
     {
       "id": "00000000-0000-4000-8000-000000000021",
-      "displayName": "Demo Owner 2",
+      "displayName": "Shamsa Al Hameli",
       "email": "owner2@example.invalid",
       "roleIntent": "OWNER",
       "businessId": "00000000-0000-4000-8000-000000000101"
     },
     {
       "id": "00000000-0000-4000-8000-000000000022",
-      "displayName": "Demo Owner 3",
+      "displayName": "Khalifa Al Mazrouei",
       "email": "owner3@example.invalid",
       "roleIntent": "OWNER",
       "businessId": "00000000-0000-4000-8000-000000000102"
     },
     {
       "id": "00000000-0000-4000-8000-000000000023",
-      "displayName": "Demo Owner 4",
+      "displayName": "Mouza Al Qubaisi",
       "email": "owner4@example.invalid",
       "roleIntent": "OWNER",
       "businessId": "00000000-0000-4000-8000-000000000103"
     },
     {
       "id": "00000000-0000-4000-8000-000000000010",
-      "displayName": "Demo Visitor",
+      "displayName": "Mariam",
       "email": "visitor@example.invalid",
       "roleIntent": "CUSTOMER"
     },
     {
       "id": "00000000-0000-4000-8000-000000000011",
-      "displayName": "Second Demo Visitor",
+      "displayName": "Omar",
       "email": "visitor2@example.invalid",
       "roleIntent": "CUSTOMER"
     },
     {
       "id": "00000000-0000-4000-8000-000000000030",
-      "displayName": "Demo Cashier",
+      "displayName": "Saeed",
       "email": "cashier@example.invalid",
       "roleIntent": "STAFF",
       "businessId": "00000000-0000-4000-8000-000000000100",
@@ -84,7 +84,7 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000040",
-      "displayName": "Demo Regional Operator",
+      "displayName": "Fatima Al Dhaheri",
       "email": "operator@example.invalid",
       "roleIntent": "COMMUNITY_ADMIN",
       "regionId": "00000000-0000-4000-8000-000000000001",
@@ -103,21 +103,21 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000024",
-      "displayName": "Demo Owner 5",
+      "displayName": "Saif Al Romaithi",
       "email": "owner5@example.invalid",
       "roleIntent": "OWNER",
       "businessId": "00000000-0000-4000-8000-000000000104"
     },
     {
       "id": "00000000-0000-4000-8000-000000000025",
-      "displayName": "Demo Owner 6",
+      "displayName": "Alia Al Marar",
       "email": "owner6@example.invalid",
       "roleIntent": "OWNER",
       "businessId": "00000000-0000-4000-8000-000000000105"
     },
     {
       "id": "00000000-0000-4000-8000-000000000012",
-      "displayName": "Third Demo Visitor",
+      "displayName": "Noura",
       "email": "visitor3@example.invalid",
       "roleIntent": "CUSTOMER"
     }
@@ -128,13 +128,13 @@
       "regionId": "00000000-0000-4000-8000-000000000001",
       "ownerUserId": "00000000-0000-4000-8000-000000000020",
       "name": {
-        "en": "Demo Palm Pantry",
-        "ar": "مخزن النخلة التجريبي"
+        "en": "Al Hamra Dates",
+        "ar": "تمور الحمراء"
       },
       "category": "DATES_AND_HONEY",
       "description": {
-        "en": "Demo Palm Pantry is a demonstration pantry stall with a pack of dates, a jar of honey and a coffee pack, ready for collection at a demo point in the Liwa test area. It suits visitors who want pantry treats to take home or share. This is a synthetic demo business with invented products and prices; it is not a real shop.",
-        "ar": "مخزن النخلة التجريبي ركن تجريبي يعرض علبة تمر ومرطبان عسل وعبوة قهوة للاستلام من نقطة تجريبية في منطقة اختبار ليوا. يناسب الزوار الباحثين عن أطعمة يأخذونها إلى البيت أو يشاركونها. هذا نشاط تجاري تجريبي ببيانات ومنتجات وأسعار مختلقة، وليس متجرًا حقيقيًا."
+        "en": "Khalas and Fard dates from family farms near Hamim.",
+        "ar": "تمور الخلاص والفرض من مزارع العائلة قرب حميم."
       },
       "status": "VERIFIED",
       "isDemo": true,
@@ -145,13 +145,13 @@
       "regionId": "00000000-0000-4000-8000-000000000001",
       "ownerUserId": "00000000-0000-4000-8000-000000000021",
       "name": {
-        "en": "Demo Dune Crafts",
-        "ar": "حِرف الكثبان التجريبية"
+        "en": "Moreeb Weaves",
+        "ar": "نسيج المريب"
       },
       "category": "CRAFTS_AND_WEAVING",
       "description": {
-        "en": "Demo Dune Crafts is a demonstration craft stall showing woven coasters, bars of handmade soap and palm-leaf bookmarks. It suits visitors looking for small, light gifts that are easy to carry. This is a synthetic demo business with invented products and prices; it is not a real shop.",
-        "ar": "حِرف الكثبان التجريبية ركن حِرف تجريبي يعرض قواعد أكواب منسوجة وصابونًا يدوي الصنع وفواصل كتب من سعف النخيل. يناسب الزوار الباحثين عن هدايا صغيرة وخفيفة يسهل حملها. هذا نشاط تجاري تجريبي ببيانات ومنتجات وأسعار مختلقة، وليس متجرًا حقيقيًا."
+        "en": "Sadu weaving and palm-frond crafts made in Liwa.",
+        "ar": "حياكة السدو وحرف سعف النخيل من ليوا."
       },
       "status": "VERIFIED",
       "isDemo": true,
@@ -162,13 +162,13 @@
       "regionId": "00000000-0000-4000-8000-000000000001",
       "ownerUserId": "00000000-0000-4000-8000-000000000022",
       "name": {
-        "en": "Demo Oasis Roastery",
-        "ar": "محمصة الواحة التجريبية"
+        "en": "Liwa Gahwa",
+        "ar": "قهوة ليوا"
       },
       "category": "COFFEE_ROASTERY",
       "description": {
-        "en": "Demo Oasis Roastery is a demonstration coffee stall offering a pack of roasted coffee, a pouch of cooking spices and a bottle of date syrup. It suits visitors who want coffee or kitchen spices to take home. This is a synthetic demo business with invented products and prices; it is not a real shop.",
-        "ar": "محمصة الواحة التجريبية ركن قهوة تجريبي يعرض عبوة قهوة محمصة وكيس بهارات للطبخ وزجاجة دبس تمر. يناسب الزوار الذين يرغبون في أخذ القهوة أو بهارات المطبخ إلى البيت. هذا نشاط تجاري تجريبي ببيانات ومنتجات وأسعار مختلقة، وليس متجرًا حقيقيًا."
+        "en": "Arabic coffee roasted daily with cardamom and saffron.",
+        "ar": "قهوة عربية تُحمّص يوميًا بالهيل والزعفران."
       },
       "status": "VERIFIED",
       "isDemo": true,
@@ -179,13 +179,13 @@
       "regionId": "00000000-0000-4000-8000-000000000001",
       "ownerUserId": "00000000-0000-4000-8000-000000000023",
       "name": {
-        "en": "Demo Heritage Workshop",
-        "ar": "ورشة التراث التجريبية"
+        "en": "Mezaira Pottery",
+        "ar": "فخار مزيرعة"
       },
       "category": "HERITAGE_POTTERY_AND_PRINTS",
       "description": {
-        "en": "Demo Heritage Workshop is a demonstration workshop stall showing a small decorative clay pot, a heritage-style art print and a small woven pouch. It suits visitors interested in decorative keepsakes for the home. This is a synthetic demo business with invented products and prices; it is not a real shop.",
-        "ar": "ورشة التراث التجريبية ركن ورشة تجريبي يعرض فخارية زخرفية صغيرة ومطبوعة فنية بطابع تراثي وحقيبة صغيرة منسوجة. يناسب الزوار المهتمين بالتذكارات والقطع الزخرفية للبيت. هذا نشاط تجاري تجريبي ببيانات ومنتجات وأسعار مختلقة، وليس متجرًا حقيقيًا."
+        "en": "Clay incense burners and heritage prints.",
+        "ar": "مباخر فخارية ومطبوعات تراثية."
       },
       "status": "VERIFIED",
       "isDemo": true,
@@ -196,13 +196,13 @@
       "regionId": "00000000-0000-4000-8000-000000000001",
       "ownerUserId": "00000000-0000-4000-8000-000000000024",
       "name": {
-        "en": "Demo Sidr Honey House",
-        "ar": "بيت عسل السدر التجريبي"
+        "en": "Hameem Sidr Honey",
+        "ar": "عسل سدر حميم"
       },
       "category": "DATES_AND_HONEY",
       "description": {
-        "en": "Demo Sidr Honey House is a demonstration home producer of Sidr and wildflower honey that has applied to join Liwa. Its application is waiting for review by the regional team. This is a synthetic demo business with invented details; it is not a real shop.",
-        "ar": "بيت عسل السدر التجريبي منتج منزلي تجريبي لعسل السدر وعسل الزهور البرية تقدّم بطلب للانضمام إلى ليوا. طلبه بانتظار مراجعة الفريق الإقليمي. هذا نشاط تجاري تجريبي ببيانات مختلقة، وليس متجرًا حقيقيًا."
+        "en": "Sidr and samar honey from Al Dhafra hives.",
+        "ar": "عسل السدر والسمر من مناحل الظفرة."
       },
       "status": "DRAFT",
       "isDemo": true,
@@ -213,13 +213,13 @@
       "regionId": "00000000-0000-4000-8000-000000000001",
       "ownerUserId": "00000000-0000-4000-8000-000000000025",
       "name": {
-        "en": "Demo Old Souq Stall",
-        "ar": "كشك السوق القديم التجريبي"
+        "en": "Liwa Old Souq",
+        "ar": "سوق ليوا القديم"
       },
       "category": "LOCAL_GOODS",
       "description": {
-        "en": "Demo Old Souq Stall is a demonstration market stall used to show how the regional team suspends and reinstates a business. This is a synthetic demo business with invented details; it is not a real shop.",
-        "ar": "كشك السوق القديم التجريبي ركن سوق تجريبي يُستخدم لعرض كيفية تعليق الفريق الإقليمي لنشاط تجاري وإعادة تفعيله. هذا نشاط تجاري تجريبي ببيانات مختلقة، وليس متجرًا حقيقيًا."
+        "en": "Local goods from the old souq.",
+        "ar": "منتجات محلية من السوق القديم."
       },
       "status": "DRAFT",
       "isDemo": true,
@@ -230,9 +230,9 @@
     {
       "id": "00000000-0000-4000-8000-000000000200",
       "businessId": "00000000-0000-4000-8000-000000000100",
-      "name": "Demo collection point",
+      "name": "Festival stall",
       "kind": "TEMPORARY",
-      "publicAddress": "Demo location 1, illustrative Liwa test area",
+      "publicAddress": "Liwa Date Festival, Mezaira",
       "coordinates": {
         "latitude": 23.11,
         "longitude": 53.78
@@ -289,9 +289,9 @@
     {
       "id": "00000000-0000-4000-8000-000000000201",
       "businessId": "00000000-0000-4000-8000-000000000101",
-      "name": "Demo collection point",
+      "name": "Weaving tent",
       "kind": "TEMPORARY",
-      "publicAddress": "Demo location 2, illustrative Liwa test area",
+      "publicAddress": "Moreeb Dune road, Liwa",
       "coordinates": {
         "latitude": 23.112,
         "longitude": 53.783
@@ -348,9 +348,9 @@
     {
       "id": "00000000-0000-4000-8000-000000000202",
       "businessId": "00000000-0000-4000-8000-000000000102",
-      "name": "Demo collection point",
+      "name": "Gahwa corner",
       "kind": "TEMPORARY",
-      "publicAddress": "Demo location 3, illustrative Liwa test area",
+      "publicAddress": "Liwa Market, Mezaira",
       "coordinates": {
         "latitude": 23.114,
         "longitude": 53.786
@@ -407,9 +407,9 @@
     {
       "id": "00000000-0000-4000-8000-000000000203",
       "businessId": "00000000-0000-4000-8000-000000000103",
-      "name": "Demo collection point",
+      "name": "Pottery studio",
       "kind": "TEMPORARY",
-      "publicAddress": "Demo location 4, illustrative Liwa test area",
+      "publicAddress": "Heritage village, Hamim",
       "coordinates": {
         "latitude": 23.116,
         "longitude": 53.789
@@ -469,8 +469,8 @@
       "id": "00000000-0000-4000-8000-000000000300",
       "businessId": "00000000-0000-4000-8000-000000000100",
       "name": {
-        "en": "Demo Dates pack",
-        "ar": "علبة تمر تجريبية"
+        "en": "Khalas dates 1 kg",
+        "ar": "تمر خلاص ١ كغ"
       },
       "category": "DATES",
       "description": {
@@ -497,8 +497,8 @@
       "id": "00000000-0000-4000-8000-000000000301",
       "businessId": "00000000-0000-4000-8000-000000000100",
       "name": {
-        "en": "Demo Honey jar",
-        "ar": "مرطبان عسل تجريبي"
+        "en": "Sidr honey jar",
+        "ar": "مرطبان عسل سدر"
       },
       "category": "HONEY",
       "description": {
@@ -525,8 +525,8 @@
       "id": "00000000-0000-4000-8000-000000000302",
       "businessId": "00000000-0000-4000-8000-000000000100",
       "name": {
-        "en": "Demo Coffee pack",
-        "ar": "عبوة قهوة تجريبية"
+        "en": "Arabic coffee blend",
+        "ar": "خلطة قهوة عربية"
       },
       "category": "COFFEE",
       "description": {
@@ -553,8 +553,8 @@
       "id": "00000000-0000-4000-8000-000000000303",
       "businessId": "00000000-0000-4000-8000-000000000101",
       "name": {
-        "en": "Demo Woven coaster",
-        "ar": "قاعدة أكواب منسوجة تجريبية"
+        "en": "Sadu coaster",
+        "ar": "قاعدة سدو"
       },
       "category": "CRAFTS",
       "description": {
@@ -581,8 +581,8 @@
       "id": "00000000-0000-4000-8000-000000000304",
       "businessId": "00000000-0000-4000-8000-000000000101",
       "name": {
-        "en": "Demo Handmade soap",
-        "ar": "صابون يدوي الصنع تجريبي"
+        "en": "Camel milk soap",
+        "ar": "صابون حليب النوق"
       },
       "category": "SOAP",
       "description": {
@@ -609,8 +609,8 @@
       "id": "00000000-0000-4000-8000-000000000305",
       "businessId": "00000000-0000-4000-8000-000000000101",
       "name": {
-        "en": "Demo Palm bookmark",
-        "ar": "فاصل كتاب من سعف النخيل تجريبي"
+        "en": "Palm-frond bookmark",
+        "ar": "فاصل من سعف النخيل"
       },
       "category": "CRAFTS",
       "description": {
@@ -637,8 +637,8 @@
       "id": "00000000-0000-4000-8000-000000000306",
       "businessId": "00000000-0000-4000-8000-000000000102",
       "name": {
-        "en": "Demo Roasted coffee",
-        "ar": "قهوة محمصة تجريبية"
+        "en": "Liwa roast 250 g",
+        "ar": "قهوة ليوا المحمصة ٢٥٠ غ"
       },
       "category": "COFFEE",
       "description": {
@@ -665,8 +665,8 @@
       "id": "00000000-0000-4000-8000-000000000307",
       "businessId": "00000000-0000-4000-8000-000000000102",
       "name": {
-        "en": "Demo Spice pouch",
-        "ar": "كيس بهارات تجريبي"
+        "en": "Saffron and cardamom",
+        "ar": "زعفران وهيل"
       },
       "category": "SPICES",
       "description": {
@@ -693,8 +693,8 @@
       "id": "00000000-0000-4000-8000-000000000308",
       "businessId": "00000000-0000-4000-8000-000000000102",
       "name": {
-        "en": "Demo Date syrup",
-        "ar": "دبس تمر تجريبي"
+        "en": "Date syrup (dibs)",
+        "ar": "دبس التمر"
       },
       "category": "DATES",
       "description": {
@@ -721,8 +721,8 @@
       "id": "00000000-0000-4000-8000-000000000309",
       "businessId": "00000000-0000-4000-8000-000000000103",
       "name": {
-        "en": "Demo Mini pottery",
-        "ar": "فخارية صغيرة تجريبية"
+        "en": "Clay incense burner",
+        "ar": "مبخرة فخار"
       },
       "category": "POTTERY",
       "description": {
@@ -749,8 +749,8 @@
       "id": "00000000-0000-4000-8000-000000000310",
       "businessId": "00000000-0000-4000-8000-000000000103",
       "name": {
-        "en": "Demo Heritage print",
-        "ar": "مطبوعة تراثية تجريبية"
+        "en": "Liwa dunes print",
+        "ar": "لوحة كثبان ليوا"
       },
       "category": "ART",
       "description": {
@@ -777,8 +777,8 @@
       "id": "00000000-0000-4000-8000-000000000311",
       "businessId": "00000000-0000-4000-8000-000000000103",
       "name": {
-        "en": "Demo Small woven pouch",
-        "ar": "حقيبة صغيرة منسوجة تجريبية"
+        "en": "Sadu pouch",
+        "ar": "حقيبة سدو صغيرة"
       },
       "category": "CRAFTS",
       "description": {
@@ -806,7 +806,7 @@
     "id": "00000000-0000-4000-8000-000000000002",
     "regionId": "00000000-0000-4000-8000-000000000001",
     "name": {
-      "en": "Liwa Passport — demo"
+      "en": "Liwa Passport"
     },
     "policyVersion": 1,
     "purchaseRule": {
@@ -880,8 +880,8 @@
     "regionId": "00000000-0000-4000-8000-000000000001",
     "version": 1,
     "name": {
-      "en": "Build your Liwa Box — demo",
-      "ar": "اصنع صندوق ليوا — تجريبي"
+      "en": "Build your Liwa Box",
+      "ar": "اصنع صندوق ليوا"
     },
     "kind": "BOX",
     "priceMinor": 20000,

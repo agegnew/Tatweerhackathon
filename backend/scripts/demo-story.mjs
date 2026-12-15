@@ -4,11 +4,11 @@
  * `pnpm demo:seed` + `pnpm demo:content`, using only the REAL API (cookies + CSRF + Idempotency-Key + If-Match), so
  * every domain rule runs. Steps are tagged by area:
  *   [access]     Sidr Honey House application (rejected once, resubmitted, pending), a SUSPENDED stall, owner1 as
- *                MANAGER at Dune Crafts, a pending team invitation at Palm Pantry;
+ *                MANAGER at Moreeb Weaves, a pending team invitation at Al Hamra Dates;
  *   [catalog]    an evening branch (until 22:00 UAE), fixture branch end dates at UAE end of day, new products with
  *                photos (multi-variant, low stock, sold out, a draft), shop covers and public contacts;
  *   [engage]     offers (active, scheduled, BOGO), Live Liwa posts (one VIDEO), events (merchant + regional "Return to
- *                Liwa"), a VISIT challenge, a Palm Pantry EXPERIENCE reward, follows, opt-ins, newsletters;
+ *                Liwa"), a VISIT challenge, a Al Hamra Dates EXPERIENCE reward, follows, opt-ins, newsletters;
  *   [money]      Liwa Box hygiene (UAE end dates, cutoff, friendlier pickup copy, 2 per item), stall sales for three
  *                visitors with reviews, replies, refunds (partial, full → reversed stamp, cash left REQUESTED), a READY
  *                pickup, a wallet order awaiting handover, an ENDED challenge whose only reward is used up, Liwa Box A
@@ -364,7 +364,7 @@ async function ensureSuspendedStall() {
   throw new Error('Old Souq Stall did not reach SUSPENDED');
 }
 
-/** owner1 also works at Dune Crafts as MANAGER (business switcher), through invite → dev inbox → accept. */
+/** owner1 also works at Moreeb Weaves as MANAGER (business switcher), through invite → dev inbox → accept. */
 async function ensureOwner1Manager(anon) {
   const owner1 = await as('owner1');
   const body = await owner1.ok('GET', '/v1/me/memberships');
@@ -398,7 +398,7 @@ async function ensureOwner1Manager(anon) {
   step('access', `owner1 accepted owner2's invitation: MANAGER at ${shopName('dc')} (all branches)`);
 }
 
-/** A pending STAFF invitation on the Palm Pantry team screen. */
+/** A pending STAFF invitation on the Al Hamra Dates team screen. */
 async function ensurePendingInvitation() {
   const owner1 = await as('owner1');
   const pending = (await owner1.listAll(`/v1/businesses/${BIZ.pp}/invitations`)).filter(
@@ -431,7 +431,7 @@ const EVENING_BRANCH = {
   hours: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, opensLocal: '09:00', closesLocal: '22:00', closesNextDay: false })),
 };
 
-/** A second, PERMANENT Palm Pantry branch open until 22:00 UAE, outside the cashier's branch scope. */
+/** A second, PERMANENT Al Hamra Dates branch open until 22:00 UAE, outside the cashier's branch scope. */
 async function ensureEveningBranch() {
   const owner1 = await as('owner1');
   const branches = await owner1.listAll(`/v1/businesses/${BIZ.pp}/management/branches`);
@@ -796,8 +796,8 @@ async function ensureEvents() {
     businessId: BIZ.pp,
     title: { en: 'Return to Liwa: winter weekend market — demo', ar: 'العودة إلى ليوا: سوق نهاية الأسبوع الشتوي — تجريبي' },
     description: {
-      en: 'Local makers return for a weekend market with dates, coffee, crafts and pottery. Palm Pantry hosts the honey corner (see its offer). Synthetic demo event; not a real booking.',
-      ar: 'يعود الصناع المحليون في سوق نهاية الأسبوع مع التمر والقهوة والحرف والفخار. يستضيف مخزن النخلة ركن العسل (انظر عرضه). فعالية تجريبية؛ لا يوجد حجز حقيقي.',
+      en: 'Local makers return for a weekend market with dates, coffee, crafts and pottery. Al Hamra Dates hosts the honey corner (see its offer). Synthetic demo event; not a real booking.',
+      ar: 'يعود الصناع المحليون في سوق نهاية الأسبوع مع التمر والقهوة والحرف والفخار. يستضيف تمور الحمراء ركن العسل (انظر عرضه). فعالية تجريبية؛ لا يوجد حجز حقيقي.',
     },
     startsAt: '2026-12-26T16:00:00+04:00',
     endsAt: '2026-12-27T22:00:00+04:00',
@@ -875,7 +875,7 @@ async function ensurePalmPantryReward(mainChallengeId) {
     kind: 'EXPERIENCE',
     terms: {
       redeemingBusinessIds: [BIZ.pp],
-      redemptionInstructions: 'Show this reward at the Palm Pantry stall to book a tasting slot. Demonstration only.',
+      redemptionInstructions: 'Show this reward at the Al Hamra Dates stall to book a tasting slot. Demonstration only.',
     },
     quantityCap: 30,
     fundingReference: 'SIMULATED-MERCHANT-COMMITMENT-PP-001',
@@ -1121,7 +1121,7 @@ async function stampOf(buyerName, orderId, { timeoutMs = 20_000, status } = {}) 
   );
 }
 
-/** Dune Crafts' own two-purchase challenge, open for a few minutes only, with a single-use reward: ENDED + 0 left. */
+/** Moreeb Weaves' own two-purchase challenge, open for a few minutes only, with a single-use reward: ENDED + 0 left. */
 async function ensureEndedChallenge() {
   const owner2 = await as('owner2');
   const base = `/v1/businesses/${BIZ.dc}`;
@@ -1160,7 +1160,7 @@ async function ensureEndedChallenge() {
     challengeId: c.id,
     title: rewardTitle,
     kind: 'EXPERIENCE',
-    terms: { redeemingBusinessIds: [BIZ.dc], redemptionInstructions: 'One free palm-weaving taster at the Dune Crafts stall. Demonstration only.' },
+    terms: { redeemingBusinessIds: [BIZ.dc], redemptionInstructions: 'One free palm-weaving taster at the Moreeb Weaves stall. Demonstration only.' },
     quantityCap: 1,
     fundingReference: 'SIMULATED-MERCHANT-COMMITMENT-DC-001',
     validUntil: UAE_END_FEB,
@@ -1171,19 +1171,19 @@ async function ensureEndedChallenge() {
 }
 
 async function ensureVisitorStory(VAR) {
-  // V1 — cash at Palm Pantry (cashier), 5★ with the owner's reply.
-  const v1 = await ensureSale({ label: 'visitor V1 cash sale at Palm Pantry', buyerName: 'visitor', sellerName: 'cashier', shop: 'pp', pairs: [[VAR.khalas500, 1], [VAR.honey, 1]], method: 'CASH' });
+  // V1 — cash at Al Hamra Dates (cashier), 5★ with the owner's reply.
+  const v1 = await ensureSale({ label: 'visitor V1 cash sale at Al Hamra Dates', buyerName: 'visitor', sellerName: 'cashier', shop: 'pp', pairs: [[VAR.khalas500, 1], [VAR.honey, 1]], method: 'CASH' });
   const r1 = await ensureReview('visitor', v1, 5, 'Soft Khalas dates and friendly service. (Demo review)', 'visitor V1 review');
   await ensureReply('pp', r1, 'Thank you for visiting our stall! (Demo reply)');
 
-  // The short Dune Crafts challenge is opened right before visitor's two Dune Crafts purchases.
+  // The short Moreeb Weaves challenge is opened right before visitor's two Moreeb Weaves purchases.
   const x = await ensureEndedChallenge();
 
-  // V2 — card (simulated provider) at Dune Crafts, handed over; V4 — cash at Dune Crafts, left unreviewed.
-  const v2 = await ensureSale({ label: 'visitor V2 card sale at Dune Crafts', buyerName: 'visitor', sellerName: 'owner2', shop: 'dc', pairs: [[VAR.basket, 2]], method: 'PROVIDER_CARD' });
-  const v4 = await ensureSale({ label: 'visitor V4 cash sale at Dune Crafts (kept unreviewed)', buyerName: 'visitor', sellerName: 'owner2', shop: 'dc', pairs: [[VAR.basket, 1]], method: 'CASH' });
+  // V2 — card (simulated provider) at Moreeb Weaves, handed over; V4 — cash at Moreeb Weaves, left unreviewed.
+  const v2 = await ensureSale({ label: 'visitor V2 card sale at Moreeb Weaves', buyerName: 'visitor', sellerName: 'owner2', shop: 'dc', pairs: [[VAR.basket, 2]], method: 'PROVIDER_CARD' });
+  const v4 = await ensureSale({ label: 'visitor V4 cash sale at Moreeb Weaves (kept unreviewed)', buyerName: 'visitor', sellerName: 'owner2', shop: 'dc', pairs: [[VAR.basket, 1]], method: 'CASH' });
 
-  // The challenge's single reward goes to visitor (2 Dune Crafts purchases) → 0 remaining.
+  // The challenge's single reward goes to visitor (2 Moreeb Weaves purchases) → 0 remaining.
   const visitor = await as('visitor');
   const hasGrant = async () => (await visitor.listAll('/v1/me/rewards')).find((g) => g.definition?.title?.en === x.rewardTitle);
   if (await hasGrant()) step('money', `visitor already holds "${x.rewardTitle}" (the only one: 0 remaining)`);
@@ -1206,8 +1206,8 @@ async function ensureVisitorStory(VAR) {
   await ensureReport('owner2', 'REVIEW', r2, 'Demo report from the shop: we think this review is unfair.', `${shopName('dc')} report on visitor's 2★ review`);
   await ensureSupportCase(v2);
 
-  // V3 — demo wallet at Palm Pantry, handed over, then fully refunded → the stamp is REVERSED.
-  const v3 = await ensureSale({ label: 'visitor V3 wallet sale at Palm Pantry', buyerName: 'visitor', sellerName: 'cashier', shop: 'pp', pairs: [[VAR.honey, 2]], method: 'DEMO_WALLET' });
+  // V3 — demo wallet at Al Hamra Dates, handed over, then fully refunded → the stamp is REVERSED.
+  const v3 = await ensureSale({ label: 'visitor V3 wallet sale at Al Hamra Dates', buyerName: 'visitor', sellerName: 'cashier', shop: 'pp', pairs: [[VAR.honey, 2]], method: 'DEMO_WALLET' });
   await ensureRefund({
     shop: 'pp', orderId: v3.id, finish: 'WALLET', label: 'visitor V3 full refund', restockPolicy: 'RESTOCK',
     reason: 'Demo: the visitor changed their mind before leaving',
@@ -1243,14 +1243,14 @@ async function ensureSupportCase(order) {
 }
 
 async function ensureVisitor3Story(VAR) {
-  await ensureSale({ label: 'visitor3 cash sale at Palm Pantry', buyerName: 'visitor3', sellerName: 'cashier', shop: 'pp', pairs: [[VAR.khalas500, 1], [VAR.honey, 1]], method: 'CASH' });
-  await ensureSale({ label: 'visitor3 cash sale at Dune Crafts', buyerName: 'visitor3', sellerName: 'owner2', shop: 'dc', pairs: [[VAR.basket, 1]], method: 'CASH' });
+  await ensureSale({ label: 'visitor3 cash sale at Al Hamra Dates', buyerName: 'visitor3', sellerName: 'cashier', shop: 'pp', pairs: [[VAR.khalas500, 1], [VAR.honey, 1]], method: 'CASH' });
+  await ensureSale({ label: 'visitor3 cash sale at Moreeb Weaves', buyerName: 'visitor3', sellerName: 'owner2', shop: 'dc', pairs: [[VAR.basket, 1]], method: 'CASH' });
 }
 
 async function ensureVisitor2Story(VAR, POST) {
-  // S15 — cash at Palm Pantry, 4★ left unreplied, a cash refund left REQUESTED for the merchant to finish live.
-  const s15 = await ensureSale({ label: 'visitor2 cash sale at Palm Pantry', buyerName: 'visitor2', sellerName: 'cashier', shop: 'pp', pairs: [[VAR.khalas500, 2]], method: 'CASH' });
-  await ensureReview('visitor2', s15, 4, 'Great dates; the honey sold out early. (Demo review)', 'visitor2 review at Palm Pantry (left unreplied)');
+  // S15 — cash at Al Hamra Dates, 4★ left unreplied, a cash refund left REQUESTED for the merchant to finish live.
+  const s15 = await ensureSale({ label: 'visitor2 cash sale at Al Hamra Dates', buyerName: 'visitor2', sellerName: 'cashier', shop: 'pp', pairs: [[VAR.khalas500, 2]], method: 'CASH' });
+  await ensureReview('visitor2', s15, 4, 'Great dates; the honey sold out early. (Demo review)', 'visitor2 review at Al Hamra Dates (left unreplied)');
   await ensureRefund({
     shop: 'pp', orderId: s15.id, finish: 'NONE', label: 'visitor2 cash refund (left REQUESTED)', restockPolicy: 'RESTOCK',
     reason: 'Demo: one box was squashed; cash to be returned at the stall',
@@ -1260,11 +1260,11 @@ async function ensureVisitor2Story(VAR, POST) {
     },
   });
 
-  // S17 — cash at Heritage Workshop, 4★.
-  const s17 = await ensureSale({ label: 'visitor2 cash sale at Heritage Workshop', buyerName: 'visitor2', sellerName: 'owner4', shop: 'hw', pairs: [[VAR.incense, 1]], method: 'CASH' });
-  await ensureReview('visitor2', s17, 4, 'Lovely carved burner, well wrapped for travel. (Demo review)', 'visitor2 review at Heritage Workshop');
+  // S17 — cash at Mezaira Pottery, 4★.
+  const s17 = await ensureSale({ label: 'visitor2 cash sale at Mezaira Pottery', buyerName: 'visitor2', sellerName: 'owner4', shop: 'hw', pairs: [[VAR.incense, 1]], method: 'CASH' });
+  await ensureReview('visitor2', s17, 4, 'Lovely carved burner, well wrapped for travel. (Demo review)', 'visitor2 review at Mezaira Pottery');
 
-  // S18 — online pickup at Palm Pantry, paid by card, left READY for the Counter › Pickups handover.
+  // S18 — online pickup at Al Hamra Dates, paid by card, left READY for the Counter › Pickups handover.
   const visitor2 = await as('visitor2');
   const owner1 = await as('owner1');
   const pickupPairs = [[VAR.honey, 1]];
@@ -1294,10 +1294,10 @@ async function ensureVisitor2Story(VAR, POST) {
   }
 
   // Wallet-paid in-store order left CONFIRMED with the handover pending.
-  await ensureSale({ label: 'visitor2 wallet sale at Palm Pantry (handover pending)', buyerName: 'visitor2', sellerName: 'cashier', shop: 'pp', pairs: [[VAR.khalas500, 1]], method: 'DEMO_WALLET', complete: false });
+  await ensureSale({ label: 'visitor2 wallet sale at Al Hamra Dates (handover pending)', buyerName: 'visitor2', sellerName: 'cashier', shop: 'pp', pairs: [[VAR.khalas500, 1]], method: 'DEMO_WALLET', complete: false });
 
-  // A report on Dune Crafts' LIVE_OFFER post.
-  await ensureReport('visitor2', 'POST', POST.dcOffer, 'Demo report: the basket price at the stall looks different from the post.', "visitor2 report on Dune Crafts' offer post");
+  // A report on Moreeb Weaves' LIVE_OFFER post.
+  await ensureReport('visitor2', 'POST', POST.dcOffer, 'Demo report: the basket price at the stall looks different from the post.', "visitor2 report on Moreeb Weaves' offer post");
   return { s15, s17, pickup };
 }
 
@@ -1439,13 +1439,13 @@ async function ensureBoxes(campaign) {
     campaign,
     pairs: [[BOXV.datesPack, 2], [BOXV.honeyJar, 1], [BOXV.coaster, 2], [BOXV.soap, 1], [BOXV.roasted, 2], [BOXV.spice, 1], [BOXV.pottery, 1]],
   });
-  // Settlements: one simulated release (Palm Pantry's part of Box A).
+  // Settlements: one simulated release (Al Hamra Dates's part of Box A).
   const operator = await as('operator');
   const ppChild = boxA.orders.find((o) => o.businessId === BIZ.pp);
   const settlement = await until('the Box A settlements', async () => (await operator.listAll(`/v1/admin/regions/${REGION}/settlements`)).find((s) => s.orderId === ppChild.id));
   if (settlement.status === 'SIMULATED_PAID') step('money', `  ${shopName('pp')} settlement for Box A already released (SIMULATED_PAID)`);
   else {
-    const ready = await until('the Palm Pantry settlement to be ELIGIBLE', async () => {
+    const ready = await until('the Al Hamra Dates settlement to be ELIGIBLE', async () => {
       const s = (await operator.listAll(`/v1/admin/regions/${REGION}/settlements`)).find((x) => x.orderId === ppChild.id);
       return s.status === 'ELIGIBLE' ? s : null;
     });
@@ -1453,10 +1453,10 @@ async function ensureBoxes(campaign) {
     step('money', `  ${shopName('pp')} settlement for Box A released (${released.status}, ${aed(released.amountMinor)}); the other shops stay ELIGIBLE`);
   }
   const orChildA = boxA.orders.find((o) => o.businessId === BIZ.or);
-  await ensureReview('visitor2', orChildA, 5, 'The roasted coffee in my Liwa Box was excellent. (Demo review)', 'visitor2 review of the Oasis Roastery part of Box A');
+  await ensureReview('visitor2', orChildA, 5, 'The roasted coffee in my Liwa Box was excellent. (Demo review)', 'visitor2 review of the Liwa Gahwa part of Box A');
 
   const boxB = await ensureBox({
-    label: 'Liwa Box B (visitor2, Heritage Workshop delayed)',
+    label: 'Liwa Box B (visitor2, Mezaira Pottery delayed)',
     campaign,
     delayedShop: 'hw',
     hubTarget: 'PREPARING',
@@ -1464,7 +1464,7 @@ async function ensureBoxes(campaign) {
   });
   const orChildB = boxB.orders.find((o) => o.businessId === BIZ.or);
   await ensureRefund({
-    shop: 'or', orderId: orChildB.id, finish: 'PROVIDER', label: 'Box B item refund (Oasis Roastery)', restockPolicy: 'NONE',
+    shop: 'or', orderId: orChildB.id, finish: 'PROVIDER', label: 'Box B item refund (Liwa Gahwa)', restockPolicy: 'NONE',
     reason: 'Demo: one bottle of date syrup leaked in the box',
     pick: (o) => {
       const l = lineOf(o, BOXV.syrup);
@@ -1501,7 +1501,7 @@ async function ensureHistorySales(VAR) {
   }
 }
 
-/** Second BOX campaign: INVITING, 3 of 4 shops accepted, Dune Crafts still INVITED, operator assigned, not validated. */
+/** Second BOX campaign: INVITING, 3 of 4 shops accepted, Moreeb Weaves still INVITED, operator assigned, not validated. */
 async function ensureWinterCampaign(VAR) {
   const operator = await as('operator');
   const admin = `/v1/admin/regions/${REGION}/campaigns`;
@@ -1596,13 +1596,13 @@ async function summary(anon, { visitorStory, visitor2Story, boxes, mainChallenge
     shops.push(`${b.name.en} ★${b.ratingAverage ?? '–'} (${b.ratingCount})`);
   }
   const rows = [
-    ['visitor', `${await progressOf('visitor', mainChallengeId)} on "${MAIN_CHALLENGE_TITLE}" (one sale at Oasis Roastery or Heritage Workshop completes it); rewards: ${await rewardsOf('visitor')}`],
-    ['visitor', `unreviewed completed order for "Rate your visit": ${visitorStory.v4.reference} (Dune Crafts); refunded: ${visitorStory.v2.reference} (partial), ${visitorStory.v3.reference} (full, stamp REVERSED)`],
+    ['visitor', `${await progressOf('visitor', mainChallengeId)} on "${MAIN_CHALLENGE_TITLE}" (one sale at Liwa Gahwa or Mezaira Pottery completes it); rewards: ${await rewardsOf('visitor')}`],
+    ['visitor', `unreviewed completed order for "Rate your visit": ${visitorStory.v4.reference} (Moreeb Weaves); refunded: ${visitorStory.v2.reference} (partial), ${visitorStory.v3.reference} (full, stamp REVERSED)`],
     ['visitor2', `${await progressOf('visitor2', mainChallengeId)} on the main challenge; rewards: ${await rewardsOf('visitor2')}`],
     ['visitor3', `${await progressOf('visitor3', mainChallengeId)} (spare for a second live run)`],
-    ['owner1', `READY pickup ${visitor2Story.pickup.reference}; cash refund REQUESTED on ${visitor2Story.s15.reference}; unreplied 4★ review; MANAGER at Dune Crafts`],
+    ['owner1', `READY pickup ${visitor2Story.pickup.reference}; cash refund REQUESTED on ${visitor2Story.s15.reference}; unreplied 4★ review; MANAGER at Moreeb Weaves`],
     ['ended challenge', `"${x.title.en}" ${x.status === 'ENDED' || Date.parse(x.endsAt) <= Date.now() ? 'ENDED' : `${x.status}, ends ${uae(x.endsAt)} (ENDED within a minute after)`}`],
-    ['Liwa Box', `A ${boxes.boxA.reference} ${boxes.boxA.fulfillment.status} (collected); B ${boxes.boxB.reference} ${boxes.boxB.fulfillment.status} (Heritage Workshop part delayed, 1 date syrup refunded)`],
+    ['Liwa Box', `A ${boxes.boxA.reference} ${boxes.boxA.fulfillment.status} (collected); B ${boxes.boxB.reference} ${boxes.boxB.fulfillment.status} (Mezaira Pottery part delayed, 1 date syrup refunded)`],
     ['admin', await adminCounts()],
     ['ratings', shops.join(' · ')],
   ];

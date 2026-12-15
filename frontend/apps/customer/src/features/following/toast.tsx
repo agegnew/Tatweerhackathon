@@ -1,6 +1,6 @@
 'use client';
 
-// A confirmation toast with one optional action ("Following Palm Pantry. … [Get their news]"), above the tab bar on
+// A confirmation toast with one optional action ("Following Al Hamra Dates. … [Get their news]"), above the tab bar on
 // phones and at the bottom end corner on desktop. Rendered into <body> so no parent (the store hero clips and isolates
 // its children) can hide or trap it; html carries lang/dir, and the font variables are added here. It stays while it
 // has focus or the pointer, so the action can be reached by keyboard.

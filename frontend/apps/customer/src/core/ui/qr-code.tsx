@@ -32,7 +32,7 @@ interface Props {
   value: string;
   /** Rendered size in px (default 240; 280 on the screens a seller scans). */
   size?: number;
-  /** What the code is for, read to screen readers ("Your visit code for Palm Pantry"). */
+  /** What the code is for, read to screen readers ("Your visit code for Al Hamra Dates"). */
   label: string;
   className?: string;
 }

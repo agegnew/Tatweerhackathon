@@ -14,9 +14,9 @@ export const passportCopy = defineMessages({
       body: 'Buy, visit a stall or join an activity. Each one the merchant confirms adds a stamp to your passport.',
       signIn: 'Sign in to see your passport',
       example: 'Example',
-      shop1: 'Palm Pantry',
-      shop2: 'Oasis Roastery',
-      shop3: 'Heritage Workshop',
+      shop1: 'Al Hamra Dates',
+      shop2: 'Liwa Gahwa',
+      shop3: 'Mezaira Pottery',
     },
     open: {
       heading: 'Open your passport',
@@ -142,8 +142,8 @@ export const passportCopy = defineMessages({
       signIn: 'سجّل الدخول لترى جوازك',
       example: 'مثال',
       shop1: 'مخزن النخيل',
-      shop2: 'محمصة الواحة',
-      shop3: 'ورشة التراث',
+      shop2: 'قهوة ليوا',
+      shop3: 'فخار مزيرعة',
     },
     open: {
       heading: 'افتح جوازك',

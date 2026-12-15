@@ -24,13 +24,13 @@ including the demo accounts below. Signing in with a new email creates a new vis
 
 | Account | Role | What it has |
 | --- | --- | --- |
-| `visitor@example.invalid` | Visitor | A passport with one stamp, from a purchase at Demo Palm Pantry's stall |
+| `visitor@example.invalid` | Visitor | A passport with one stamp, from a purchase at Al Hamra Dates's stall |
 | `visitor2@example.invalid` | Visitor | An open passport, no stamps yet |
-| `owner1@example.invalid` | Business owner | Demo Palm Pantry |
-| `owner2@example.invalid` | Business owner | Demo Dune Crafts |
-| `owner3@example.invalid` | Business owner | Demo Oasis Roastery |
-| `owner4@example.invalid` | Business owner | Demo Heritage Workshop |
-| `cashier@example.invalid` | Staff (cashier) | Demo Palm Pantry, its collection point only |
+| `owner1@example.invalid` | Business owner | Al Hamra Dates |
+| `owner2@example.invalid` | Business owner | Moreeb Weaves |
+| `owner3@example.invalid` | Business owner | Liwa Gahwa |
+| `owner4@example.invalid` | Business owner | Mezaira Pottery |
+| `cashier@example.invalid` | Staff (cashier) | Al Hamra Dates, its collection point only |
 | `operator@example.invalid` | Community administrator | The Al Dhafra demo region |
 
 The customer app is live today. Use the visitor accounts there. The merchant and admin screens are

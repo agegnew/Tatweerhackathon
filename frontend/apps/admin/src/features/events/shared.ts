@@ -30,7 +30,7 @@ export function usePriceText() {
   return (priceMinor: number | undefined | null) => (priceMinor === undefined || priceMinor === null ? '' : priceMinor === 0 ? t('free') : formatAed(priceMinor, locale));
 }
 
-/** "At Demo Dune Crafts" / the public address / ''. */
+/** "At Moreeb Weaves" / the public address / ''. */
 export function usePlaceText() {
   const t = useT(eventsCopy);
   const { locale } = useLocale();
