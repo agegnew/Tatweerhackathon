@@ -18,10 +18,10 @@ interface DemoBusiness {
 }
 
 const DEMO_BUSINESSES: Record<string, DemoBusiness> = {
-  'demo-palm-pantry': { photo: 'dates', ar: 'مخزن النخيل' },
-  'demo-oasis-roastery': { photo: 'coffee', ar: 'محمصة الواحة' },
-  'demo-heritage-workshop': { photo: 'weaving', ar: 'ورشة التراث' },
-  'demo-dune-crafts': { photo: 'soap', ar: 'حرف الكثبان' },
+  'demo-palm-pantry': { photo: 'dates', ar: 'تمور الحمراء' },
+  'demo-oasis-roastery': { photo: 'coffee', ar: 'قهوة ليوا' },
+  'demo-heritage-workshop': { photo: 'weaving', ar: 'فخار مزيرعة' },
+  'demo-dune-crafts': { photo: 'weaving', ar: 'نسيج المريب' },
 };
 
 const KEYWORDS: [RegExp, PhotoKey][] = [
@@ -29,7 +29,7 @@ const KEYWORDS: [RegExp, PhotoKey][] = [
   [/date|palm|khalas|tamr/i, 'dates'],
   [/coffee|gahwa|qahwa|roast|spice|cardamom/i, 'coffee'],
   [/soap|oil|perfume|oud/i, 'soap'],
-  [/wove|weav|sadu|coaster|pouch|basket|bookmark|print|pottery|craft|heritage/i, 'weaving'],
+  [/wove|weav|sadu|coaster|pouch|basket|bookmark|print|pottery|craft|heritage|clay|incense/i, 'weaving'],
   [/camel|farm/i, 'camel'],
 ];
 

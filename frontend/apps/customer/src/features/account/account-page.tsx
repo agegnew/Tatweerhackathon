@@ -22,6 +22,12 @@ import {
   IconRoute,
   IconShield,
   IconStore,
+  IconGift,
+  IconTrophy,
+  IconBell,
+  IconHeart,
+  IconMegaphone,
+  IconWallet,
 } from '@/core/ui/icons';
 import { REPOSITORY_URL } from '@/core/ui/site-shell';
 import u from '@/core/ui/ui.module.css';
@@ -45,20 +51,20 @@ interface LinkRow {
 // icon from '@/core/ui/icons'. Copy keys are ready in copy.ts. Keep the three groups separate (design §7.3).
 const YOUR_LIWA: readonly LinkRow[] = [
   { href: '/passport', key: 'passport', Icon: IconPassport },
-  // { href: '/rewards', key: 'rewards', Icon: IconGift },                          cust-loyalty
-  // { href: '/challenges', key: 'challenges', Icon: IconTrophy },                  cust-loyalty
+  { href: '/rewards', key: 'rewards', Icon: IconGift },
+  { href: '/challenges', key: 'challenges', Icon: IconTrophy },
   { href: '/orders', key: 'orders', Icon: IconReceipt },
   { href: '/plan', key: 'plan', Icon: IconRoute },
 ];
 
 const MESSAGES: readonly LinkRow[] = [
-  // { href: '/notifications', key: 'notifications', Icon: IconBell },              cust-social
-  // { href: '/saved', key: 'saved', Icon: IconHeart },                             cust-social
-  // { href: '/notifications/settings', key: 'messages', Icon: IconMegaphone },     cust-social
+  { href: '/notifications', key: 'notifications', Icon: IconBell },
+  { href: '/saved', key: 'saved', Icon: IconHeart },
+  { href: '/notifications/settings', key: 'messages', Icon: IconMegaphone },
 ];
 
 const PAYMENTS: readonly LinkRow[] = [
-  // { href: '/wallet', key: 'wallet', Icon: IconWallet },                          cust-pay
+  { href: '/wallet', key: 'wallet', Icon: IconWallet },
 ];
 
 const GROUPS: ReadonlyArray<{ key: GroupKey; id: string; links: readonly LinkRow[] }> = [

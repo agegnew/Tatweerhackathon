@@ -21836,6 +21836,9 @@ components:
         aiDrafts:
           description: Merchant AI draft assistance.
           type: boolean
+        voice:
+          description: Spoken guide replies (GET /voice/speech, Fish Audio).
+          type: boolean
       required:
       - aiGuide
       - aiDrafts

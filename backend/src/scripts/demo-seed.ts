@@ -133,7 +133,8 @@ async function seed(client: Client, fx: Fixtures): Promise<{ businesses: number;
   try {
     for (const r of fx.regions) {
       await client.query(
-        `INSERT INTO regions(id, slug, name_en, name_ar, timezone) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING`,
+        `INSERT INTO regions(id, slug, name_en, name_ar, timezone) VALUES ($1,$2,$3,$4,$5)
+         ON CONFLICT (id) DO UPDATE SET name_en = EXCLUDED.name_en, name_ar = EXCLUDED.name_ar`,
         [r.id, r.slug, r.name.en, r.name.ar ?? null, r.timezone],
       );
     }
@@ -141,13 +142,13 @@ async function seed(client: Client, fx: Fixtures): Promise<{ businesses: number;
     const { id: _id, regionId: _r, name: _n, policyVersion: _v, ...policy } = pp;
     await client.query(
       `INSERT INTO passport_programs(id, region_id, name_en, name_ar, policy_version, policy, active)
-       VALUES ($1,$2,$3,$4,$5,$6,true) ON CONFLICT (id) DO NOTHING`,
+       VALUES ($1,$2,$3,$4,$5,$6,true) ON CONFLICT (id) DO UPDATE SET name_en = EXCLUDED.name_en`,
       [pp.id, pp.regionId, pp.name.en, pp.name.ar ?? null, pp.policyVersion, JSON.stringify(policy)],
     );
     for (const u of fx.users) {
       await client.query(
         `INSERT INTO users(id, display_name, locale, terms_version, terms_accepted_at) VALUES ($1,$2,'en','demo-2026-12', now())
-         ON CONFLICT (id) DO NOTHING`,
+         ON CONFLICT (id) DO UPDATE SET display_name = EXCLUDED.display_name`,
         [u.id, u.displayName],
       );
       await client.query(
@@ -193,7 +194,8 @@ async function seed(client: Client, fx: Fixtures): Promise<{ businesses: number;
       const biz = fx.businesses.find((b) => b.id === br.businessId)!;
       await client.query(
         `INSERT INTO branches(id, business_id, region_id, name, kind, public_address, location, timezone, valid_from, valid_until)
-         VALUES ($1,$2,$3,$4,$5,$6, ST_SetSRID(ST_MakePoint($7,$8),4326)::geography, $9,$10,$11) ON CONFLICT (id) DO NOTHING`,
+         VALUES ($1,$2,$3,$4,$5,$6, ST_SetSRID(ST_MakePoint($7,$8),4326)::geography, $9,$10,$11)
+         ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, public_address = EXCLUDED.public_address`,
         [
           br.id,
           br.businessId,

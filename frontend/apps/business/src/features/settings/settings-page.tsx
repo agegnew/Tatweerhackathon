@@ -15,6 +15,7 @@ import { sectionHref } from '@/core/permissions';
 import { isPlaceholderName, useSession } from '@/core/session';
 import p from '@/core/page.module.css';
 import { settingsCopy } from './copy';
+import { OrderCallCard } from './order-call-card';
 import s from './settings.module.css';
 
 export function SettingsPage() {
@@ -32,6 +33,9 @@ export function SettingsPage() {
   return (
     <div className={p.form}>
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
+
+      {/* New-order phone calls first: the one switch an owner comes here for during the festival. */}
+      {biz.can('business.profile.write') && <OrderCallCard />}
 
       <section className={p.card} aria-labelledby="set-shop">
         <div className={p.rowBetween}>

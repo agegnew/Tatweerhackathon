@@ -6,46 +6,54 @@ passport for every purchase, and reorder after the festival. Merchants keep the 
 
 Built for the Tatweer Hackathon, Track 2: Community.
 
-**Live demo: https://tatweer.42studio.fit**
-(build progress: https://tatweer.42studio.fit/progress)
+**Live demo: https://tatweer.42studio.fit** · **One-tap demo: https://tatweer.42studio.fit/demo**
 
-## Testing the live demo
+Three apps on one origin: visitors at `/`, merchants at `/business`, the regional team at `/admin`.
+Each works like a native app on a phone (bottom tabs, sheets, installable PWA). Business and admin are
+fully English and Arabic (RTL).
 
-Everything in the demo is synthetic: the businesses, products and accounts are demo data, and
-payments go through the AirPay **simulator**, so no card is ever charged.
+## Try it in one tap
 
-### Sign in
+Open **https://tatweer.42studio.fit/demo** on a phone and pick a person. No password, no code.
 
-Liwa has no passwords. You sign in with a one-time code sent to your email or phone. **On the demo
-server the code is shown on screen**, with a "Use this code" button, so any address works,
-including the demo accounts below. Signing in with a new email creates a new visitor account.
-
-### Demo accounts
-
-| Account | Role | What it has |
+| Card | Role | Opens |
 | --- | --- | --- |
-| `visitor@example.invalid` | Visitor | A passport with one stamp, from a purchase at Demo Palm Pantry's stall |
-| `visitor2@example.invalid` | Visitor | An open passport, no stamps yet |
-| `owner1@example.invalid` | Business owner | Demo Palm Pantry |
-| `owner2@example.invalid` | Business owner | Demo Dune Crafts |
-| `owner3@example.invalid` | Business owner | Demo Oasis Roastery |
-| `owner4@example.invalid` | Business owner | Demo Heritage Workshop |
-| `cashier@example.invalid` | Staff (cashier) | Demo Palm Pantry, its collection point only |
-| `operator@example.invalid` | Community administrator | The Al Dhafra demo region |
+| Mariam | Visitor with a stamped passport | Customer app |
+| Omar | New visitor, empty passport | Customer app |
+| Hamdan | Owner of Al Hamra Dates | Business app |
+| Saeed | Cashier at Al Hamra Dates | Business app |
+| Fatima | Al Dhafra region admin | Admin app |
 
-The customer app is live today. Use the visitor accounts there. The merchant and admin screens are
-next. Their accounts already work against the API (see "Using the API directly" below).
+Every sign-in page also shows these role cards. "Use email instead" keeps the normal one-time-code login.
 
-### A two-minute walkthrough
+## What to look at
 
-1. Open https://tatweer.42studio.fit and pick a business on the map, or go to **Explore**.
-2. In a store, **Add to order** and then **Check out for pickup**.
-3. **Sign in to continue**, choose `visitor2@example.invalid`, then **Use this code**.
-4. **Place order**. The merchant's server price and the hold time appear. Then **Pay**.
-5. On the AirPay test payment, **Approve payment**. You can also **Decline** to see a refused card.
-6. You land on the order: reference, receipt, pickup instructions. Its passport stamp is added when
-   the order is collected.
-7. Sign out, sign in as `visitor@example.invalid` and open **Passport** to see a stamped passport.
+- **Talk to Liwa** (visitor): open **Ask** and tap the mic. Ask in Arabic ("وين ألقى تمر قريب؟") or
+  English ("plan my afternoon"). The AI guide (Claude) answers with open shops and a route, and the
+  answer is spoken in a natural voice by **Fish Audio**. If the voice is slow, the text is shown and it
+  stays silent: Liwa never falls back to a robotic voice.
+- **New-order phone call** (merchant): in Business › Settings › Order calls, turn on "Call me for new
+  orders". When a visitor orders online, the owner's phone rings with an Arabic Fish Audio message;
+  pressing **1** moves the order to Preparing, and the visitor sees it change. "Test call" rings right away.
+  (Twilio trial accounts only call verified numbers and add a short English preamble.)
+- **Sell at the stall** (merchant): Sell › counter QR; the visitor scans, pays and gets a passport stamp.
+- **Liwa passport, rewards and challenges** (visitor), and **Liwa Box** campaigns across several shops.
+- **Impact** (admin): sales kept in the region, family businesses served, verification queue, campaigns.
+
+### A five-minute demo script
+
+1. Open `/demo` on two phones: **Hamdan** (shop owner) on one, **Mariam** (visitor) on the other.
+2. Hamdan: Settings › Order calls › add your number › Test call (optional).
+3. Mariam: open **Al Hamra Dates**, add dates, check out for pickup, pay with the AirPay simulator.
+4. Hamdan's phone rings (if calls are on) → press 1 → Mariam's order shows **Preparing**.
+5. Hamdan: Sell › counter QR; Mariam scans it, pays, and a stamp lands in her passport.
+6. Mariam: **Ask** → mic → "plan my afternoon" in Arabic or English; the answer is spoken.
+7. Open `/demo` › **Fatima** to see the region Impact dashboard.
+
+### What is simulated
+
+Everything is demo data: shops, products, people and sales are invented. Payments go through the
+AirPay **simulator** (no card is ever charged). Phone calls and voice are real (Twilio, Fish Audio).
 
 ### Using the API directly
 
@@ -72,14 +80,10 @@ opens a QR checkout, a visitor claims and pays it, and the visitor's passport is
 | --- | --- |
 | `backend/` | NestJS API and worker (PostgreSQL with PostGIS): businesses, products, AirPay checkout, orders, passport, campaigns, settlements, reports |
 | `frontend/apps/customer` | Next.js customer app: map, stores, checkout, orders, passport |
-| `frontend/apps/business`, `frontend/apps/admin` | Merchant and community-admin apps (next) |
+| `frontend/apps/business`, `frontend/apps/admin` | Merchant app (`/business`) and regional admin app (`/admin`), EN/AR |
 | `frontend/packages/*` | Shared UI, API client, i18n, types and utilities |
 | `infrastructure/` | Docker images, Compose files, Caddy edge config, release and backup scripts |
 | `docs/` | Product and technical documentation, the OpenAPI contract, progress notes |
-
-The live demo runs the customer app and the deployment setup from pull requests
-[#8](https://github.com/agegnew/Tatweerhackathon/pull/8) and
-[#5](https://github.com/agegnew/Tatweerhackathon/pull/5), which are in review before they reach `main`.
 
 ## Running it locally
 

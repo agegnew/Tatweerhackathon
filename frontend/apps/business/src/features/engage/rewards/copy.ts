@@ -84,7 +84,7 @@ export const rewardsCopy = defineMessages({
       validUntil: 'Valid until',
       validHint: 'The reward ends at 23:59 UAE time on this day.',
       funding: 'How you fund it',
-      fundingHint: "For example 'Palm Pantry covers 30 tasting plates'. This stays private to your team and Liwa.",
+      fundingHint: "For example 'Al Hamra Dates covers 30 tasting plates'. This stays private to your team and Liwa.",
     },
     btn: { saveDraft: 'Save draft', save: 'Save', activate: 'Activate', resume: 'Resume', pause: 'Pause' },
     err: {

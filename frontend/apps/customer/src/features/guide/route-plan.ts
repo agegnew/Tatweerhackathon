@@ -100,7 +100,7 @@ export function centreOf(points: ReadonlyArray<{ latitude: number; longitude: nu
   return { lat: sum.lat / points.length, lng: sum.lng / points.length };
 }
 
-/** The centre of the demo places (Palm Pantry, Dune Crafts, Oasis Roastery, Heritage Workshop) while the map loads. */
+/** The centre of the demo places (Al Hamra Dates, Moreeb Weaves, Liwa Gahwa, Mezaira Pottery) while the map loads. */
 export const LIWA_CENTRE = { lat: 23.113, lng: 53.7845 };
 
 /**

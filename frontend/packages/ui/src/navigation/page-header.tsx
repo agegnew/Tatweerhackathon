@@ -18,6 +18,8 @@ export interface PageHeaderProps {
 }
 
 export function PageHeader({ title, subtitle, back, badges, actions, as: Heading = 'h1', className }: PageHeaderProps) {
+  // Buttons guide, text does not (rulings): a long description line is never shown; short facts (counts, status) are.
+  const shownSubtitle = typeof subtitle === 'string' && subtitle.length > 48 ? null : subtitle;
   return (
     <header className={cx(s.pageHeader, className)}>
       {back && <div className={s.pageBack}>{back}</div>}
@@ -25,7 +27,7 @@ export function PageHeader({ title, subtitle, back, badges, actions, as: Heading
         <div className={s.pageHeadings}>
           <Heading className={s.pageTitle}>{title}</Heading>
           {badges && <div className={s.pageBadges}>{badges}</div>}
-          {subtitle && <p className={s.pageSubtitle}>{subtitle}</p>}
+          {shownSubtitle && <p className={s.pageSubtitle}>{shownSubtitle}</p>}
         </div>
         {actions && <div className={s.pageActions}>{actions}</div>}
       </div>

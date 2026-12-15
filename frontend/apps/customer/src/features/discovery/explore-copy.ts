@@ -31,7 +31,7 @@ export const exploreCopy = defineMessages({
     plan: {
       title: 'Plan my day',
       titleAr: 'خطط يومك',
-      line: 'Tell us who is coming and what you love. We build a route through places that are open while you are there.',
+      line: 'A route through open shops.',
     },
     listTitle: 'Family businesses',
     shown: '{visible} of {total}',
@@ -75,7 +75,7 @@ export const exploreCopy = defineMessages({
     plan: {
       title: 'خطط يومك',
       titleAr: 'خطط يومك',
-      line: 'أخبرنا من سيأتي وما الذي تحبه. نرسم لك مسارًا عبر أماكن مفتوحة خلال وجودك.',
+      line: 'مسار عبر المحلات المفتوحة.',
     },
     listTitle: 'الأنشطة العائلية',
     shown: '{visible} من {total}',

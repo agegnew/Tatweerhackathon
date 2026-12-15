@@ -99,7 +99,7 @@ async function main() {
   const list = await anon.expect(200, 'GET', '/v1/businesses?limit=20');
   step(`public discovery: ${regions.data.length} region(s), ${list.data.length} verified business(es)`);
   const products = await anon.expect(200, 'GET', `/v1/businesses/${DEMO.business}/products`);
-  step(`storefront products for Demo Palm Pantry: ${products.data.length}`);
+  step(`storefront products for Al Hamra Dates: ${products.data.length}`);
 
   const cashier = new Actor('cashier');
   await cashier.login(DEMO.cashier);

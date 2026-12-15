@@ -830,3 +830,96 @@
   flex: none;
   color: var(--green);
 }
+
+/* ---------- Talk to Liwa ---------- */
+.answerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.speakButton {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.18s var(--ease-out);
+}
+.speakButton:active {
+  transform: scale(0.94);
+}
+.speakOn {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+.speakSpinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: currentColor;
+  animation: spin 0.8s linear infinite;
+}
+.micButton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.18s var(--ease-out);
+}
+.micButton:active {
+  transform: scale(0.94);
+}
+.micButton:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.micOn {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.micPulse {
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 2px solid var(--danger);
+  animation: micPulse 1.2s ease-out infinite;
+}
+@keyframes micPulse {
+  from {
+    transform: scale(0.9);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .micPulse {
+    animation: none;
+  }
+}
+.micOff {
+  flex: none;
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.75rem;
+}

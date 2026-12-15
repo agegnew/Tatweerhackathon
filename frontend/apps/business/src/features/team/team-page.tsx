@@ -62,7 +62,8 @@ export function TeamPage() {
 
   if (members.error && isForbidden(members.error)) return <NoAccess kind="section" section="team" />;
 
-  const nameOf = (m: Membership) => (m.userId === me?.id ? (me?.displayName?.trim() || t('you')) : t('member', { code: m.userId.slice(-4).toUpperCase() }));
+  const nameOf = (m: Membership) =>
+    m.userId === me?.id ? me?.displayName?.trim() || t('you') : m.member?.displayName?.trim() || t('member', { code: m.userId.slice(-4).toUpperCase() });
   const replace = (m: Membership) => members.setData((list) => (list ? list.map((x) => (x.id === m.id ? m : x)) : list));
 
   const all = members.data ?? [];

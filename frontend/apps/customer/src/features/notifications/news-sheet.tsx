@@ -1,6 +1,6 @@
 'use client';
 
-// "News from Palm Pantry": a bottom sheet with that sender's switches. It only ever opens from a tap ("Get their
+// "News from Al Hamra Dates": a bottom sheet with that sender's switches. It only ever opens from a tap ("Get their
 // news", "Get news from …"), never by itself, and every switch in it starts off.
 import Link from 'next/link';
 import { useT } from '@liwa/i18n';

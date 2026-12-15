@@ -3,6 +3,18 @@ import { defineMessages } from '@liwa/i18n';
 export const settingsCopy = defineMessages({
   en: {
     title: 'Shop settings',
+    calls: {
+      title: 'Order calls',
+      toggle: 'Call me for new orders',
+      phone: 'Your mobile',
+      turnOn: 'Turn on calls',
+      test: 'Test call',
+      change: 'Change number',
+      cancel: 'Cancel',
+      saved: 'Saved.',
+      ringing: 'Calling you now.',
+      failed: 'Could not call. Try again.',
+    },
     subtitle: 'Your shop, where to find it, who works with you and your account.',
     shop: {
       title: 'Your shop',
@@ -53,6 +65,18 @@ export const settingsCopy = defineMessages({
     },
   },
   ar: {
+    calls: {
+      title: 'مكالمات الطلبات',
+      toggle: 'اتصل بي للطلبات الجديدة',
+      phone: 'رقم هاتفك',
+      turnOn: 'تفعيل المكالمات',
+      test: 'مكالمة تجريبية',
+      change: 'تغيير الرقم',
+      cancel: 'إلغاء',
+      saved: 'تم الحفظ.',
+      ringing: 'نتصل بك الآن.',
+      failed: 'تعذّر الاتصال. حاول مرة أخرى.',
+    },
     title: 'إعدادات المتجر',
     subtitle: 'متجرك، ومكان العثور عليه، ومن يعمل معك، وحسابك.',
     shop: {

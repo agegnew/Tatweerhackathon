@@ -56,11 +56,11 @@ Response `data` (`GuideReply`):
 
 ```json
 {
-  "reply": "Demo Palm Pantry is 0.6 km away and open until 21:00 …",
+  "reply": "Al Hamra Dates is 0.6 km away and open until 21:00 …",
   "places": [
     {
       "businessId": "…", "branchId": "…",
-      "name": { "en": "Demo Palm Pantry", "ar": "…" },
+      "name": { "en": "Al Hamra Dates", "ar": "…" },
       "category": "DATES_AND_HONEY",
       "distanceMeters": 568, "distanceFrom": "VISITOR",
       "openNow": true, "hoursNext24h": "Open now until 21:00",
