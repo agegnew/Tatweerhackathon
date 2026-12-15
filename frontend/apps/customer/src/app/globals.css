@@ -22,7 +22,8 @@
   --green-soft: #e2eee8;
   --danger: #a8322b;
   --danger-soft: #f6e4e2;
-  --frost: rgba(252, 252, 251, 0.84);
+  /* Frosted bars (tab bar, action bars): opaque enough that text scrolling under them never reads through. */
+  --frost: rgba(252, 252, 251, 0.94);
 
   --radius-s: 12px;
   --radius-m: 18px;
@@ -53,6 +54,17 @@ body {
   background: var(--canvas);
   color: var(--ink);
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Where the page draws under the phone's status bar (viewport-fit=cover), keep scrolled text out from behind the clock. */
+body::before {
+  content: '';
+  position: fixed;
+  z-index: 60;
+  inset: 0 0 auto;
+  height: var(--safe-top);
+  background: var(--canvas);
+  pointer-events: none;
 }
 
 ::selection {

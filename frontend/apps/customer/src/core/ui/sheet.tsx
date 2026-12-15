@@ -109,6 +109,10 @@ export function Sheet({
       onPointerDown={(e) => {
         pressOnBackdrop.current = e.target === e.currentTarget;
       }}
+      onScroll={(e) => {
+        // Same for the dialog box itself (see .panel below).
+        if (e.target === e.currentTarget && e.currentTarget.scrollTop !== 0) e.currentTarget.scrollTop = 0;
+      }}
       onClick={(e) => {
         // .panel fills the dialog box, so a click on the <dialog> itself is on the backdrop.
         if (e.target === e.currentTarget && pressOnBackdrop.current && latest.current.dismissible) latest.current.onClose();
@@ -116,7 +120,14 @@ export function Sheet({
       }}
     >
       {open && (
-        <div className={d.panel}>
+        <div
+          className={d.panel}
+          // Only the body scrolls. iOS still scrolls this frame to show a focused field above the keyboard, which
+          // pushed the header (title and ✕) out of sight with no way back: put it straight back.
+          onScroll={(e) => {
+            if (e.currentTarget.scrollTop !== 0) e.currentTarget.scrollTop = 0;
+          }}
+        >
           <span className={d.grip} aria-hidden="true" />
           <header className={d.header}>
             <div className={d.headings}>
