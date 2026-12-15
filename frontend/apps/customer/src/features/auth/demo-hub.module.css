@@ -1,0 +1,270 @@
+/* Demo accounts: three groups (Visitor green, Business amber, Admin teal), stacked on phones, side by side on wide
+   screens. Each group has a tinted head and one tappable row per account. */
+.page {
+  --visitor: var(--green);
+  --visitor-soft: var(--green-soft);
+  --business: #8a5d00;
+  --business-soft: #fbf0d6;
+  --admin: #2f5d6b;
+  --admin-soft: #e3eef1;
+
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  max-width: 1120px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1.125rem max(1.5rem, env(safe-area-inset-bottom));
+}
+
+.head {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 0.5rem;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--green);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.chip {
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.lang {
+  margin-inline-start: auto;
+  min-height: 40px;
+  padding: 0 0.875rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.error {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+
+.groups {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 900px) {
+  .groups {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.group {
+  --tone: var(--visitor);
+  --tone-soft: var(--visitor-soft);
+
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow-s);
+}
+
+.business {
+  --tone: var(--business);
+  --tone-soft: var(--business-soft);
+}
+
+.admin {
+  --tone: var(--admin);
+  --tone-soft: var(--admin-soft);
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border-radius: 18px;
+  background: var(--tone-soft);
+}
+
+.groupIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--tone);
+  color: #fff;
+}
+
+.groupText {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.groupTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.groupTag {
+  color: var(--tone);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 64px;
+  padding: 0.625rem 0.75rem;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    transform 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.account:hover:not(:disabled) {
+  background: var(--surface-sunk);
+}
+
+.account:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.account:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.account[aria-busy='true'] {
+  background: var(--tone-soft);
+  opacity: 1;
+}
+
+.account:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.accountText {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.name {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.sub {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.go {
+  color: var(--faint, var(--muted));
+}
+
+:global(html[dir='rtl']) .go {
+  transform: scaleX(-1);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.back {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -149,6 +149,9 @@ export function SignInPage() {
               </button>
             ))}
           </div>
+          <a className={a.allDemo} href="/demo">
+            All demo accounts
+          </a>
           <div className={a.roleLinks}>
             <button type="button" className={u.textButton} onClick={() => setShowEmail(true)}>
               Use email instead

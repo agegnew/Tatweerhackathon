@@ -240,6 +240,10 @@ export function SignInPage() {
                 </button>
               ))}
             </div>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the hub is in the visitor app: plain <a> */}
+            <a className={a.allDemo} href="/demo">
+              {t('allDemo')}
+            </a>
             <button type="button" className={a.textButton} onClick={() => setShowEmail(true)}>
               {t('useEmail')}
             </button>

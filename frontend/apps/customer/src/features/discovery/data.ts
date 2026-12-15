@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { pickText, type Locale } from '@liwa/i18n';
 import { api, type Page } from '@/core/api';
 import { cleanName, text, type LocalizedText, type OpeningHours } from '@/core/format';
-import { businessPhoto, photoUrl } from '@/core/photos';
+import { businessArabic, businessPhoto, photoUrl } from '@/core/photos';
 import { useApi } from '@/core/use-api';
 import type { MapPlace } from '@/features/map';
 
@@ -145,13 +145,21 @@ export function localName(value: LocalizedText | string | null | undefined, loca
   return cleanName(pickText(value ?? undefined, locale).text);
 }
 
-/** The business name as visitors read it (without the demo prefix). */
-export function businessName(b: Business | undefined): string {
+/**
+ * The business name as visitors read it (without the demo prefix), in their language: Arabic uses the shop's Arabic
+ * name, or the known Arabic name of a demo shop, before falling back to English. Without a locale: English (stored
+ * cart lines and search keys).
+ */
+export function businessName(b: Business | undefined, locale: Locale = 'en'): string {
+  if (locale === 'ar') {
+    const ar = businessArabic(b);
+    if (ar) return cleanName(ar);
+  }
   return cleanName(text(b?.name));
 }
 
-export function productName(p: Product | undefined): string {
-  return cleanName(text(p?.name));
+export function productName(p: Product | undefined, locale: Locale = 'en'): string {
+  return locale === 'ar' ? localName(p?.name, 'ar') || cleanName(text(p?.name)) : cleanName(text(p?.name));
 }
 
 export function lowestPrice(products: Product[] | undefined): number | undefined {

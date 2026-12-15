@@ -50,6 +50,7 @@ const PAGE_SIZE = 20;
 
 export function OrdersPage() {
   const t = useT(ordersCopy);
+  const { locale } = useLocale();
   const { me, checking } = useSession();
   const first = useApi<Page<Order>>(me ? `/me/orders?limit=${PAGE_SIZE}` : null);
   const [older, setOlder] = useState<{ items: Order[]; cursor: string | null } | null>(null);
@@ -108,7 +109,7 @@ export function OrdersPage() {
             const loc = businesses.get(row.order.businessId);
             return (
               <li key={row.order.id}>
-                <OrderRow order={row.order} name={loc ? businessName(loc.business) : t('someBusiness')} photo={photoUrl(businessPhoto(loc?.business), 'sm')} />
+                <OrderRow order={row.order} name={loc ? businessName(loc.business, locale) : t('someBusiness')} photo={photoUrl(businessPhoto(loc?.business), 'sm')} />
               </li>
             );
           })}

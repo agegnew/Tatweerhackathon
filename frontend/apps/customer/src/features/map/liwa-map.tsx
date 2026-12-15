@@ -3,6 +3,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
+import { useLocale, type Locale } from '@liwa/i18n';
 import { MAP_POSTER } from '@/core/photos';
 import { LIWA_CENTER, liwaStyle, ROUTE_SOURCE } from './map-style';
 import m from './map.module.css';
@@ -61,8 +62,15 @@ function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/** Words on the route pins, in the reader's language. */
+const PIN_WORDS: Record<Locale, { start: string; finish: string; stop: (n: number) => string }> = {
+  en: { start: 'Start', finish: 'Finish', stop: (n) => `Stop ${n}` },
+  ar: { start: 'البداية', finish: 'النهاية', stop: (n) => `المحطة ${n}` },
+};
+
 /** MapLibre positions the wrapper with a transform; the button inside is free to animate. */
-function pinElement(place: MapPlace, onClick: () => void): { wrap: HTMLDivElement; el: HTMLButtonElement } {
+function pinElement(place: MapPlace, onClick: () => void, locale: Locale): { wrap: HTMLDivElement; el: HTMLButtonElement } {
+  const words = PIN_WORDS[locale];
   // Built from DOM nodes, not HTML strings: names come from merchants.
   const wrap = document.createElement('div');
   wrap.className = m.pinWrap;
@@ -70,14 +78,14 @@ function pinElement(place: MapPlace, onClick: () => void): { wrap: HTMLDivElemen
   el.type = 'button';
   if (place.start) {
     el.className = m.startPin;
-    el.setAttribute('aria-label', `Start, ${place.title}`);
+    el.setAttribute('aria-label', `${words.start}, ${place.title}`);
     const dot = document.createElement('span');
     dot.className = place.mine ? `${m.startDot} ${m.startDotMine}` : m.startDot;
     const label = document.createElement('span');
     label.className = m.startLabel;
     const kicker = document.createElement('span');
     kicker.className = m.startKicker;
-    kicker.textContent = 'Start';
+    kicker.textContent = words.start;
     const name = document.createElement('span');
     name.textContent = place.title;
     label.append(kicker, name);
@@ -86,7 +94,7 @@ function pinElement(place: MapPlace, onClick: () => void): { wrap: HTMLDivElemen
     return { wrap, el };
   }
   el.className = m.pin;
-  el.setAttribute('aria-label', place.number ? `Stop ${place.number}, ${place.title}` : place.title);
+  el.setAttribute('aria-label', place.number ? `${words.stop(place.number)}, ${place.title}` : place.title);
   const img = document.createElement('img');
   img.src = place.photo;
   img.alt = '';
@@ -102,7 +110,7 @@ function pinElement(place: MapPlace, onClick: () => void): { wrap: HTMLDivElemen
   if (place.finish) {
     const tag = document.createElement('span');
     tag.className = m.finishTag;
-    tag.textContent = 'Finish';
+    tag.textContent = words.finish;
     el.append(tag);
   }
   el.addEventListener('click', (e) => {
@@ -153,6 +161,7 @@ export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADD
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markers = useRef(new Map<string, { marker: Marker; el: HTMLButtonElement; wrap: HTMLDivElement; key: string }>());
+  const { locale } = useLocale();
   const onSelectRef = useRef(onSelect);
   const onUserMoveRef = useRef(onUserMove);
   const [ready, setReady] = useState(false);
@@ -263,14 +272,14 @@ export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADD
         }
       });
       places.forEach((p, i) => {
-        const key = `${p.lng},${p.lat},${p.number ?? ''},${p.photo},${p.title},${p.start ? 's' : ''}${p.mine ? 'm' : ''}${p.finish ? 'f' : ''}`;
+        const key = `${locale},${p.lng},${p.lat},${p.number ?? ''},${p.photo},${p.title},${p.start ? 's' : ''}${p.mine ? 'm' : ''}${p.finish ? 'f' : ''}`;
         const existing = markers.current.get(p.id);
         if (existing && existing.key === key) {
           existing.el.classList.toggle(m.pinDim, !!p.dim);
           return;
         }
         existing?.marker.remove();
-        const { wrap, el } = pinElement(p, () => onSelectRef.current?.(p.id));
+        const { wrap, el } = pinElement(p, () => onSelectRef.current?.(p.id), locale);
         el.style.setProperty('--pin-delay', `${i * 70}ms`);
         el.classList.toggle(m.pinDim, !!p.dim);
         const marker = new ml.Marker({ element: wrap, anchor: p.start ? 'left' : 'bottom', offset: p.start ? [-9, 0] : [0, 0] })
@@ -282,7 +291,7 @@ export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADD
     return () => {
       cancelled = true;
     };
-  }, [places, ready]);
+  }, [places, ready, locale]);
 
   // Frame the places (or the route) whenever they change and nothing is selected. The first time, the camera starts
   // there: a flight would play mostly under the poster and fetch tiles for every zoom it passes through.
