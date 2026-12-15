@@ -320,7 +320,7 @@ function StopCard({ stop, loc, index, active, asked, onSelect, note, alternative
   const f = useFormat();
   const { locale } = useLocale();
   const [choosing, setChoosing] = useState(false);
-  const name = loc ? businessName(loc.business) : t('unknownBusiness');
+  const name = loc ? businessName(loc.business, locale) : t('unknownBusiness');
   const ar = loc ? businessArabic(loc.business) : '';
   const matched = matchedFrom(stop.reason, asked)
     ?.map((l) => (locale === 'ar' && isInterestKey(l) ? t(`interests.${l}`) : l))
@@ -377,7 +377,7 @@ function StopCard({ stop, loc, index, active, asked, onSelect, note, alternative
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- placeholder photo until merchants upload their own */}
                     <img src={photoUrl(businessPhoto(alt.business), 'sm')} alt="" />
-                    <span>{businessName(alt.business)}</span>
+                    <span>{businessName(alt.business, locale)}</span>
                   </button>
                 </li>
               ))}
@@ -1122,12 +1122,12 @@ export function PlanPage() {
                 href={directionsUrl(l.branch.coordinates.latitude, l.branch.coordinates.longitude)}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={tai('directions', { name: businessName(l.business) })}
+                aria-label={tai('directions', { name: businessName(l.business, locale) })}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- placeholder photo until merchants upload their own */}
                 <img className={p.outagePhoto} src={photoUrl(businessPhoto(l.business), 'sm')} alt="" />
                 <span className={p.stopText}>
-                  <span className={p.stopName}>{businessName(l.business)}</span>
+                  <span className={p.stopName}>{businessName(l.business, locale)}</span>
                   {businessArabic(l.business) && (
                     <span className={`${u.arabic} ${p.stopArabic}`} lang="ar">
                       {businessArabic(l.business)}
