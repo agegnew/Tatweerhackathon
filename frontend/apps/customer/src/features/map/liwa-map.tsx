@@ -180,6 +180,9 @@ export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADD
           attributionControl: false,
           cooperativeGestures: false,
           fadeDuration: 200,
+          // 3x phone screens would draw 9 pixels per CSS pixel of 3D terrain every frame; 2x looks the same and
+          // draws about half as many, which keeps taps and typing responsive while the camera moves.
+          pixelRatio: Math.min(2, window.devicePixelRatio || 1),
         });
         created.addControl(new ml.AttributionControl({ compact: true }), 'top-right');
         created.on('load', () => {
@@ -396,12 +399,14 @@ export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADD
     const map = mapRef.current;
     if (!ready || !map || !drift || prefersReducedMotion()) return;
     let stopped = false;
+    let spinning = false;
     const pts = placesRef.current;
     const around: [number, number] | undefined = pts.length
       ? [pts.reduce((a, p) => a + p.lng, 0) / pts.length, pts.reduce((a, p) => a + p.lat, 0) / pts.length]
       : undefined;
     const spin = () => {
       if (stopped) return;
+      spinning = true;
       map.easeTo({ bearing: map.getBearing() + 40, duration: 30000, easing: (t) => t, around });
     };
     const onEnd = () => !stopped && spin();
@@ -417,7 +422,8 @@ export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADD
     return () => {
       window.clearTimeout(kick);
       stop();
-      if (mapRef.current === map) map.stop();
+      // Only end the spin itself: stopping earlier would cut the opening flight short.
+      if (spinning && mapRef.current === map) map.stop();
     };
   }, [drift, ready]);
 
