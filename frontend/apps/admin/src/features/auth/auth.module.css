@@ -173,3 +173,79 @@
   justify-content: center;
   padding: 0 var(--gutter) calc(24px + var(--safe-bottom));
 }
+.roles {
+  display: grid;
+  gap: 0.875rem;
+}
+.roleGrid {
+  display: grid;
+  gap: 0.625rem;
+}
+.roleCard {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 72px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+.roleCard:hover {
+  border-color: var(--green);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+.roleCard:active {
+  transform: scale(0.98);
+}
+.roleCard:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.roleAvatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green);
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+.roleText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.roleName {
+  font-weight: 650;
+  font-size: 1rem;
+}
+.roleBiz {
+  font-size: 0.8125rem;
+  opacity: 0.7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roleChip {
+  flex: none;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.roleError {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.875rem;
+}

@@ -17,9 +17,9 @@ import { demoCodeFor, looksValid, rememberIdentifier, requestOtp, TERMS_VERSION,
 import a from './auth.module.css';
 
 const DEMO_ACCOUNTS = [
-  { email: 'operator@example.invalid', note: 'demoOperator' },
-  { email: 'visitor@example.invalid', note: 'demoVisitor' },
+  { account: 'operator', name: { en: 'Fatima', ar: 'فاطمة' }, role: 'roleAdmin', place: { en: 'Al Dhafra', ar: 'الظفرة' } },
 ] as const;
+type DemoAccountId = (typeof DEMO_ACCOUNTS)[number]['account'];
 
 export function SignInPage() {
   const t = useT(authCopy);
@@ -42,6 +42,39 @@ export function SignInPage() {
   const [resent, setResent] = useState(false);
   const codeRef = useRef<HTMLInputElement>(null);
   const resend = useCountdown(challenge?.resendAt ?? null);
+  const [showEmail, setShowEmail] = useState(() => Boolean(params.get('email')));
+  const [demoBusy, setDemoBusy] = useState<string | null>(null);
+  const autoDemo = useRef(false);
+
+  /** One tap: the demo server issues the session directly (no OTP). */
+  async function demoSignIn(account: DemoAccountId) {
+    setDemoBusy(account);
+    setError(undefined);
+    try {
+      await api.post('/dev/demo-sessions', { account }, { quiet: true });
+      api.resetCsrf();
+      await refresh();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setDemoBusy(null);
+    }
+  }
+
+  // `?demo=operator` signs straight in (links from the /demo hub).
+  useEffect(() => {
+    const wanted = params.get('demo');
+    if (autoDemo.current || !wanted || status === 'ready') return;
+    const match = DEMO_ACCOUNTS.find((d) => d.account === wanted);
+    if (!match) return;
+    const id = setTimeout(() => {
+      if (autoDemo.current) return;
+      autoDemo.current = true;
+      void demoSignIn(match.account);
+    }, 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per page load
+  }, [params, status]);
 
   // Already signed in (or just signed in): go on.
   useEffect(() => {
@@ -109,13 +142,13 @@ export function SignInPage() {
             ليوا
           </span>
           <h1 className={a.title}>{challenge ? t('codeTitle') : t('title')}</h1>
-          <p className={a.lede}>
+          {(challenge || showEmail) && <p className={a.lede}>
             {challenge ? (
               t('codeSent', { destination: '⁨' + challenge.destination + '⁩' })
             ) : (
               t('subtitle')
             )}
-          </p>
+          </p>}
         </div>
 
         {expired && !challenge && <Notice tone="pending">{t('expired')}</Notice>}
@@ -127,7 +160,34 @@ export function SignInPage() {
           </Notice>
         )}
 
-        {!challenge ? (
+        {!challenge && !showEmail ? (
+          <section className={a.roles} aria-label={t('demoTitle')}>
+            <div className={a.roleGrid}>
+              {DEMO_ACCOUNTS.map((d) => (
+                <button
+                  key={d.account}
+                  type="button"
+                  className={a.roleCard}
+                  disabled={demoBusy !== null}
+                  aria-busy={demoBusy === d.account}
+                  onClick={() => void demoSignIn(d.account)}
+                >
+                  <span className={a.roleAvatar} aria-hidden="true">
+                    {d.name[locale].slice(0, 1)}
+                  </span>
+                  <span className={a.roleText}>
+                    <span className={a.roleName}>{d.name[locale]}</span>
+                    <span className={a.roleBiz}>{d.place[locale]}</span>
+                  </span>
+                  <span className={a.roleChip}>{demoBusy === d.account ? '…' : t(d.role)}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className={a.textButton} onClick={() => setShowEmail(true)}>
+              {t('useEmail')}
+            </button>
+          </section>
+        ) : !challenge ? (
           <form
             className={a.form}
             noValidate
@@ -224,33 +284,6 @@ export function SignInPage() {
           </form>
         )}
 
-        {!challenge && (
-          <section className={a.demo} aria-labelledby="demo-title">
-            <h2 id="demo-title" className={a.demoTitle}>
-              {t('demoTitle')}
-            </h2>
-            <p className={a.small}>{t('demoBody')}</p>
-            <div className={a.demoList}>
-              {DEMO_ACCOUNTS.map((d) => (
-                <button
-                  key={d.email}
-                  type="button"
-                  className={a.demoAccount}
-                  disabled={busy !== null}
-                  onClick={() => {
-                    setIdentifier(d.email);
-                    void sendCode(d.email);
-                  }}
-                >
-                  <span className={a.demoEmail} dir="ltr">
-                    {d.email}
-                  </span>
-                  <span className={a.small}>{t(d.note)}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
       </main>
 
       <footer className={a.footer}>

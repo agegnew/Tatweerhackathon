@@ -2,8 +2,10 @@ import { defineMessages } from '@liwa/i18n';
 
 export const authCopy = defineMessages({
   en: {
-    title: 'Sign in to Liwa Admin',
-    subtitle: 'For regional teams. Use your email or UAE mobile number; we send a one-time code.',
+    title: 'Liwa Admin',
+    subtitle: 'We send a one-time code.',
+    useEmail: 'Use email instead',
+    roleAdmin: 'Region admin',
     identifier: 'Email or mobile number',
     identifierPlaceholder: 'you@example.com or 05X XXX XXXX',
     identifierInvalid: 'Enter an email address or a UAE mobile number.',
@@ -21,7 +23,7 @@ export const authCopy = defineMessages({
     resendIn: 'Send a new code in {time}',
     resent: 'A new code is on its way.',
     different: 'Use a different email or number',
-    demoTitle: 'Trying the demo?',
+    demoTitle: 'Pick a role',
     demoBody: 'Choose a demo account. The code shows on screen, so no inbox is needed.',
     demoOperator: 'Community admin · Al Dhafra — demo',
     demoVisitor: 'Visitor with no admin access (shows the access page)',
@@ -38,8 +40,10 @@ export const authCopy = defineMessages({
     },
   },
   ar: {
-    title: 'تسجيل الدخول إلى إدارة ليوا',
-    subtitle: 'لفرق المناطق. استخدم بريدك الإلكتروني أو رقم هاتفك الإماراتي، وسنرسل إليك رمزًا لمرة واحدة.',
+    title: 'إدارة ليوا',
+    subtitle: 'نرسل لك رمزًا لمرة واحدة.',
+    useEmail: 'استخدم البريد',
+    roleAdmin: 'مشرف المنطقة',
     identifier: 'البريد الإلكتروني أو رقم الهاتف',
     identifierPlaceholder: 'you@example.com أو 05X XXX XXXX',
     identifierInvalid: 'أدخل بريدًا إلكترونيًا أو رقم هاتف إماراتيًا.',
@@ -57,7 +61,7 @@ export const authCopy = defineMessages({
     resendIn: 'إرسال رمز جديد بعد {time}',
     resent: 'سيصلك رمز جديد قريبًا.',
     different: 'استخدام بريد أو رقم آخر',
-    demoTitle: 'تجرّب النسخة التجريبية؟',
+    demoTitle: 'اختر دورًا',
     demoBody: 'اختر حسابًا تجريبيًا. يظهر الرمز على الشاشة، فلا حاجة إلى صندوق بريد.',
     demoOperator: 'مشرف المجتمع · الظفرة — تجريبي',
     demoVisitor: 'زائر بلا صلاحية إدارة (تظهر صفحة الصلاحيات)',
