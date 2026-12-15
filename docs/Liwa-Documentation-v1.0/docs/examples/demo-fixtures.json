@@ -1743,8 +1743,8 @@
     "id": "00000000-0000-4000-8000-000000000500",
     "programId": "00000000-0000-4000-8000-000000000002",
     "title": {
-      "en": "Meet three local makers — demo",
-      "ar": "تعرّف على ثلاثة صنّاع محليين — تجريبي"
+      "en": "Meet three local makers",
+      "ar": "تعرّف على ثلاثة صنّاع محليين"
     },
     "rules": {
       "eligibleStampKinds": [
