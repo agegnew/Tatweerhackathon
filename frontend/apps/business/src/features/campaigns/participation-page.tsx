@@ -61,7 +61,8 @@ export function ParticipationPage({ participationId }: { participationId: string
     );
   }
 
-  if (detail.error || !detail.data) {
+  // A failed refetch keeps the loaded terms on screen (the form must not unmount); only a first load failure replaces the page.
+  if (!detail.data) {
     if (errorStatus(detail.error) === 404) {
       return (
         <div className={p.form}>

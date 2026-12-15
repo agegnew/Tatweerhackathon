@@ -309,9 +309,15 @@ function DecisionCard({ r, onChanged }: { r: ModerationReport; onChanged: () => 
           </Notice>
         )}
         {buttons.length === 0 && !productNote && !businessBlock ? <p className={`${u.small} ${u.muted}`}>{t('noActions')}</p> : null}
-        <div className={u.stack}>{buttons}</div>
+        <div className={`${u.stack} ${u.desktopOnly}`}>{buttons}</div>
         {businessBlock}
         {productNote}
+        {/* Phones: the decision sits in the sticky bottom bar (rulings §5), not below the whole report. */}
+        {buttons.length > 0 && (
+          <div className={u.actionBar} data-action-bar>
+            {buttons.slice(0, 2)}
+          </div>
+        )}
       </div>
 
       <ReasonDialog
