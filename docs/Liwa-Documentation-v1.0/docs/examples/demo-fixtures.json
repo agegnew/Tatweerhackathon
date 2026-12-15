@@ -968,7 +968,7 @@
       "businessId": "00000000-0000-4000-8000-000000000100",
       "name": {
         "en": "Khalas dates 1 kg",
-        "ar": "تمر خلاص ١ كغ"
+        "ar": "تمر خلاص 1 كغ"
       },
       "category": "DATES",
       "description": {
@@ -1136,12 +1136,12 @@
       "businessId": "00000000-0000-4000-8000-000000000102",
       "name": {
         "en": "Liwa roast 250 g",
-        "ar": "قهوة ليوا المحمصة ٢٥٠ غ"
+        "ar": "قهوة ليوا المحمصة 250 غ"
       },
       "category": "COFFEE",
       "description": {
         "en": "Light roast, 250 g.",
-        "ar": "تحميص خفيف، ٢٥٠ غ."
+        "ar": "تحميص خفيف، 250 غ."
       },
       "status": "ACTIVE",
       "variant": {
@@ -1332,7 +1332,7 @@
       "businessId": "00000000-0000-4000-8000-000000000106",
       "name": {
         "en": "Quad bike, 30 min",
-        "ar": "دراجة رملية، ٣٠ دقيقة"
+        "ar": "دراجة رملية، 30 دقيقة"
       },
       "category": "RIDE",
       "description": {
@@ -1388,7 +1388,7 @@
       "businessId": "00000000-0000-4000-8000-000000000107",
       "name": {
         "en": "Camel ride, 20 min",
-        "ar": "ركوب الهجن، ٢٠ دقيقة"
+        "ar": "ركوب الهجن، 20 دقيقة"
       },
       "category": "RIDE",
       "description": {
@@ -1528,7 +1528,7 @@
       "businessId": "00000000-0000-4000-8000-000000000109",
       "name": {
         "en": "Luqaimat, 12 pieces",
-        "ar": "لقيمات، ١٢ قطعة"
+        "ar": "لقيمات، 12 قطعة"
       },
       "category": "SWEETS",
       "description": {

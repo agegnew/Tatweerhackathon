@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useFormat, useLocale, useT } from '@liwa/i18n';
 import { businessArabic, photoUrl } from '@/core/photos';
 import { ICON_FLIP_RTL, IconChevronLeft, IconChevronRight, IconCube, IconNavigate, IconSearch, IconShield } from '@/core/ui/icons';
@@ -174,7 +174,12 @@ export function ExplorePage() {
   const [openOnly, setOpenOnly] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [lowered, setLowered] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [tilted, setTilted] = useState(true);
+  const searchRef = useRef<HTMLInputElement>(null);
+  /** Searching shows only the search, the filters and the results, at the top of the sheet. */
+  const searchMode = searching || query.trim() !== '';
 
   const businesses = useMemo(() => uniqueBusinesses(locations), [locations]);
   const visible = useMemo(() => {
@@ -199,12 +204,28 @@ export function ExplorePage() {
 
   const select = (id: string | null) => {
     setSelected(id);
+    setLowered(false);
     if (id) setExpanded(false);
+  };
+
+  const closeSearch = () => {
+    setQuery('');
+    setSearching(false);
+    searchRef.current?.blur();
+    if (!desktop) setExpanded(false);
+  };
+
+  // Moving the map by hand lowers the sheet on phones, so the whole map shows; a tap on the strip brings it back.
+  const onUserMove = () => {
+    if (desktop) return;
+    searchRef.current?.blur();
+    setExpanded(false);
+    setLowered(true);
   };
 
   return (
     <div className={x.screen}>
-      <LiwaMap className={x.map} places={places} selectedId={selected} onSelect={select} padding={padding} tilted={tilted} label={t('mapLabel')} />
+      <LiwaMap className={x.map} places={places} selectedId={selected} onSelect={select} padding={padding} tilted={tilted} label={t('mapLabel')} onUserMove={onUserMove} />
 
       <div className={x.topLeft}>
         <span className={x.brandPill}>
@@ -221,21 +242,48 @@ export function ExplorePage() {
         </button>
       </div>
 
-      <MapSheet label={t('sheetLabel')} expanded={expanded} onExpandedChange={setExpanded}>
+      <MapSheet label={t('sheetLabel')} expanded={expanded} onExpandedChange={setExpanded} lowered={lowered && !desktop} onLoweredChange={setLowered}>
         {current ? (
           <PlacePreview l={current} products={catalog?.get(current.business.id)} onBack={() => select(null)} />
         ) : (
           <div className={x.list}>
-            <div className={x.head}>
-              <h1 className={u.title}>{t('title')}</h1>
-              <p className={u.muted}>{loading ? t('finding') : error ? t('offline') : t('openCount', { count: openCount })}</p>
-            </div>
+            {!searchMode && (
+              <div className={x.head}>
+                <h1 className={u.title}>{t('title')}</h1>
+                <p className={u.muted}>{loading ? t('finding') : error ? t('offline') : t('openCount', { count: openCount })}</p>
+              </div>
+            )}
 
-            <label className={x.search}>
-              <IconSearch size={20} />
-              <span className={u.srOnly}>{t('searchLabel')}</span>
-              <input type="search" placeholder={t('searchPlaceholder')} value={query} onChange={(e) => setQuery(e.target.value)} onFocus={() => !desktop && setExpanded(true)} />
-            </label>
+            <div className={x.searchRow}>
+              <label className={x.search}>
+                <IconSearch size={20} />
+                <span className={u.srOnly}>{t('searchLabel')}</span>
+                <input
+                  ref={searchRef}
+                  type="search"
+                  enterKeyHint="search"
+                  placeholder={t('searchPlaceholder')}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onFocus={() => {
+                    setSearching(true);
+                    setLowered(false);
+                    if (!desktop) setExpanded(true);
+                  }}
+                  // Leaving an empty search goes back to the full list; after the tap that caused it has landed.
+                  onBlur={() => window.setTimeout(() => setSearching(false), 150)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur();
+                    if (e.key === 'Escape') closeSearch();
+                  }}
+                />
+              </label>
+              {searchMode && (
+                <button type="button" className={u.textButton} onClick={closeSearch}>
+                  {t('cancel')}
+                </button>
+              )}
+            </div>
 
             <div className={u.chips} role="group" aria-label={t('filterLabel')}>
               <button type="button" className={u.chip} aria-pressed={openOnly} onClick={() => setOpenOnly((v) => !v)}>
@@ -248,12 +296,16 @@ export function ExplorePage() {
               ))}
             </div>
 
-            <PlanCard />
-            <DiscoveryTiles regionId={region?.id} locations={locations} />
-            <BoxCard />
+            {!searchMode && (
+              <>
+                <PlanCard />
+                <DiscoveryTiles regionId={region?.id} locations={locations} />
+                <BoxCard />
+              </>
+            )}
 
             <div className={u.spread}>
-              <h2 className={u.h3}>{t('listTitle')}</h2>
+              <h2 className={u.h3}>{searchMode ? t('results') : t('listTitle')}</h2>
               <span className={`${u.caption} ${u.muted}`} aria-live="polite">
                 {loading ? '' : t('shown', { visible: visible.length, total: businesses.length })}
               </span>

@@ -60,6 +60,7 @@ export const passportCopy = defineMessages({
       newStamp: 'New stamp',
       seal: 'Liwa seal, day {day}',
       unknownShop: 'Liwa business',
+      times: '{count} stamps from this shop',
     },
     onTheWay: {
       heading: 'On the way',
@@ -193,6 +194,7 @@ export const passportCopy = defineMessages({
       newStamp: 'ختم جديد',
       seal: 'ختم ليوا، اليوم {day}',
       unknownShop: 'مشروع في ليوا',
+      times: '{count} أختام من هذا المتجر',
     },
     onTheWay: {
       heading: 'في الطريق',

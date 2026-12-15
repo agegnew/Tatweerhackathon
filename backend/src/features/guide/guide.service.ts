@@ -142,7 +142,7 @@ export class GuideService {
     const messages: Anthropic.Beta.BetaMessageParam[] = input.messages.map((m) => ({ role: m.role, content: m.text }));
     messages.push({
       role: 'system',
-      content: contextMessage({ regionName: region.name.en, timezone: region.timezone, now, startsAt: now, originIsVisitor, locale: input.locale ?? null, mode: 'chat' }),
+      content: contextMessage({ regionName: region.name.en, timezone: region.timezone, now, startsAt: now, originIsVisitor, locale: input.locale ?? null, mode: 'chat', voice: input.voice === true }),
     });
     const { json, model } = await this.loop('chat', messages, toolbox, CHAT_ANSWER_SCHEMA);
     const answer = this.parse(ChatAnswer, json);

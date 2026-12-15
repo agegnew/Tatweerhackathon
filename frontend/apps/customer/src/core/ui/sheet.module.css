@@ -20,6 +20,21 @@
   height: calc(100dvh - var(--tabbar-h) - var(--safe-bottom) - var(--safe-top) - 56px);
 }
 
+/* Lowered to a strip: the grip and the first line, so the whole map shows. Tapping it brings the list back. */
+.lowered {
+  height: 92px;
+}
+
+.lowered .body {
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* Following the finger: no easing until it lets go. */
+.dragging {
+  transition: none;
+}
+
 @keyframes sheetIn {
   from {
     transform: translateY(40%);
@@ -35,7 +50,7 @@
   flex: none;
   display: grid;
   place-items: center;
-  height: 26px;
+  height: 30px;
   border: 0;
   background: none;
   cursor: grab;
@@ -68,7 +83,8 @@
 
 @media (min-width: 900px) {
   .sheet,
-  .expanded {
+  .expanded,
+  .lowered {
     top: 92px;
     left: 16px;
     right: auto;
@@ -84,6 +100,11 @@
 
   .handle {
     display: none;
+  }
+
+  .lowered .body {
+    overflow-y: auto;
+    cursor: auto;
   }
 
   .body {

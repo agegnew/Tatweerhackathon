@@ -10,10 +10,10 @@
 //  - If the planner itself is down, the open places are listed with directions (FE-026 "labelled list fallback").
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useLocale, useT } from '@liwa/i18n';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useFormat, useLocale, useT } from '@liwa/i18n';
 import { api, ApiError, errorMessage, newIdempotencyKey } from '@/core/api';
-import { clock, closesToday, duration, money } from '@/core/format';
+import { closesToday } from '@/core/format';
 import { businessArabic, businessPhoto, photoUrl } from '@/core/photos';
 import { useSession } from '@/core/session';
 import { IconCar, IconCheck, IconChevronLeft, IconClose, IconCube, IconInfo, IconMic, IconNavigate, IconPin, IconRefresh, IconRoute, IconSparkle, IconWalk } from '@/core/ui/icons';
@@ -43,10 +43,10 @@ import {
 } from '@/features/guide';
 import { LiwaMap, type MapPlace } from '@/features/map';
 import { describeUnderstood, refreshRequest, requestFromUnderstood, toUnderstood, type RouteRequestBody } from './assistant';
-import { planAiCopy } from './copy';
+import { planAiCopy, planCopy } from './copy';
 import p from './plan.module.css';
 import { roadBetween, type Road } from './road';
-import { EXAMPLES, plannerInterests, understand, type Understood } from './understand';
+import { plannerInterests, understand, type Understood } from './understand';
 
 type Start = PlanStart;
 
@@ -71,11 +71,11 @@ function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: numbe
   return 12_742 * Math.asin(Math.sqrt(h));
 }
 
-/** Road kilometres between the stops. From far away the drive in is left out: it has its own line below. */
+/** Road kilometres between the stops ("3.2"), or ''. From far away the drive in is left out: it has its own line below. */
 function routeKm(road: Road | null, far: boolean): string {
   const meters = road?.meters === undefined ? undefined : far ? (road.firstLegMeters === undefined ? undefined : road.meters - road.firstLegMeters) : road.meters;
   if (meters === undefined || meters <= 0) return '';
-  return `, ${(meters / 1000).toFixed(meters < 10000 ? 1 : 0)} km`;
+  return (meters / 1000).toFixed(meters < 10000 ? 1 : 0);
 }
 
 /** Rough drive to Liwa City: roads run about 1.3 times the straight line, at about 90 km/h. */
@@ -92,40 +92,49 @@ function nowMs(): number {
   return Date.now();
 }
 
-/** "3:40 PM" in Liwa time, `minutes` from now. */
+/** `minutes` from now. */
+function inMinutes(minutes: number): Date {
+  return new Date(Date.now() + minutes * 60_000);
+}
+
+/** "3:40 PM" in Liwa time, `minutes` from now (for the AI's prompt, which is in English). */
 function clockIn(minutes: number): string {
   return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dubai' }).format(new Date(Date.now() + minutes * 60_000));
 }
 
-const WARNINGS: Record<string, string> = {
-  TRAVEL_ESTIMATE_STRAIGHT_LINE: 'Travel times are estimates.',
-  OPENING_HOURS_CHECKED: 'Hours checked just now.',
-  SPEND_ESTIMATE: 'Spend is an estimate.',
-  ROUTE_ESTIMATE_UNAVAILABLE: 'Travel times unavailable.',
-  STOP_UNAVAILABLE: 'A stop is no longer open at that time.',
-};
+/** The planner's warnings the screen explains in words (others show without their code). */
+const WARNING_CODES = ['TRAVEL_ESTIMATE_STRAIGHT_LINE', 'OPENING_HOURS_CHECKED', 'SPEND_ESTIMATE', 'ROUTE_ESTIMATE_UNAVAILABLE', 'STOP_UNAVAILABLE'] as const;
+type WarningCode = (typeof WARNING_CODES)[number];
 
-function friendlyWarning(w: string): string {
+function warningCode(w: string): WarningCode | null {
   const code = w.split(':')[0];
-  return WARNINGS[code] ?? w.replace(/^[A-Z_]+:\s*/, '');
+  return (WARNING_CODES as readonly string[]).includes(code) ? (code as WarningCode) : null;
+}
+
+/** The parser's interest labels (understand.ts), each with a name in planCopy.interests. */
+const INTEREST_KEYS = ['Honey', 'Dates', 'Coffee', 'Spices', 'Crafts', 'Soap', 'Camels', 'Rides', 'Dunes', 'Falcons', 'Stars', 'Food', 'Sweets', 'Karak'] as const;
+type InterestKey = (typeof INTEREST_KEYS)[number];
+
+function isInterestKey(label: string): label is InterestKey {
+  return (INTEREST_KEYS as readonly string[]).includes(label);
 }
 
 /** The planner reports matched words ("Matches your interests: woven, coffee."); show them as the visitor said them ("Crafts, Coffee"). */
-function matchedFrom(reason: string, asked: Understood | null): string | undefined {
+function matchedFrom(reason: string, asked: Understood | null): string[] | undefined {
   const m = reason.match(/Matches your interests: ([^.]+)\./);
   if (!m) return undefined;
   const words = m[1].split(',').map((w) => w.trim().toLowerCase());
   const labels = (asked?.interests ?? []).filter((i) => i.terms.some((t) => words.includes(t))).map((i) => i.label);
-  if (labels.length) return labels.join(', ');
+  if (labels.length) return labels;
   const label = words.join(', ');
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  return [label.charAt(0).toUpperCase() + label.slice(1)];
 }
 
-function partOfDay(iso: string): string {
+function partOfDay(iso: string): 'morning' | 'afternoon' | 'evening' {
   const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Dubai' }).format(new Date(iso)));
-  if (h < 12) return 'Your morning';
-  if (h < 17) return 'Your afternoon';
-  return 'Your evening';
+  if (h < 12) return 'morning';
+  if (h < 17) return 'afternoon';
+  return 'evening';
 }
 
 function mapsUrl(start: Start, stops: Location[]): string {
@@ -177,45 +186,75 @@ function useSpeechSupported(): boolean {
 
 // ---------- Pieces ----------
 
-/** "4 hours", "1 hour 30 minutes", "45 minutes". */
-function spoken(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  const hours = h ? `${h} ${h === 1 ? 'hour' : 'hours'}` : '';
-  const mins = m ? `${m} minutes` : '';
-  return [hours, mins].filter(Boolean).join(' ');
-}
+type PickKey = 'meals' | 'sweets' | 'karak' | 'coffee' | 'camels' | 'dunes' | 'falcons' | 'stars' | 'dates' | 'honey' | 'crafts';
+type Phrase = { en: string; ar: string };
 
-/** Tap-to-pick choices. Each adds its words to the plan text, so the AI and the offline planner both read it. */
-const PICKS: { title: string; items: [label: string, phrase: string][] }[] = [
-  { title: 'Eat', items: [['Meals', 'local food'], ['Sweets', 'sweets'], ['Karak', 'karak'], ['Coffee', 'coffee']] },
-  { title: 'Do', items: [['Camels', 'camels'], ['Dune rides', 'dune rides'], ['Falcons', 'falcons'], ['Stars', 'stargazing']] },
-  { title: 'Shop', items: [['Dates', 'dates'], ['Honey', 'honey'], ['Crafts', 'crafts']] },
+/**
+ * Tap-to-pick choices. Each adds its words to the plan text, in the app's language, so the AI and the offline planner
+ * (understand.ts reads both languages) both read it.
+ */
+const PICKS: { title: 'eat' | 'do' | 'shop'; items: [label: PickKey, phrase: Phrase][] }[] = [
+  {
+    title: 'eat',
+    items: [
+      ['meals', { en: 'local food', ar: 'أكل شعبي' }],
+      ['sweets', { en: 'sweets', ar: 'حلويات' }],
+      ['karak', { en: 'karak', ar: 'كرك' }],
+      ['coffee', { en: 'coffee', ar: 'قهوة' }],
+    ],
+  },
+  {
+    title: 'do',
+    items: [
+      ['camels', { en: 'camels', ar: 'إبل' }],
+      ['dunes', { en: 'dune rides', ar: 'جولة في الكثبان' }],
+      ['falcons', { en: 'falcons', ar: 'صقور' }],
+      ['stars', { en: 'stargazing', ar: 'نجوم' }],
+    ],
+  },
+  {
+    title: 'shop',
+    items: [
+      ['dates', { en: 'dates', ar: 'تمر' }],
+      ['honey', { en: 'honey', ar: 'عسل' }],
+      ['crafts', { en: 'crafts', ar: 'حرف يدوية' }],
+    ],
+  },
 ];
 
 function phraseRe(phrase: string): RegExp {
-  return new RegExp(`(^|[\\s,])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[\\s,.])`, 'i');
+  return new RegExp(`(^|[\\s,،])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[\\s,،.])`, 'i');
 }
 
 function InterestPicker({ text, setText }: { text: string; setText: (t: string) => void }) {
-  const toggle = (phrase: string) => {
-    const re = phraseRe(phrase);
-    if (re.test(text)) {
-      setText(text.replace(re, '$1').replace(/\s*,(\s*,)+/g, ',').replace(/^[\s,]+|[\s,]+$/g, '').replace(/\s{2,}/g, ' '));
+  const t = useT(planCopy);
+  const { locale } = useLocale();
+  const sep = locale === 'ar' ? '، ' : ', ';
+  const toggle = (phrase: Phrase) => {
+    const re = [phrase.en, phrase.ar].map(phraseRe).find((r) => r.test(text));
+    if (re) {
+      setText(text.replace(re, '$1').replace(/\s*[,،](\s*[,،])+/g, sep.trim()).replace(/^[\s,،]+|[\s,،]+$/g, '').replace(/\s{2,}/g, ' '));
     } else {
-      const base = text.trim().replace(/[\s,.]+$/, '');
-      setText(base ? `${base}, ${phrase}` : phrase);
+      const base = text.trim().replace(/[\s,،.]+$/, '');
+      const add = locale === 'ar' ? phrase.ar : phrase.en;
+      setText(base ? `${base}${sep}${add}` : add);
     }
   };
   return (
     <div className={p.picks}>
       {PICKS.map((g) => (
-        <div key={g.title} className={p.pickRow} role="group" aria-label={g.title}>
-          <span className={`${u.caption} ${u.muted} ${p.pickTitle}`}>{g.title}</span>
+        <div key={g.title} className={p.pickRow} role="group" aria-label={t(`picks.${g.title}`)}>
+          <span className={`${u.caption} ${u.muted} ${p.pickTitle}`}>{t(`picks.${g.title}`)}</span>
           <div className={p.pickChips}>
             {g.items.map(([label, phrase]) => (
-              <button key={label} type="button" className={u.chip} aria-pressed={phraseRe(phrase).test(text)} onClick={() => toggle(phrase)}>
-                {label}
+              <button
+                key={label}
+                type="button"
+                className={u.chip}
+                aria-pressed={[phrase.en, phrase.ar].some((ph) => phraseRe(ph).test(text))}
+                onClick={() => toggle(phrase)}
+              >
+                {t(`picks.${label}`)}
               </button>
             ))}
           </div>
@@ -226,25 +265,34 @@ function InterestPicker({ text, setText }: { text: string; setText: (t: string) 
 }
 
 function UnderstoodChips({ u: und, text }: { u: Understood; text: string }) {
+  const t = useT(planCopy);
+  const f = useFormat();
+  const { locale } = useLocale();
   if (!text.trim()) return null;
+  /** "4 hours", "1 hour and 30 minutes", "45 minutes". */
+  const spoken = (minutes: number) => {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return [h ? t('hours', { count: h }) : '', m ? t('minutes', { count: m }) : ''].filter(Boolean).join(t('and'));
+  };
   const items: { key: string; label: string; ok: boolean }[] = [];
-  if (und.people) items.push({ key: 'people', label: und.people === 1 ? 'Just you' : `${und.people} people`, ok: true });
-  if (und.kids) items.push({ key: 'kids', label: 'With kids', ok: true });
+  if (und.people) items.push({ key: 'people', label: und.people === 1 ? t('justYou') : t('people', { count: und.people }), ok: true });
+  if (und.kids) items.push({ key: 'kids', label: t('withKids'), ok: true });
   if (und.minutesStated) items.push({ key: 'time', label: spoken(und.minutes), ok: true });
-  if (und.startStated) items.push({ key: 'start', label: `From ${clock(und.startsAt)}`, ok: true });
-  if (und.budgetMinor !== undefined) items.push({ key: 'budget', label: `Under ${money(und.budgetMinor)}`, ok: true });
-  if (und.walking) items.push({ key: 'walk', label: 'On foot', ok: true });
-  for (const i of und.interests) items.push({ key: i.label, label: i.label, ok: i.supported });
-  if (!items.length) return <p className={`${u.caption} ${u.muted}`}>Add how long you have, when you start, or what you love, like honey or coffee.</p>;
+  if (und.startStated) items.push({ key: 'start', label: t('from', { time: f.time(und.startsAt) }), ok: true });
+  if (und.budgetMinor !== undefined) items.push({ key: 'budget', label: t('under', { amount: f.money(und.budgetMinor) }), ok: true });
+  if (und.walking) items.push({ key: 'walk', label: t('onFoot'), ok: true });
+  for (const i of und.interests) items.push({ key: i.label, label: locale === 'ar' && isInterestKey(i.label) ? t(`interests.${i.label}`) : i.label, ok: i.supported });
+  if (!items.length) return <p className={`${u.caption} ${u.muted}`}>{t('addHint')}</p>;
   return (
     <div className={p.understood}>
-      <span className={`${u.caption} ${u.muted}`}>What we understood</span>
-      <ul className={u.chips} aria-label="What we understood">
+      <span className={`${u.caption} ${u.muted}`}>{t('understood')}</span>
+      <ul className={u.chips} aria-label={t('understood')}>
         {items.map((i) => (
-          <li key={i.key} className={i.ok ? p.chipOk : p.chipMissing} title={i.ok ? undefined : 'Not on Liwa yet, so it cannot be part of a route'}>
+          <li key={i.key} className={i.ok ? p.chipOk : p.chipMissing} title={i.ok ? undefined : t('notOnLiwa')}>
             {i.ok ? <IconCheck size={16} /> : null}
             {i.label}
-            {!i.ok && <span className={u.srOnly}>, not on Liwa yet</span>}
+            {!i.ok && <span className={u.srOnly}>{t('notOnLiwaShort')}</span>}
           </li>
         ))}
       </ul>
@@ -268,11 +316,16 @@ interface StopCardProps {
 }
 
 function StopCard({ stop, loc, index, active, asked, onSelect, note, alternatives, onSwap, swapping }: StopCardProps) {
+  const t = useT(planCopy);
+  const f = useFormat();
+  const { locale } = useLocale();
   const [choosing, setChoosing] = useState(false);
-  const name = loc ? businessName(loc.business) : 'Liwa business';
+  const name = loc ? businessName(loc.business) : t('unknownBusiness');
   const ar = loc ? businessArabic(loc.business) : '';
-  const matched = matchedFrom(stop.reason, asked);
-  const until = loc ? closesToday(loc.branch.hours) : undefined;
+  const matched = matchedFrom(stop.reason, asked)
+    ?.map((l) => (locale === 'ar' && isInterestKey(l) ? t(`interests.${l}`) : l))
+    .join(locale === 'ar' ? '، ' : ', ');
+  const until = loc ? closesToday(loc.branch.hours, locale) : undefined;
   return (
     <li className={p.stopItem} style={{ animationDelay: `${index * 90 + 300}ms` }}>
       <button type="button" className={`${p.stop} ${active ? p.stopActive : ''}`} onClick={onSelect} aria-pressed={active}>
@@ -283,7 +336,7 @@ function StopCard({ stop, loc, index, active, asked, onSelect, note, alternative
         </span>
         <span className={p.stopText}>
           <span className={`${u.caption} ${u.muted} ${u.tabular}`}>
-            {clock(stop.arrivalAt)}, {stop.visitMinutes} min
+            {t('visit', { time: f.time(stop.arrivalAt), minutes: stop.visitMinutes })}
           </span>
           <span className={p.stopName}>{name}</span>
           {ar && (
@@ -291,7 +344,7 @@ function StopCard({ stop, loc, index, active, asked, onSelect, note, alternative
               {ar}
             </span>
           )}
-          <span className={p.stopMeta}>{matched ?? (stop.reason.startsWith('Your pick') ? 'Your pick' : 'Local family business')}</span>
+          <span className={p.stopMeta}>{matched ?? (stop.reason.startsWith('Your pick') ? t('yourPick') : t('localFamily'))}</span>
           {note && (
             <span className={p.stopNote} lang={note.locale} dir={dirFor(note.locale)}>
               {note.text}
@@ -299,7 +352,7 @@ function StopCard({ stop, loc, index, active, asked, onSelect, note, alternative
           )}
           <span className={p.stopOpen}>
             <span className={u.openDot} />
-            {until ? `Open until ${until}` : 'Open while you are there'}
+            {until ? t('openUntil', { time: until }) : t('openWhile')}
           </span>
         </span>
       </button>
@@ -307,10 +360,10 @@ function StopCard({ stop, loc, index, active, asked, onSelect, note, alternative
         <div className={p.swap}>
           <button type="button" className={p.swapToggle} onClick={() => setChoosing((v) => !v)} aria-expanded={choosing} disabled={swapping}>
             <IconRefresh size={15} />
-            {choosing ? 'Keep this one' : 'Swap'}
+            {choosing ? t('keep') : t('swap')}
           </button>
           {choosing && (
-            <ul className={p.swapList} aria-label={`Instead of ${name}`}>
+            <ul className={p.swapList} aria-label={t('insteadOf', { name })}>
               {alternatives.map((alt) => (
                 <li key={alt.business.id}>
                   <button
@@ -336,6 +389,20 @@ function StopCard({ stop, loc, index, active, asked, onSelect, note, alternative
   );
 }
 
+/** The title in the other language, under the main one (the screen stays bilingual, like the passport). */
+function OtherTitle({ className, style }: { className?: string; style?: CSSProperties }) {
+  const { locale } = useLocale();
+  return locale === 'ar' ? (
+    <span className={className} style={style} lang="en" dir="ltr">
+      Plan my day
+    </span>
+  ) : (
+    <span className={`${u.arabic} ${className ?? ''}`} style={style} lang="ar" dir="rtl">
+      خطّط يومك
+    </span>
+  );
+}
+
 // ---------- Page ----------
 
 type Phase = 'ask' | 'planning' | 'route';
@@ -348,6 +415,8 @@ export function PlanPage() {
   const { me } = useSession();
   const { locale } = useLocale();
   const tai = useT(planAiCopy);
+  const t = useT(planCopy);
+  const f = useFormat();
   const guide = useGuide();
   const aiAvailability = useAiAvailability();
   const aiEnabled = aiAvailability !== 'off';
@@ -507,7 +576,7 @@ export function PlanPage() {
       },
       () => {
         setLocating(false);
-        setError('Location unavailable. Starting from Liwa City.');
+        setError(t('locationError'));
       },
       { enableHighAccuracy: true, timeout: 12_000, maximumAge: 30_000 },
     );
@@ -775,7 +844,10 @@ export function PlanPage() {
   const last = stops[stops.length - 1];
   // A route from the chat or a saved route has no words of the visitor's to read: the preview itself says the mode.
   const walking = asked ? asked.walking : !!preview && isWalkingRoute(preview);
-  const travelWord = walking ? 'walking' : 'driving';
+  const travelMode = walking ? 'WALKING' : 'DRIVING';
+  /** An interest as words in a sentence ("honey and dates", "العسل والتمر"). */
+  const interestWords = (label: string) => (isInterestKey(label) ? t(`interests.${label}`) : label.toLowerCase());
+  const km = routeKm(road, far);
   const missing = (asked?.interests ?? []).filter((i) => !i.supported);
   const routeLine = phase === 'route' && stops.length ? (road?.line ?? null) : null;
   const showAiBlock = ai !== null && source === 'assistant';
@@ -788,26 +860,24 @@ export function PlanPage() {
   const overlay =
     phase === 'route' ? (
       <div className={p.mapTop}>
-        <button type="button" className={u.iconButton} onClick={() => setPhase('ask')} aria-label="Change my plan">
+        <button type="button" className={u.iconButton} onClick={() => setPhase('ask')} aria-label={tai('changePlan')}>
           <IconChevronLeft size={22} />
         </button>
-        {first && <span className={`${u.chip} ${u.chipFrost} ${p.mapTitle}`}>{partOfDay(first.arrivalAt)}</span>}
-        <button type="button" className={u.iconButton} onClick={() => setTilted((t) => !t)} aria-pressed={tilted} aria-label={tilted ? 'Switch to a flat map' : 'Switch to the 3D map'}>
+        {first && <span className={`${u.chip} ${u.chipFrost} ${p.mapTitle}`}>{t(`part.${partOfDay(first.arrivalAt)}`)}</span>}
+        <button type="button" className={u.iconButton} onClick={() => setTilted((t) => !t)} aria-pressed={tilted} aria-label={tilted ? t('flatMap') : t('map3d')}>
           {tilted ? <span className={p.toggleText}>2D</span> : <IconCube size={20} />}
         </button>
       </div>
     ) : (
       <div className={p.mapHero}>
         <div className={p.heroText}>
-          <h1 className={p.heroTitle}>Plan my day</h1>
-          <span className={`${u.arabic} ${p.heroArabic}`} lang="ar">
-            خطط يومك
-          </span>
+          <h1 className={p.heroTitle}>{t('title')}</h1>
+          <OtherTitle className={p.heroArabic} />
           <span className={`${u.chip} ${u.chipFrost} ${p.heroChip}`}>
             {loading ? (
               <>
                 <span className={u.openDot} />
-                Checking what is open
+                {t('checkingOpen')}
               </>
             ) : placesError ? (
               <>
@@ -817,12 +887,12 @@ export function PlanPage() {
             ) : (
               <>
                 <span className={u.openDot} />
-                {`${openCount} ${openCount === 1 ? 'place' : 'places'} open now`}
+                {t('openNow', { count: openCount })}
               </>
             )}
           </span>
         </div>
-        <Link href="/" className={u.iconButton} aria-label="Close and go back to the map">
+        <Link href="/" className={u.iconButton} aria-label={t('close')}>
           <IconClose size={20} />
         </Link>
       </div>
@@ -868,10 +938,8 @@ export function PlanPage() {
   const ask = (
     <div className={p.ask}>
       <div className={p.desktopTitle}>
-        <h1 className={u.display}>Plan my day</h1>
-        <span className={`${u.arabic} ${u.muted}`} lang="ar" style={{ fontSize: '1.1rem' }}>
-          خطط يومك
-        </span>
+        <h1 className={u.display}>{t('title')}</h1>
+        <OtherTitle className={u.muted} style={{ fontSize: '1.1rem' }} />
       </div>
       {aiEnabled && mode === 'manual' && (
         <div className={p.modeRow}>
@@ -886,7 +954,7 @@ export function PlanPage() {
 
       <div className={p.composer}>
         <label htmlFor="plan-text" className={u.srOnly}>
-          Who is coming, for how long, and what do you love?
+          {t('composerLabel')}
         </label>
         <textarea
           id="plan-text"
@@ -895,7 +963,7 @@ export function PlanPage() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           onFocus={() => !desktop && setExpanded(true)}
-          placeholder="Or say it: who, how long, what you love"
+          placeholder={t('placeholder')}
           maxLength={1000}
           dir="auto"
           onKeyDown={(e) => {
@@ -903,9 +971,9 @@ export function PlanPage() {
           }}
         />
         <div className={p.composerFoot}>
-          <span className={`${u.caption} ${u.muted}`}>Type{speech ? ' or speak' : ''}, in English or Arabic</span>
+          <span className={`${u.caption} ${u.muted}`}>{speech ? t('typeOrSpeak') : t('type')}</span>
           {speech && (
-            <button type="button" className={`${p.mic} ${listening ? p.micOn : ''}`} onClick={listen} aria-pressed={listening} aria-label={listening ? 'Stop listening' : 'Speak your plan'}>
+            <button type="button" className={`${p.mic} ${listening ? p.micOn : ''}`} onClick={listen} aria-pressed={listening} aria-label={listening ? t('micStop') : t('micStart')}>
               <IconMic size={20} />
             </button>
           )}
@@ -914,8 +982,8 @@ export function PlanPage() {
 
       {!text.trim() && (
         <div className={p.examples}>
-          <span className={`${u.caption} ${u.muted}`}>Try one</span>
-          {EXAMPLES.map((ex) => (
+          <span className={`${u.caption} ${u.muted}`}>{t('tryOne')}</span>
+          {(['family', 'couple', 'solo'] as const).map((k) => t(`examples.${k}`)).map((ex) => (
             <button key={ex} type="button" className={p.example} onClick={() => setText(ex)}>
               {ex}
             </button>
@@ -926,15 +994,15 @@ export function PlanPage() {
       <UnderstoodChips u={understood} text={text} />
 
       <div className={p.startRow}>
-        <span className={`${u.caption} ${u.muted}`}>Start from</span>
+        <span className={`${u.caption} ${u.muted}`}>{t('startFrom')}</span>
         <div className={u.chips}>
           <button type="button" className={u.chip} aria-pressed={!start.mine} onClick={() => setStart(LIWA_CITY)}>
             <IconPin size={16} />
-            Liwa City
+            {tai('start.city')}
           </button>
           <button type="button" className={u.chip} aria-pressed={start.mine} onClick={toggleMyLocation} disabled={locating}>
             <IconNavigate size={16} />
-            {locating ? 'Finding you…' : 'My location'}
+            {locating ? t('finding') : t('myLocation')}
           </button>
         </div>
       </div>
@@ -995,12 +1063,12 @@ export function PlanPage() {
         {phase === 'planning' ? (
           <>
             <span className={p.spinner} aria-hidden="true" />
-            Planning your route…
+            {t('planning')}
           </>
         ) : (
           <>
             <IconRoute size={20} />
-            Plan my route
+            {t('planRoute')}
           </>
         )}
       </button>
@@ -1081,14 +1149,16 @@ export function PlanPage() {
       {showAiBlock && aiBlock({ chips: true, adjustLink: true })}
       <div className={p.summary}>
         <h2 className={u.title}>
-          {stops.length} {stops.length === 1 ? 'stop' : 'stops'}, {clock(first.arrivalAt)} to {clock(last.departureAt)}
+          {t('stopsSummary', { count: stops.length, from: f.time(first.arrivalAt), to: f.time(last.departureAt) })}
         </h2>
         <p className={p.summaryLine}>
           {walking ? <IconWalk size={18} /> : <IconCar size={18} />}
           <span>
-            {preview.estimatedTravelSeconds !== undefined ? `${duration(preview.estimatedTravelSeconds)} of ${travelWord}` : `Mostly ${travelWord}`}
-            {routeKm(road, far)}
-            {preview.estimatedSpendMinor > 0 ? `, about ${money(preview.estimatedSpendMinor)} to spend` : ''}
+            {preview.estimatedTravelSeconds !== undefined
+              ? t(`travel.${travelMode}`, { time: f.duration(preview.estimatedTravelSeconds) })
+              : t(`mostly.${travelMode}`)}
+            {km ? t('km', { km }) : ''}
+            {preview.estimatedSpendMinor > 0 ? t('spend', { amount: f.money(preview.estimatedSpendMinor) }) : ''}
           </span>
         </p>
       </div>
@@ -1097,12 +1167,12 @@ export function PlanPage() {
         <p className={p.driveIn}>
           <IconCar size={18} />
           <span>
-            Drive to Liwa City, about {duration(driveIn * 60)}. Arrive around {clockIn(driveIn)}.
+            {t('driveIn', { duration: f.duration(driveIn * 60), time: f.time(inMinutes(driveIn)) })}
           </span>
         </p>
       )}
 
-      <ol className={p.stops} aria-label="Stops in order">
+      <ol className={p.stops} aria-label={t('stopsInOrder')}>
         {stops.map((st, i) => {
           const tip = showAiBlock ? ai?.stopNotes.find((n) => n.branchId === st.branchId)?.note : undefined;
           return (
@@ -1127,7 +1197,7 @@ export function PlanPage() {
         <div className={p.routeTools}>
           {selected && (
             <button type="button" className={`${u.textButton} ${p.inlineAction}`} onClick={() => setSelected(null)}>
-              Show the whole route
+              {t('showWhole')}
             </button>
           )}
           {canShorten && (
@@ -1141,17 +1211,18 @@ export function PlanPage() {
       {missing.length > 0 && (
         <p className={u.notice}>
           <IconInfo size={18} />
-          <span>Not on Liwa yet: {missing.map((m) => m.label.toLowerCase()).join(' and ')}.</span>
+          <span>{t('notOnLiwaList', { list: missing.map((m) => interestWords(m.label)).join(t('and')) })}</span>
         </p>
       )}
 
       <details className={p.how}>
-        <summary>How we planned this</summary>
+        <summary>{t('how')}</summary>
         <ul>
-          <li>Every stop is open for your visit.</li>
-          {preview.warnings.map((w) => (
-            <li key={w}>{friendlyWarning(w)}</li>
-          ))}
+          <li>{t('everyOpen')}</li>
+          {preview.warnings.map((w) => {
+            const code = warningCode(w);
+            return <li key={w}>{code ? t(`warnings.${code}`) : w.replace(/^[A-Z_]+:\s*/, '')}</li>;
+          })}
         </ul>
       </details>
 
@@ -1180,17 +1251,22 @@ export function PlanPage() {
   ) : preview ? (
     <div className={p.route}>
       {sourceCaption}
-      <h2 className={u.title}>No open place fits that yet</h2>
+      <h2 className={u.title}>{tai('nothingFits')}</h2>
       <p className={u.muted}>
-        Nothing on Liwa matches {asked?.interests.filter((i) => i.supported).map((i) => i.label.toLowerCase()).join(' and ') || 'your plan'} and stays open for your visit. Try another time, or
-        see every open place instead.
+        {t('noneFitsBody', {
+          what:
+            asked?.interests
+              .filter((i) => i.supported)
+              .map((i) => interestWords(i.label))
+              .join(t('and')) || t('yourPlan'),
+        })}
       </p>
       <div className={u.row}>
         <button type="button" className={u.btn} onClick={() => void plan(true)}>
-          Plan without interests
+          {tai('planWithoutInterests')}
         </button>
         <button type="button" className={`${u.btn} ${u.btnSecondary}`} onClick={() => setPhase('ask')}>
-          Change my plan
+          {tai('changePlan')}
         </button>
       </div>
     </div>
@@ -1211,16 +1287,16 @@ export function PlanPage() {
       {stopLocations.length > 0 && (
         <a className={`${u.btn} ${u.btnBlock}`} href={mapsUrl(start, stopLocations)} target="_blank" rel="noreferrer">
           <IconNavigate size={18} />
-          Start route
+          {t('startRoute')}
         </a>
       )}
       {source === 'saved' ? null : me ? (
         <button type="button" className={`${u.btn} ${u.btnSecondary}`} onClick={() => void save()} disabled={saved !== 'idle'}>
-          {saved === 'saved' ? 'Saved' : saved === 'saving' ? 'Saving…' : 'Save'}
+          {saved === 'saved' ? t('saved') : saved === 'saving' ? t('saving') : t('save')}
         </button>
       ) : (
         <Link className={`${u.btn} ${u.btnSecondary}`} href={`/sign-in?next=${encodeURIComponent(signInNext)}`}>
-          Sign in to save
+          {t('signInToSave')}
         </Link>
       )}
     </div>
@@ -1237,11 +1313,11 @@ export function PlanPage() {
         padding={padding}
         tilted={tilted}
         drift={phase === 'ask' && !engaged}
-        label="3D map of Liwa with your planned route"
+        label={t('mapLabel')}
       />
       {overlay}
       <MapSheet
-        label={phase === 'route' ? 'Your route' : 'Plan my day'}
+        label={phase === 'route' ? t('yourRoute') : t('title')}
         expanded={expanded}
         onExpandedChange={setExpanded}
         footer={phase === 'route' ? routeFooter : askFooter}

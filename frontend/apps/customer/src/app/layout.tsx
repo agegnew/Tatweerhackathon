@@ -25,6 +25,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" dir="ltr" suppressHydrationWarning>
       <head>
         <LocaleScript />
+        {/* The map's satellite tiles: open the connection while the page loads, not when the map asks. */}
+        <link rel="preconnect" href="https://server.arcgisonline.com" crossOrigin="anonymous" />
       </head>
       <body className="min-h-dvh antialiased">
         <LocaleRoot>{children}</LocaleRoot>

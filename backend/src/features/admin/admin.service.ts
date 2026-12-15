@@ -23,6 +23,10 @@ export interface AuditEventDto {
   resourceType: string;
   resourceId?: string;
   actorId?: string;
+  /** The actor's display name, only for staff (a member of this region or of one of its businesses). */
+  actorName?: string;
+  /** The order's reference (LW-…) when the entry is about an order, its checkout, payment or refund. */
+  orderReference?: string;
   occurredAt: string;
   reason?: string;
   detail: Record<string, unknown>;
@@ -171,7 +175,20 @@ export class AdminService {
     const after = readCursor(page.cursor);
     const rows = await this.db.query(
       `SELECT a.id, a.action, a.resource_type, a.resource_id, a.actor_user_id, a.occurred_at, a.reason, a.detail,
-              ${cursorAtSql('a.occurred_at')} AS cursor_at
+              ${cursorAtSql('a.occurred_at')} AS cursor_at,
+              -- Staff are named; a visitor never is.
+              (SELECT u.display_name FROM users u
+                WHERE u.id = a.actor_user_id
+                  AND (EXISTS (SELECT 1 FROM region_memberships rm WHERE rm.user_id = u.id AND rm.region_id = $1)
+                       OR EXISTS (SELECT 1 FROM business_memberships bm JOIN businesses b ON b.id = bm.business_id
+                                   WHERE bm.user_id = u.id AND b.region_id = $1))) AS actor_name,
+              CASE a.resource_type
+                WHEN 'order' THEN (SELECT o.reference FROM orders o WHERE o.id = a.resource_id)
+                WHEN 'checkout' THEN (SELECT o.reference FROM orders o WHERE o.checkout_id = a.resource_id ORDER BY o.created_at LIMIT 1)
+                WHEN 'refund' THEN (SELECT o.reference FROM refunds r JOIN orders o ON o.id = r.order_id WHERE r.id = a.resource_id)
+                WHEN 'payment_attempt' THEN (SELECT o.reference FROM payment_attempts p JOIN orders o ON o.checkout_id = p.checkout_id
+                                              WHERE p.id = a.resource_id ORDER BY o.created_at LIMIT 1)
+              END AS order_reference
          FROM audit_events a
         WHERE (a.region_id = $1 OR (a.region_id IS NULL AND a.business_id IN (SELECT id FROM businesses WHERE region_id = $1)))
           AND ($2::timestamptz IS NULL OR (a.occurred_at, a.id) < ($2::timestamptz, $3::uuid))
@@ -242,6 +259,8 @@ function toAuditDto(r: Row): AuditEventDto {
   };
   if (r.resource_id) dto.resourceId = r.resource_id;
   if (r.actor_user_id) dto.actorId = r.actor_user_id;
+  if (r.actor_name) dto.actorName = r.actor_name;
+  if (r.order_reference) dto.orderReference = r.order_reference;
   if (r.reason) dto.reason = r.reason;
   return dto;
 }

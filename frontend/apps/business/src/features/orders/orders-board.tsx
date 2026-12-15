@@ -7,7 +7,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import type { Order } from '@liwa/api-client';
-import { useFormat, useT } from '@liwa/i18n';
+import { useFormat, useLocale, useT } from '@liwa/i18n';
 import { ConfirmSheet, ErrorState, Field, MoneyText, Sheet, SkeletonRows, Textarea, toast } from '@liwa/ui';
 import { IconMenu } from '@liwa/ui/icons';
 import { api, errorCode, errorStatus } from '@/core/api';
@@ -16,7 +16,7 @@ import { BOARD_COLUMNS, columnOf, moveFor, targetsFor, type BoardColumn } from '
 import { boardCopy } from './board-copy';
 import { ordersCopy } from './copy';
 import { useActionErrorText } from './errors';
-import { shortLineName } from './format';
+import { ItemLines, shortLineName } from './format';
 import { useOrderLabels } from './labels';
 import { primaryAction } from './transitions';
 import { evidenceText, useAdvanceOrder } from './use-advance-order';
@@ -96,7 +96,8 @@ export function OrdersBoard({ branchId }: { branchId: string | null }) {
 
   const orders = (q.data ?? []).map((o) => {
     const f = fresh[o.id];
-    return f && f.version >= o.version ? f : o;
+    // On a tie the reloaded list wins: fields read live (the stamp status) change without a new version.
+    return f && f.version > o.version ? f : o;
   });
   for (const f of Object.values(fresh)) if (!orders.some((o) => o.id === f.id)) orders.push(f);
   const byColumn = new Map<BoardColumn, Order[]>(BOARD_COLUMNS.map((c) => [c, []]));
@@ -332,6 +333,7 @@ function CardBody({ order }: { order: Order }) {
   const t = useT(ordersCopy);
   const f = useFormat();
   const labels = useOrderLabels();
+  const { locale } = useLocale();
   const names = order.lines.map((l) => `${shortLineName(l.name)} ×${l.quantity}`);
   const rest = names.length - 2;
   const when = order.completedAt ?? order.createdAt;
@@ -346,7 +348,7 @@ function CardBody({ order }: { order: Order }) {
         </span>
       </span>
       <span className={b.items} dir="auto">
-        {names.slice(0, 2).join(', ')}
+        <ItemLines names={names.slice(0, 2)} locale={locale} />
         {rest > 0 ? ` ${t('moreItems', { count: rest })}` : ''}
       </span>
       <span className={b.meta}>

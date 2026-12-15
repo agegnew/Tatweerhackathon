@@ -1,13 +1,13 @@
 'use client';
 
 // The region's activity (admin-ops §3.3 block 4): the latest audit entries as plain sentences, with the reason in
-// quotes, a relative time and a short reference. "You" for the signed-in person; nobody else is named (G8).
+// quotes, a relative time and the order reference when there is one. "You" for the signed-in person, staff by name
+// (the API names only staff); anyone else is "Someone".
 import type { ReactNode } from 'react';
 import type { AuditEvent } from '@liwa/api-client';
 import { useLocale, useT } from '@liwa/i18n';
 import { EmptyState, ErrorState, SkeletonRows } from '@liwa/ui';
 import { IconBuilding, IconCalendar, IconClock, IconFlag, IconMail, IconTrophy, IconUsers, IconWallet } from '@liwa/ui/icons';
-import { shortRef } from '@/core/api';
 import { useRegion } from '@/core/region';
 import { useSession } from '@/core/session';
 import { AgeText, LoadMore } from '@/core/ui/bits';
@@ -41,7 +41,7 @@ export function ActivityItem({ entry }: { entry: AuditEvent }) {
   const t = useT(activityCopy);
   const { locale } = useLocale();
   const { me } = useSession();
-  const actor = entry.actorId ? (entry.actorId === me?.id ? t('you') : t('someone')) : null;
+  const actor = entry.actorId ? (entry.actorId === me?.id ? t('you') : (entry.actorName ?? t('someone'))) : null;
   return (
     <li className={s.item}>
       <span className={s.icon} aria-hidden="true">
@@ -57,10 +57,12 @@ export function ActivityItem({ entry }: { entry: AuditEvent }) {
         <span className={s.meta}>
           <AgeText value={entry.occurredAt} />
           {actor && <span>{t('by', { actor })}</span>}
-          <span>
-            {t('reference', { ref: '' })}
-            <bdi dir="ltr">{shortRef(entry.id)}</bdi>
-          </span>
+          {entry.orderReference && (
+            <span>
+              {t('reference', { ref: '' })}
+              <bdi dir="ltr">{entry.orderReference}</bdi>
+            </span>
+          )}
         </span>
       </span>
     </li>

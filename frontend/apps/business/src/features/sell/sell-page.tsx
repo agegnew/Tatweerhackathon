@@ -346,7 +346,8 @@ function SellComposer() {
               </button>
               {offers.map((o) => (
                 <button key={o.id} type="button" className={s.chip} aria-pressed={basket.offerId === o.id} onClick={() => changeBasket((b) => ({ ...b, offerId: o.id }))}>
-                  {pickText(o.title, locale).text}
+                  {/* An offer named only in English reads "10% off everything", not "off everything 10%", in Arabic. */}
+                  <bdi>{pickText(o.title, locale).text}</bdi>
                 </button>
               ))}
             </div>

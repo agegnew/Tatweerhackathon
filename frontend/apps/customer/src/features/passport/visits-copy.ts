@@ -88,7 +88,7 @@ export const visitsCopy = defineMessages({
       EXPERIENCE: 'اطلب من الموظف المسح مجددًا.',
     },
     expired: 'انتهت صلاحية هذا الرمز.',
-    expiredBody: 'الرمز صالح ٥ دقائق. أنشئ رمزًا جديدًا.',
+    expiredBody: 'الرمز صالح 5 دقائق. أنشئ رمزًا جديدًا.',
     newCode: 'اعرض رمزًا جديدًا',
     added: { VISIT: 'أُضيف ختم زيارة من {shop}', EXPERIENCE: 'أُضيف ختم نشاط من {shop}' },
     addedShort: { VISIT: 'أُضيف ختم الزيارة', EXPERIENCE: 'أُضيف ختم النشاط' },

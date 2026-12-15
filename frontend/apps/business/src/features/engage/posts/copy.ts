@@ -216,7 +216,7 @@ export const postsCopy = defineMessages({
       noCatalogAccess: 'لا يمكنك رؤية قائمة المنتجات.',
       offersFailed: 'لم يتم تحميل عروضك.',
       productsFailed: 'لم يتم تحميل منتجاتك.',
-      mediaHint: 'صورة ١٠ م.ب، فيديو ٦٠ ث.',
+      mediaHint: 'صورة 10 م.ب، فيديو 60 ث.',
       videoHint: 'يلزم فيديو قصير حتى 60 ثانية.',
       noUpload: 'إضافة الصور والفيديو تحتاج صلاحية رفع الوسائط.',
       endHint: 'بتوقيت الإمارات.',

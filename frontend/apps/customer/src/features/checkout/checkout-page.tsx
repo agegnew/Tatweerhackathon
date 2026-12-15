@@ -37,9 +37,10 @@ import {
 } from './freshness';
 import { FulfillmentChoice, canDeliver, type FulfillmentMode } from './fulfillment-choice';
 import { OfferChoice } from './offer-choice';
+import { offerSavingMinor } from './offer-estimate';
 import { createIntentKey, useStored, writeStored } from './stored';
 import { useToast } from './toast';
-import type { BranchFulfillment, Checkout, OrderIntent } from './types';
+import type { BranchFulfillment, Checkout, OrderIntent, PublicOffer } from './types';
 import c from './checkout.module.css';
 
 /** The held checkout of this tab, so a reload resumes it instead of placing a second order. */
@@ -117,6 +118,7 @@ export function CheckoutPage() {
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [offerId, setOfferId] = useState<string | null>(null);
+  const [offer, setOffer] = useState<PublicOffer | null>(null);
 
   // Resume a held checkout after a reload (only for the signed-in payer who placed it).
   const resumePath = me && saved && !intent && !ended ? `/checkouts/${encodeURIComponent(saved.checkoutId)}` : null;
@@ -265,7 +267,10 @@ export function CheckoutPage() {
       setEnded(null);
       setServerIssues({});
       setLastQuoteId(res.data.quoteId);
-      if (opts.withoutOffer) setOfferId(null);
+      if (opts.withoutOffer) {
+        setOfferId(null);
+        setOffer(null);
+      }
       writeStored<SavedCheckout>('session', CHECKOUT_SESSION_KEY, {
         checkoutId: res.data.checkout.id,
         quoteId: res.data.quoteId,
@@ -429,7 +434,13 @@ export function CheckoutPage() {
   }
 
   const reviewLines = basket?.lines ?? [];
-  const estimate = estimateMinor(reviewLines, checks);
+  const listTotal = estimateMinor(reviewLines, checks);
+  // The chosen offer counts before "Pay" too (the server confirms it when the order is placed).
+  const saving =
+    offerId && offer?.id === offerId
+      ? offerSavingMinor(offer, reviewLines.map((l) => ({ ...l, unitPriceMinor: checks.get(l.variantId)?.priceMinor ?? l.unitPriceMinor })))
+      : 0;
+  const estimate = listTotal - saving;
   const backHref = businessId ? `/businesses/${businessId}` : '/';
 
   return (
@@ -623,6 +634,18 @@ export function CheckoutPage() {
           </>
         ) : (
           <>
+            {saving > 0 && !freshnessPending && (
+              <div className={c.moneyRows}>
+                <span className={c.moneyRow}>
+                  <span>{t('items')}</span>
+                  <span>{f.money(listTotal)}</span>
+                </span>
+                <span className={c.moneyRow}>
+                  <span>{t('offer')}</span>
+                  <span>−{f.money(saving)}</span>
+                </span>
+              </div>
+            )}
             <div className={u.total}>
               <span>{t('estimatedTotal')}</span>
               {freshnessPending ? (
@@ -681,7 +704,15 @@ export function CheckoutPage() {
               errors={fieldErrors}
               disabled={busy !== null}
             />
-            {basket && <OfferChoice businessId={basket.businessId} value={offerId} onChange={setOfferId} disabled={busy !== null} />}
+            {basket && <OfferChoice
+                businessId={basket.businessId}
+                value={offerId}
+                onChange={(id, chosen) => {
+                  setOfferId(id);
+                  setOffer(chosen);
+                }}
+                disabled={busy !== null}
+              />}
             {blocked && !freshnessPending && <p className={u.hint}>{t('resolveFirst')}</p>}
             {!online && (
               <p className={u.notice} role="status">

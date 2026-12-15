@@ -977,3 +977,170 @@
   border-start-start-radius: 6px;
   background: color-mix(in srgb, var(--ink) 5%, var(--surface));
 }
+
+/* ---------- Voice chat (voice-mode.tsx): one big circle, its state and the words, over the whole panel ---------- */
+.voice {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4.5rem 1.5rem calc(2.5rem + var(--safe-bottom, 0px));
+  background: var(--surface);
+  border-radius: inherit;
+  animation: voiceIn 0.25s var(--ease-out) both;
+}
+
+.voiceClose {
+  position: absolute;
+  top: calc(14px + var(--safe-top, 0px));
+  inset-inline-end: 14px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.voiceCenter {
+  display: grid;
+  justify-items: center;
+  gap: 1.1rem;
+  max-width: 22rem;
+  text-align: center;
+}
+
+.voiceOrb {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.voiceOrb:disabled {
+  cursor: default;
+}
+
+.voiceCore,
+.voiceRing,
+.voiceRing2 {
+  position: absolute;
+  inset: 26px;
+  border-radius: 999px;
+}
+
+.voiceCore {
+  background: radial-gradient(circle at 35% 30%, #4c9b78, var(--green) 58%, #123f2f);
+  box-shadow: 0 18px 44px rgba(29, 92, 69, 0.35);
+  transition:
+    filter 0.3s,
+    opacity 0.3s;
+}
+
+.voiceRing,
+.voiceRing2 {
+  border: 2px solid rgba(29, 92, 69, 0.4);
+  opacity: 0;
+}
+
+.voice[data-phase='listening'] .voiceCore {
+  animation: voiceBreath 1.6s ease-in-out infinite;
+}
+
+.voice[data-phase='listening'] .voiceRing {
+  animation: voiceRing 1.8s ease-out infinite;
+}
+
+.voice[data-phase='listening'] .voiceRing2 {
+  animation: voiceRing 1.8s ease-out 0.9s infinite;
+}
+
+.voice[data-phase='thinking'] .voiceCore {
+  opacity: 0.85;
+  animation: voiceThink 1.1s ease-in-out infinite;
+}
+
+.voice[data-phase='speaking'] .voiceCore {
+  animation: voiceTalk 0.45s ease-in-out infinite alternate;
+}
+
+.voice[data-phase='speaking'] .voiceRing {
+  animation: voiceRing 1.1s ease-out infinite;
+}
+
+.voice[data-phase='paused'] .voiceCore,
+.voice[data-phase='denied'] .voiceCore {
+  opacity: 0.65;
+  filter: grayscale(0.55);
+}
+
+.voiceState {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.voiceText {
+  max-height: 9.5em;
+  margin: 0;
+  overflow-y: auto;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+@keyframes voiceIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes voiceBreath {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes voiceRing {
+  from {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes voiceThink {
+  50% {
+    transform: scale(0.9);
+  }
+}
+
+@keyframes voiceTalk {
+  from {
+    transform: scale(0.96);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice,
+  .voice * {
+    animation: none !important;
+  }
+}

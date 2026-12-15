@@ -20,7 +20,8 @@ export function OfferChoice({
 }: {
   businessId: string;
   value: string | null;
-  onChange: (offerId: string | null) => void;
+  /** The chosen offer, with its terms so the page can estimate the total. */
+  onChange: (offerId: string | null, offer: PublicOffer | null) => void;
   disabled?: boolean;
 }) {
   const t = useT(checkoutCopy);
@@ -36,7 +37,7 @@ export function OfferChoice({
       <legend className={`${u.h3} ${c.legend}`}>{t('offers.title')}</legend>
       <div className={c.options}>
         <label className={c.option}>
-          <input type="radio" name={`${id}-offer`} checked={value === null} onChange={() => onChange(null)} />
+          <input type="radio" name={`${id}-offer`} checked={value === null} onChange={() => onChange(null, null)} />
           <span className={c.optionText}>
             <span className={c.optionTitle}>{t('offers.none')}</span>
           </span>
@@ -46,7 +47,7 @@ export function OfferChoice({
           const min = o.rules?.minimumSpendMinor;
           return (
             <label key={o.id} className={c.option}>
-              <input type="radio" name={`${id}-offer`} checked={value === o.id} onChange={() => onChange(o.id)} />
+              <input type="radio" name={`${id}-offer`} checked={value === o.id} onChange={() => onChange(o.id, o)} />
               <span className={c.optionText}>
                 <span className={c.optionTitle} dir="auto">
                   {title}

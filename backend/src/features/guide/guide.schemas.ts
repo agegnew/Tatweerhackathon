@@ -17,6 +17,8 @@ export const GuideChatInput = z
     regionId: z.uuid(),
     locale: z.enum(['en', 'ar']).optional(),
     start: zPoint.optional(),
+    /** Asked by voice: the reply is read aloud, so it should be short and easy to say. */
+    voice: z.boolean().optional(),
     messages: z
       .array(
         z.strictObject({

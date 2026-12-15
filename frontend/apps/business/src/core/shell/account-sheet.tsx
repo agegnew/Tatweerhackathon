@@ -19,7 +19,9 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
       <div className={s.identity}>
         <Avatar name={me?.displayName} size={48} />
         <div className={s.rowText}>
-          <span className={s.userName}>{me?.displayName}</span>
+          <span className={s.userName} dir="auto">
+            {me?.displayName}
+          </span>
           <span className={s.rowMeta}>
             <Badge tone={biz.role === 'OWNER' ? 'ink' : 'neutral'}>{t(`role.${biz.role}`)}</Badge>
             <span className={s.rowSub}>{scopeLabel(biz.membership, biz.branches)}</span>

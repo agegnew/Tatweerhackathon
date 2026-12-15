@@ -48,6 +48,8 @@ interface Props {
   drift?: boolean;
   label?: string;
   className?: string;
+  /** The visitor started moving the map by hand (drag or pinch), for example to lower a sheet over it. */
+  onUserMove?: () => void;
 }
 
 const NO_PADDING: MapPadding = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -147,11 +149,12 @@ function boundsOf(points: [number, number][]): [[number, number], [number, numbe
   ];
 }
 
-export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADDING, interactive = true, tilted = true, drift = false, label, className }: Props) {
+export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADDING, interactive = true, tilted = true, drift = false, label, className, onUserMove }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markers = useRef(new Map<string, { marker: Marker; el: HTMLButtonElement; wrap: HTMLDivElement; key: string }>());
   const onSelectRef = useRef(onSelect);
+  const onUserMoveRef = useRef(onUserMove);
   const [ready, setReady] = useState(false);
   const [painted, setPainted] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -162,6 +165,9 @@ export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADD
   useEffect(() => {
     onSelectRef.current = onSelect;
   }, [onSelect]);
+  useEffect(() => {
+    onUserMoveRef.current = onUserMove;
+  }, [onUserMove]);
   useEffect(() => {
     paddingRef.current = padding;
   }, [padding]);
@@ -210,6 +216,11 @@ export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADD
           setReady(true);
         });
         created.once('idle', () => !cancelled && setPainted(true));
+        // Only gestures carry an original event; camera moves made in code do not.
+        created.on('dragstart', () => onUserMoveRef.current?.());
+        created.on('zoomstart', (ev) => {
+          if ((ev as { originalEvent?: unknown }).originalEvent) onUserMoveRef.current?.();
+        });
         // Never leave the poster up forever if a tile server is slow.
         window.setTimeout(() => !cancelled && setPainted(true), 6000);
         created.on('error', (ev) => {
@@ -273,7 +284,9 @@ export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADD
     };
   }, [places, ready]);
 
-  // Frame the places (or the route) whenever they change and nothing is selected.
+  // Frame the places (or the route) whenever they change and nothing is selected. The first time, the camera starts
+  // there: a flight would play mostly under the poster and fetch tiles for every zoom it passes through.
+  const framedOnce = useRef(false);
   const frameKey = route?.length ? `r:${route.length}:${route[0]}` : places.map((p) => p.id).join('|');
   useEffect(() => {
     const map = mapRef.current;
@@ -287,7 +300,8 @@ export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADD
     // (fitBounds alone mis-frames a tilted camera when a sheet covers half the screen).
     const box = map.getContainer();
     const zoom = fitZoom(bounds, box.clientWidth - pad.left - pad.right - 110, box.clientHeight - pad.top - pad.bottom - 80, tilt);
-    const reduced = prefersReducedMotion();
+    const instant = prefersReducedMotion() || !framedOnce.current;
+    framedOnce.current = true;
     let cancelled = false;
 
     // Perspective makes a tilted frame hard to predict, so once the camera lands, measure where the points
@@ -314,7 +328,7 @@ export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADD
         center: map.unproject([middle.x, middle.y]),
         zoom: Math.min(FRAME_MAX_ZOOM, map.getZoom() + dz),
         offset: [target.x - W / 2, target.y - H / 2],
-        duration: reduced ? 0 : 700,
+        duration: instant ? 0 : 700,
       });
     };
 
@@ -324,11 +338,11 @@ export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADD
       bearing: -18,
       pitch: tilt ? 58 : 0,
       offset: [(pad.left - pad.right) / 2, (pad.top - pad.bottom) / 2],
-      duration: reduced ? 0 : 2400,
+      duration: instant ? 0 : 2400,
       curve: 1.3,
     });
     // Registered after flyTo: starting a flight ends any earlier one with its own moveend.
-    if (reduced) settle();
+    if (instant) settle();
     else map.once('moveend', settle);
     return () => {
       cancelled = true;

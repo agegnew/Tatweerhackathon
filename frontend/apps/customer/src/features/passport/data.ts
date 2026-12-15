@@ -182,6 +182,26 @@ export function activeStamps(stamps: readonly Stamp[]): Stamp[] {
   return stamps.filter((s) => s.status === 'ACTIVE').sort((a, b) => b.awardedAt.localeCompare(a.awardedAt));
 }
 
+/** One card per shop: its newest stamp stands for the rest (shown as ×N). */
+export interface StampGroup {
+  stamp: Stamp;
+  ids: string[];
+  count: number;
+}
+
+/** Groups stamps by shop, newest shop first (by each shop's newest stamp). */
+export function groupByShop(stamps: readonly Stamp[]): StampGroup[] {
+  const groups = new Map<string, StampGroup>();
+  for (const s of [...stamps].sort((a, b) => b.awardedAt.localeCompare(a.awardedAt))) {
+    const g = groups.get(s.businessId);
+    if (g) {
+      g.ids.push(s.id);
+      g.count += 1;
+    } else groups.set(s.businessId, { stamp: s, ids: [s.id], count: 1 });
+  }
+  return [...groups.values()];
+}
+
 export function isUsableGrant(g: Pick<RewardGrant, 'status'>): boolean {
   return g.status === 'AVAILABLE' || g.status === 'RESERVED';
 }

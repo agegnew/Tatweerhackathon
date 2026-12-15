@@ -103,3 +103,17 @@ defineMessages({
   // @ts-expect-error `b` is missing in Arabic
   ar: { a: 'أ' },
 });
+
+describe('Arabic sentences with English values', () => {
+  const dict = defineMessages({ en: { pickup: 'Pickup at {branch}', count: '{count} left' }, ar: { pickup: 'الاستلام من {branch}', count: 'متبقٍ {count}' } });
+
+  it('isolates a value with Latin letters so it keeps its own direction', () => {
+    expect(translate([dict], 'ar', 'pickup', { branch: 'Festival stall' })).toBe('الاستلام من \u2068Festival stall\u2069');
+  });
+
+  it('leaves numbers, Arabic values and English sentences alone', () => {
+    expect(translate([dict], 'ar', 'count', { count: 3 })).toBe('متبقٍ 3');
+    expect(translate([dict], 'ar', 'pickup', { branch: 'ركن المهرجان' })).toBe('الاستلام من ركن المهرجان');
+    expect(translate([dict], 'en', 'pickup', { branch: 'Festival stall' })).toBe('Pickup at Festival stall');
+  });
+});

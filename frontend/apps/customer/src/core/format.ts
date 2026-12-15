@@ -130,10 +130,10 @@ export function duration(seconds: number | undefined): string {
 }
 
 /** Closing time today, for "Open until 9:00 PM". */
-export function closesToday(hours: OpeningHours[] | undefined): string | undefined {
+export function closesToday(hours: OpeningHours[] | undefined, locale: 'en' | 'ar' = 'en'): string | undefined {
   const today = hours?.find((h) => h.weekday === liwaWeekday());
   if (!today) return undefined;
   const [hh, mm] = today.closesLocal.split(':').map(Number);
   const d = new Date(Date.UTC(2000, 0, 1, hh, mm));
-  return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(d);
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-AE-u-nu-latn' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(d);
 }

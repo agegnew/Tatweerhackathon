@@ -361,6 +361,12 @@
   text-overflow: ellipsis;
 }
 
+/* An English name in the Arabic layout runs left to right (dir="auto"), so it is cut at its end ("Hamdan Al Ma…"),
+   but still lines up on the right like the rest of the sidebar. */
+:global(html[dir='rtl']) .userName {
+  text-align: right;
+}
+
 .userCaption {
   overflow: hidden;
   color: var(--muted);

@@ -68,7 +68,14 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
+    // Files in public/ default to `max-age=0`, so every visit asked again for every photo. Photos and icons change only
+    // with a deploy (a day of reuse, then refreshed in the background); the map worker's URL carries its version.
+    const photos = 'public, max-age=86400, stale-while-revalidate=604800';
     return [
+      { source: '/photos/:path*', headers: [{ key: 'Cache-Control', value: photos }] },
+      { source: '/box/:path*', headers: [{ key: 'Cache-Control', value: photos }] },
+      { source: '/icons/:path*', headers: [{ key: 'Cache-Control', value: photos }] },
+      { source: '/vendor/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       {
         // The service worker (public/sw.js): never served from a cache, so a fix reaches phones on the next visit.
         // Scope `/` (the whole origin); the worker itself leaves /business, /admin and /v1 to the network.
