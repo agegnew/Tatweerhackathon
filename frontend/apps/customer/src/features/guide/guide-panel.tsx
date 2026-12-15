@@ -4,8 +4,8 @@
 // Answers are AI-generated and say so; cards and routes are server data. Replies render as plain text (no markdown,
 // no links, no HTML), with their line breaks.
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type RefObject } from 'react';
-import { useLanguageSwitch, useT } from '@liwa/i18n';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useLanguageSwitch, useLocale, useT } from '@liwa/i18n';
 import { useCountdown, useNow } from '@/core/use-countdown';
 import { IconChevronRight, IconNavigate, IconRefresh, IconSparkle, ICON_FLIP_RTL } from '@/core/ui/icons';
 import { Sheet } from '@/core/ui/sheet';
@@ -19,6 +19,7 @@ import { useGuide, type AssistantEntry } from './guide-provider';
 import s from './guide.module.css';
 import { PlaceCard } from './place-card';
 import { RouteCard } from './route-card';
+import { listen, recognitionCtor, speak, stopSpeaking, takeVoiceTurn, markVoiceTurn, clearVoiceTurn, unlockAudio, useSpeakState, useVoiceAvailable, type ListenState } from './voice';
 
 const STARTERS = ['s1', 's2', 's3', 's4'] as const;
 
@@ -142,6 +143,13 @@ function PanelBody() {
     if (!prev || g.entries.length !== prev.count || (pending && !prev.pending)) endRef.current?.scrollIntoView({ block: 'end', behavior });
   }, [g.entries, pending, reduced]);
 
+  // Asked by voice: the answer is spoken (Fish Audio only; silent if it fails).
+  const lastEntry = g.entries[g.entries.length - 1];
+  useEffect(() => {
+    if (lastEntry?.role === 'assistant' && takeVoiceTurn()) void speak(lastEntry.id, lastEntry.text, lastEntry.locale);
+  }, [lastEntry]);
+  useEffect(() => () => stopSpeaking(), []);
+
   const empty = g.entries.length === 0 && !pending;
   const myPosition = g.location.status === 'on' ? g.location.coords : undefined;
 
@@ -236,9 +244,12 @@ function Answer({ entry, latest, blocked, byBusiness, locations, myPosition }: A
   return (
     <>
       <span className={u.srOnly}>{t('guideSaid')}</span>
-      <span className={s.aiLabel}>
-        <IconSparkle size={14} />
-        {t('aiLabel')}
+      <span className={s.answerHead}>
+        <span className={s.aiLabel}>
+          <IconSparkle size={14} />
+          {t('aiLabel')}
+        </span>
+        <SpeakButton id={entry.id} text={entry.text} lang={entry.locale} />
       </span>
       <p className={s.replyText} lang={entry.locale} dir={dirFor(entry.locale)}>
         {displayText(entry.text)}
@@ -406,6 +417,7 @@ function Composer() {
         className={s.composer}
         onSubmit={(e) => {
           e.preventDefault();
+          clearVoiceTurn();
           if (canSend) g.send();
         }}
       >
@@ -429,6 +441,7 @@ function Composer() {
           spellCheck
           data-autofocus={desktop ? true : undefined}
         />
+        <MicButton />
         <button type="submit" className={s.sendButton} disabled={!canSend} aria-label={t('send')}>
           {pending ? <span className={s.spinner} aria-hidden="true" /> : <SendIcon />}
         </button>
@@ -438,3 +451,115 @@ function Composer() {
   );
 }
 
+
+function SpeakButton({ id, text, lang }: { id: string; text: string; lang: 'en' | 'ar' }) {
+  const t = useT(guideCopy);
+  const voice = useVoiceAvailable();
+  const st = useSpeakState();
+  if (!voice || !text.trim()) return null;
+  const mine = st.status !== 'idle' && st.id === id;
+  return (
+    <button
+      type="button"
+      className={`${s.speakButton} ${mine ? s.speakOn : ''}`}
+      aria-label={mine ? (st.status === 'loading' ? t('voiceLoading') : t('stopVoice')) : t('play')}
+      aria-pressed={mine}
+      onClick={() => {
+        if (mine) return stopSpeaking();
+        unlockAudio();
+        void speak(id, text, lang);
+      }}
+    >
+      {mine && st.status === 'loading' ? <span className={s.speakSpinner} aria-hidden="true" /> : mine ? <StopGlyph /> : <SpeakerGlyph />}
+    </button>
+  );
+}
+
+function SpeakerGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M11 5 6 9H3v6h3l5 4V5z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+    </svg>
+  );
+}
+
+function StopGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <rect x="5" y="5" width="14" height="14" rx="3" />
+    </svg>
+  );
+}
+
+function MicGlyph() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0" />
+      <path d="M12 18v3" />
+    </svg>
+  );
+}
+
+/** Tap to talk; the transcript is sent and the answer is spoken. Hidden where the browser has no speech input. */
+function MicButton() {
+  const g = useGuide();
+  const t = useT(guideCopy);
+  const { locale } = useLocale();
+  const [supported, setSupported] = useState(false);
+  const [mode, setMode] = useState<ListenState>('idle');
+  const rec = useRef<ReturnType<typeof listen>>(null);
+  const pending = g.pendingSince !== null;
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setSupported(recognitionCtor() !== null), 0);
+    return () => {
+      window.clearTimeout(id);
+      rec.current?.abort();
+    };
+  }, []);
+
+  if (!supported) return null;
+  if (mode === 'denied') {
+    return (
+      <span className={s.micOff} role="status">
+        {t('micOff')}
+      </span>
+    );
+  }
+  const on = mode === 'listening';
+  return (
+    <button
+      type="button"
+      className={`${s.micButton} ${on ? s.micOn : ''}`}
+      aria-label={on ? t('micStop') : t('mic')}
+      aria-pressed={on}
+      disabled={pending && !on}
+      onClick={() => {
+        if (on) {
+          rec.current?.stop();
+          return;
+        }
+        stopSpeaking();
+        unlockAudio();
+        rec.current = listen(locale === 'ar' ? 'ar' : 'en', {
+          onText: (text) => g.setDraft(text),
+          onFinal: (text) => {
+            markVoiceTurn();
+            g.send(text);
+          },
+          onEnd: (denied) => {
+            rec.current = null;
+            setMode(denied ? 'denied' : 'idle');
+          },
+        });
+        if (rec.current) setMode('listening');
+      }}
+    >
+      {on ? <span className={s.micPulse} aria-hidden="true" /> : null}
+      <MicGlyph />
+    </button>
+  );
+}
