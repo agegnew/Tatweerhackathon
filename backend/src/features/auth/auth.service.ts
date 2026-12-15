@@ -5,13 +5,16 @@ import { AuditService } from '../../core/audit/audit.service';
 import { AppConfig } from '../../core/config/app-config';
 import { Db } from '../../core/database/db';
 import { Errors } from '../../core/http/errors';
-import { OtpProvider } from '../../core/integrations/otp/otp-provider';
+import { DevInboxOtpProvider, OtpProvider } from '../../core/integrations/otp/otp-provider';
 import { Actor } from '../../core/security/actor';
 import { CryptoService } from '../../core/security/crypto.service';
 import { RateLimiter } from '../../core/security/rate-limiter.service';
 import { SessionService } from '../../core/security/session.service';
 import { UsersService } from '../users/users.service';
 import { IdentifierKind, normalizeIdentifier } from './identifier';
+
+export const DEMO_ACCOUNTS = ['visitor', 'visitor2', 'owner1', 'owner2', 'owner3', 'owner4', 'owner5', 'owner6', 'cashier', 'operator'] as const;
+export type DemoAccount = (typeof DEMO_ACCOUNTS)[number];
 
 const OTP_TTL_SECONDS = 300;
 const RESEND_COOLDOWN_SECONDS = 30;
@@ -170,6 +173,21 @@ export class AuthService {
       });
       existing = { userId, status: 'ACTIVE' };
     }
+    if (actor.userSession) await this.sessions.revoke(actor.userSession.id);
+    const { token, info } = await this.sessions.createUserSession(existing.userId);
+    this.sessions.setUserCookie(res, token, info.expiresAt);
+    actor.userSession = info;
+    return existing.userId;
+  }
+
+  /** Local/demo-only one-tap sign-in for a demo fixture account (see DemoSessionsController). */
+  async demoSession(actor: Actor, res: Response, account: DemoAccount): Promise<string> {
+    if (!(this.otp instanceof DevInboxOtpProvider) || !this.config.demoEnabled || this.config.isProductionLike) {
+      throw Errors.notFound();
+    }
+    if (actor.ip) this.limiter.consume('demo-session-ip', actor.ip, 120, 900);
+    const existing = await this.users.findByIdentity('EMAIL', `${account}@example.invalid`);
+    if (!existing || existing.status !== 'ACTIVE') throw Errors.notFound();
     if (actor.userSession) await this.sessions.revoke(actor.userSession.id);
     const { token, info } = await this.sessions.createUserSession(existing.userId);
     this.sessions.setUserCookie(res, token, info.expiresAt);
