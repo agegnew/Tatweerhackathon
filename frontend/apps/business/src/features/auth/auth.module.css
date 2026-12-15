@@ -275,3 +275,22 @@
   color: var(--danger);
   font-size: 0.875rem;
 }
+
+/* The link to every demo account (visitor, business, admin) on one screen. */
+.allDemo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0 1rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: 16px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.allDemo:hover {
+  background: var(--surface-sunk);
+}

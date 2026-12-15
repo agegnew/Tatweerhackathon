@@ -21,6 +21,7 @@ import {
   IconGrid,
   IconLogOut,
   IconPin,
+  IconUsers,
 } from '@liwa/ui/icons';
 import { appUrl } from '@liwa/utils';
 import { coreCopy } from '../copy';
@@ -431,6 +432,12 @@ function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void })
             <IconExternal size={20} />
           </span>
           <span className={s.sheetText}>{t('menu.openVisitor')}</span>
+        </a>
+        <a className={s.sheetRow} href={appUrl('customer', '/demo')}>
+          <span className={s.sheetIcon}>
+            <IconUsers size={20} />
+          </span>
+          <span className={s.sheetText}>{t('menu.demoAccounts')}</span>
         </a>
         {hasBusiness && (
           <a className={s.sheetRow} href={appUrl('business', '/')}>

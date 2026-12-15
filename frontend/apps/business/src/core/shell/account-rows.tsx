@@ -4,7 +4,7 @@
 // "Open visitor app" is another app on the same origin: a plain <a href>, never next/link.
 import { useState } from 'react';
 import { useLanguageSwitch } from '@liwa/i18n';
-import { IconExternal, IconGlobe, IconLogOut } from '@liwa/ui/icons';
+import { IconExternal, IconGlobe, IconLogOut, IconUsers } from '@liwa/ui/icons';
 import { useCoreT } from '../labels';
 import { useSession } from '../session';
 import s from './shell.module.css';
@@ -35,6 +35,16 @@ export function AccountRows({ onNavigate }: { onNavigate?: () => void }) {
         </span>
         <span className={s.rowText}>
           <span className={s.rowTitle}>{t('shell.openVisitorApp')}</span>
+        </span>
+        <span />
+      </a>
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the hub is in the visitor app: plain <a> */}
+      <a href="/demo" className={s.row} onClick={onNavigate}>
+        <span className={s.rowIcon} aria-hidden="true">
+          <IconUsers size={20} />
+        </span>
+        <span className={s.rowText}>
+          <span className={s.rowTitle}>{t('shell.demoAccounts')}</span>
         </span>
         <span />
       </a>

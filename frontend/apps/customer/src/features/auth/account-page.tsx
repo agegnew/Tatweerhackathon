@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { firstName, useSession } from '@/core/session';
-import { IconChevronRight, IconExternal, IconPassport, IconReceipt, IconRoute } from '@/core/ui/icons';
+import { IconChevronRight, IconExternal, IconPassport, IconReceipt, IconRoute, IconUser } from '@/core/ui/icons';
 import { REPOSITORY_URL } from '@/core/ui/site-shell';
 import u from '@/core/ui/ui.module.css';
 import a from './auth.module.css';
@@ -13,6 +13,7 @@ const LINKS = [
   { href: '/passport', label: 'Your passport', Icon: IconPassport },
   { href: '/orders', label: 'Orders and receipts', Icon: IconReceipt },
   { href: '/plan', label: 'Plan my day', Icon: IconRoute },
+  { href: '/demo', label: 'Demo accounts', Icon: IconUser },
 ];
 
 export function AccountPage() {
