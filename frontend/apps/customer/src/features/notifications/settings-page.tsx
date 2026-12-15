@@ -16,6 +16,7 @@ import { businessPhoto, photoUrl } from '@/core/photos';
 import { ICON_FLIP_RTL, IconChevronRight, IconReceipt, IconStore } from '@/core/ui/icons';
 import u from '@/core/ui/ui.module.css';
 import { useLocations, type Location } from '@/features/discovery';
+// eslint-disable-next-line no-restricted-imports -- the feature index loads its pages, which import back here: a runtime cycle (it once left Ask Liwa showing raw text keys)
 import { useFollows, type FollowedShop } from '@/features/following/follows-store';
 import { BackLink, ErrorNote, Skeletons, displayName } from '@/features/pay';
 import { useConsents } from './consents-store';

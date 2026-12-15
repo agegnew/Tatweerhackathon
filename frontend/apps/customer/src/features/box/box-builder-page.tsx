@@ -17,8 +17,11 @@ import { useSession } from '@/core/session';
 import { ICON_FLIP_RTL, IconChevronLeft } from '@/core/ui/icons';
 import u from '@/core/ui/ui.module.css';
 import { useApi } from '@/core/use-api';
+// eslint-disable-next-line no-restricted-imports -- the feature index loads its pages, which import back here: a runtime cycle (it once left Ask Liwa showing raw text keys)
 import { AirPayPanel } from '@/features/checkout/airpay-panel';
+// eslint-disable-next-line no-restricted-imports -- the feature index loads its pages, which import back here: a runtime cycle (it once left Ask Liwa showing raw text keys)
 import { createIntentKey } from '@/features/checkout/stored';
+// eslint-disable-next-line no-restricted-imports -- the feature index loads its pages, which import back here: a runtime cycle (it once left Ask Liwa showing raw text keys)
 import type { Checkout, OrderIntent } from '@/features/checkout/types';
 import { BoxChoose, RuleCard, type ItemProblem } from './box-choose';
 import { BoxReview, needsAcceptance, type QuoteNote } from './box-review';

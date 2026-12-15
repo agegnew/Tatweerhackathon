@@ -7,6 +7,7 @@ import { useFormat, useT } from '@liwa/i18n';
 import { businessPhoto, photoUrl } from '@/core/photos';
 import u from '@/core/ui/ui.module.css';
 import type { Location } from '@/features/discovery';
+// eslint-disable-next-line no-restricted-imports -- the feature index loads its pages, which import back here: a runtime cycle (it once left Ask Liwa showing raw text keys)
 import { RatingBadge } from '@/features/discovery/kit';
 import { guideCopy } from './copy';
 import { categoryText, dirFor, displayText, distanceText, hoursText, placeNames } from './format';
