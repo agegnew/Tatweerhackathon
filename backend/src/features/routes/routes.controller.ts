@@ -24,6 +24,8 @@ export const RouteRequest = z.strictObject({
   travelMode: z.enum(['DRIVING', 'WALKING']),
   maxStops: z.number().int().min(1).max(8).optional(),
   challengeIds: z.array(z.uuid()).max(10).optional(),
+  preferBusinessIds: z.array(z.uuid()).max(8).optional(),
+  avoidBusinessIds: z.array(z.uuid()).max(20).optional(),
 });
 type RouteRequest = z.infer<typeof RouteRequest>;
 

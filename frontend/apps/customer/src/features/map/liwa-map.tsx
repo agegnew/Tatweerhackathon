@@ -20,6 +20,10 @@ export interface MapPlace {
   dim?: boolean;
   /** Where a route starts: drawn as a labelled dot instead of a photo. */
   start?: boolean;
+  /** The start is the visitor's own position (a live dot with a soft pulse). */
+  mine?: boolean;
+  /** The last stop of a route: a Finish tag under the photo. */
+  finish?: boolean;
 }
 
 export interface MapPadding {
@@ -64,12 +68,17 @@ function pinElement(place: MapPlace, onClick: () => void): { wrap: HTMLDivElemen
   el.type = 'button';
   if (place.start) {
     el.className = m.startPin;
-    el.setAttribute('aria-label', place.title);
+    el.setAttribute('aria-label', `Start, ${place.title}`);
     const dot = document.createElement('span');
-    dot.className = m.startDot;
+    dot.className = place.mine ? `${m.startDot} ${m.startDotMine}` : m.startDot;
     const label = document.createElement('span');
     label.className = m.startLabel;
-    label.textContent = place.title;
+    const kicker = document.createElement('span');
+    kicker.className = m.startKicker;
+    kicker.textContent = 'Start';
+    const name = document.createElement('span');
+    name.textContent = place.title;
+    label.append(kicker, name);
     el.append(dot, label);
     wrap.append(el);
     return { wrap, el };
@@ -84,9 +93,15 @@ function pinElement(place: MapPlace, onClick: () => void): { wrap: HTMLDivElemen
   el.append(img);
   if (place.number) {
     const n = document.createElement('span');
-    n.className = m.pinNumber;
+    n.className = place.finish ? `${m.pinNumber} ${m.pinNumberFinish}` : m.pinNumber;
     n.textContent = String(place.number);
     el.append(n);
+  }
+  if (place.finish) {
+    const tag = document.createElement('span');
+    tag.className = m.finishTag;
+    tag.textContent = 'Finish';
+    el.append(tag);
   }
   el.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -237,7 +252,7 @@ export function LiwaMap({ places, selectedId, onSelect, route, padding = NO_PADD
         }
       });
       places.forEach((p, i) => {
-        const key = `${p.lng},${p.lat},${p.number ?? ''},${p.photo},${p.title},${p.start ? 's' : ''}`;
+        const key = `${p.lng},${p.lat},${p.number ?? ''},${p.photo},${p.title},${p.start ? 's' : ''}${p.mine ? 'm' : ''}${p.finish ? 'f' : ''}`;
         const existing = markers.current.get(p.id);
         if (existing && existing.key === key) {
           existing.el.classList.toggle(m.pinDim, !!p.dim);

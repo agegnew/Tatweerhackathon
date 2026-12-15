@@ -1,6 +1,6 @@
 // Road geometry for drawing a planned route. The planner (backend) decides the stops, order and times; this only
 // asks a public OSRM router for the road line between public stop coordinates, so the map shows real roads.
-// A visitor's own location is never sent to the router: that leg is drawn straight.
+// A visitor's own location is sent rounded to about 100 m, so the drive in follows real roads.
 // The OSRM demo server is for light use; production should point at Liwa's own router or a licensed one.
 
 const OSRM = 'https://router.project-osrm.org/route/v1/driving';

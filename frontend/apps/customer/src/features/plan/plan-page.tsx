@@ -53,6 +53,43 @@ type Start = PlanStart;
 /** Liwa City (Mezaira'a), where the festival and most visitors begin. */
 const LIWA_CITY: Start = { lat: 23.1386, lng: 53.7872, label: 'Liwa City', mine: false, place: 'city' };
 
+/** Food and drink, things to do, or crafts: Swap offers places of the same kind first. */
+function kindOf(category: string): string {
+  if (/FOOD|SWEET|COFFEE|DATES|HONEY|KARAK|BAKERY/.test(category)) return 'eat';
+  if (/EXPERIENCE|TOUR|CAMP|RIDE/.test(category)) return 'do';
+  return 'make';
+}
+
+/** Farther than this from Liwa City, the visitor is still on the way in: the day is planned from Liwa and the drive in is drawn first. */
+const FAR_KM = 25;
+
+function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 12_742 * Math.asin(Math.sqrt(h));
+}
+
+/** Rough drive to Liwa City: roads run about 1.3 times the straight line, at about 90 km/h. */
+function driveMinutesToLiwa(from: Start): number {
+  return Math.round(((kmBetween(from, LIWA_CITY) * 1.3) / 90) * 60);
+}
+
+/** The later of the planned start and the arrival after `driveMinutes` from now. */
+function afterDrive(startsAt: Date, driveMinutes: number): string {
+  return new Date(Math.max(startsAt.getTime(), Date.now() + driveMinutes * 60_000)).toISOString();
+}
+
+function nowMs(): number {
+  return Date.now();
+}
+
+/** "3:40 PM" in Liwa time, `minutes` from now. */
+function clockIn(minutes: number): string {
+  return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dubai' }).format(new Date(Date.now() + minutes * 60_000));
+}
+
 const WARNINGS: Record<string, string> = {
   TRAVEL_ESTIMATE_STRAIGHT_LINE: 'Travel times are estimates.',
   OPENING_HOURS_CHECKED: 'Hours checked just now.',
@@ -168,7 +205,7 @@ function InterestPicker({ text, setText }: { text: string; setText: (t: string) 
       {PICKS.map((g) => (
         <div key={g.title} className={p.pickRow} role="group" aria-label={g.title}>
           <span className={`${u.caption} ${u.muted} ${p.pickTitle}`}>{g.title}</span>
-          <div className={u.chips}>
+          <div className={p.pickChips}>
             {g.items.map(([label, phrase]) => (
               <button key={label} type="button" className={u.chip} aria-pressed={phraseRe(phrase).test(text)} onClick={() => toggle(phrase)}>
                 {label}
@@ -217,9 +254,14 @@ interface StopCardProps {
   onSelect: () => void;
   /** The AI's tip for this stop, in the language it planned in. */
   note?: { text: string; locale: 'en' | 'ar' };
+  /** Other open places of the same kind, to swap this stop for. */
+  alternatives: Location[];
+  onSwap: (businessId: string) => void;
+  swapping: boolean;
 }
 
-function StopCard({ stop, loc, index, active, asked, onSelect, note }: StopCardProps) {
+function StopCard({ stop, loc, index, active, asked, onSelect, note, alternatives, onSwap, swapping }: StopCardProps) {
+  const [choosing, setChoosing] = useState(false);
   const name = loc ? businessName(loc.business) : 'Liwa business';
   const ar = loc ? businessArabic(loc.business) : '';
   const matched = matchedFrom(stop.reason, asked);
@@ -242,7 +284,7 @@ function StopCard({ stop, loc, index, active, asked, onSelect, note }: StopCardP
               {ar}
             </span>
           )}
-          <span className={p.stopMeta}>{matched ?? 'Local family business'}</span>
+          <span className={p.stopMeta}>{matched ?? (stop.reason.startsWith('Your pick') ? 'Your pick' : 'Local family business')}</span>
           {note && (
             <span className={p.stopNote} lang={note.locale} dir={dirFor(note.locale)}>
               {note.text}
@@ -254,6 +296,35 @@ function StopCard({ stop, loc, index, active, asked, onSelect, note }: StopCardP
           </span>
         </span>
       </button>
+      {alternatives.length > 0 && (
+        <div className={p.swap}>
+          <button type="button" className={p.swapToggle} onClick={() => setChoosing((v) => !v)} aria-expanded={choosing} disabled={swapping}>
+            <IconRefresh size={15} />
+            {choosing ? 'Keep this one' : 'Swap'}
+          </button>
+          {choosing && (
+            <ul className={p.swapList} aria-label={`Instead of ${name}`}>
+              {alternatives.map((alt) => (
+                <li key={alt.business.id}>
+                  <button
+                    type="button"
+                    className={p.swapChoice}
+                    disabled={swapping}
+                    onClick={() => {
+                      setChoosing(false);
+                      onSwap(alt.business.id);
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- placeholder photo until merchants upload their own */}
+                    <img src={photoUrl(businessPhoto(alt.business), 'sm')} alt="" />
+                    <span>{businessName(alt.business)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </li>
   );
 }
@@ -286,6 +357,10 @@ export function PlanPage() {
   const [asked, setAsked] = useState<Understood | null>(null);
   const [road, setRoad] = useState<Road | null>(null);
   const [start, setStart] = useState<Start>(LIWA_CITY);
+  // From far away (say Abu Dhabi) the day is planned from Liwa City, after the drive in.
+  const far = start.mine && kmBetween(start, LIWA_CITY) > FAR_KM;
+  const planFrom: Start = far ? LIWA_CITY : start;
+  const driveIn = far ? driveMinutesToLiwa(start) : 0;
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
@@ -333,8 +408,9 @@ export function PlanPage() {
   const places: MapPlace[] = useMemo(() => {
     if (phase === 'route' && preview?.stops.length) {
       // Numbered by the stop's real position, so the map matches the cards even when a stop has no pin.
-      const stops = stopPins.flatMap((l, i) => (l ? [toPlace(l, { number: i + 1 })] : []));
-      return [{ id: 'start', lng: start.lng, lat: start.lat, title: startTitle, photo: '', start: true }, ...stops];
+      const lastIndex = stopPins.length - 1;
+      const stops = stopPins.flatMap((l, i) => (l ? [toPlace(l, { number: i + 1, finish: i === lastIndex })] : []));
+      return [{ id: 'start', lng: start.lng, lat: start.lat, title: startTitle, photo: '', start: true, mine: start.mine }, ...stops];
     }
     return businesses.map((l) => toPlace(l, { dim: l.branch.isOpenNow !== true }));
   }, [phase, preview, stopPins, businesses, start, startTitle]);
@@ -426,7 +502,7 @@ export function PlanPage() {
         setLocating(false);
         setError('Location unavailable. Starting from Liwa City.');
       },
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
+      { enableHighAccuracy: true, timeout: 12_000, maximumAge: 30_000 },
     );
   }
 
@@ -442,8 +518,8 @@ export function PlanPage() {
   function localRequest(und: Understood, withoutInterests: boolean, regionId: string): RouteRequestBody {
     return {
       regionId,
-      start: { latitude: start.lat, longitude: start.lng },
-      startsAt: und.startsAt.toISOString(),
+      start: { latitude: planFrom.lat, longitude: planFrom.lng },
+      startsAt: afterDrive(und.startsAt, driveIn),
       availableMinutes: und.minutes,
       interests: withoutInterests ? [] : plannerInterests(und),
       travelMode: und.walking ? 'WALKING' : 'DRIVING',
@@ -477,7 +553,7 @@ export function PlanPage() {
       setLastRequest(body);
       setPhase('route');
       setExpanded(false);
-      savePlanResult({ v: 1, source: 'local', createdAt: Date.now(), text, start, preview: res.data });
+      savePlanResult({ v: 1, source: 'local', createdAt: nowMs(), text, start, preview: res.data });
     } catch (err) {
       if (id !== runId.current) return;
       if (isPlannerOutage(err)) {
@@ -498,7 +574,7 @@ export function PlanPage() {
     const prompt = text.trim();
 
     if (withoutInterests && ai?.understood) {
-      await runLocal(requestFromUnderstood(ai.understood, region.id, start, { interests: [] }), {
+      await runLocal(requestFromUnderstood(ai.understood, region.id, planFrom, { interests: [] }), {
         asked: { ...toUnderstood(ai.understood), interests: [] },
         note: 'adjusted',
       });
@@ -526,7 +602,13 @@ export function PlanPage() {
     const aiLocale = detectLocale(prompt, locale);
     try {
       const result = await planWithAssistant(
-        { regionId: region.id, start: { latitude: start.lat, longitude: start.lng }, prompt: prompt.slice(0, 1000), locale: aiLocale },
+        {
+          regionId: region.id,
+          start: { latitude: planFrom.lat, longitude: planFrom.lng },
+          // The guide plans in Liwa; from far away it is told when the visitor gets there.
+          prompt: far ? `${prompt.slice(0, 900)}. I am driving in and reach Liwa City around ${clockIn(driveIn)}.` : prompt.slice(0, 1000),
+          locale: aiLocale,
+        },
         { signal: controller.signal },
       );
       if (id !== runId.current) return;
@@ -547,7 +629,7 @@ export function PlanPage() {
       setLastRequest(null);
       setPhase('route');
       setExpanded(false);
-      savePlanResult({ v: 1, source: 'assistant', createdAt: Date.now(), text, start, preview: result.route, ai: aiState });
+      savePlanResult({ v: 1, source: 'assistant', createdAt: nowMs(), text, start, preview: result.route, ai: aiState });
     } catch (err) {
       if (id !== runId.current) return;
       stopTimers();
@@ -590,7 +672,7 @@ export function PlanPage() {
   const shortenRequest = (): RouteRequestBody | null => {
     if (!region || !preview || preview.stops.length < 2) return null;
     const maxStops = preview.stops.length - 1;
-    if (source === 'assistant') return ai?.understood ? requestFromUnderstood(ai.understood, region.id, start, { maxStops }) : null;
+    if (source === 'assistant') return ai?.understood ? requestFromUnderstood(ai.understood, region.id, planFrom, { maxStops }) : null;
     if (source === 'local') return lastRequest ? refreshRequest(lastRequest, { maxStops }) : { ...localRequest(understand(text), false, region.id), maxStops };
     return null;
   };
@@ -599,6 +681,35 @@ export function PlanPage() {
     const body = shortenRequest();
     if (!body) return;
     void runLocal(body, { asked, note: source === 'assistant' ? 'adjusted' : note });
+  }
+
+  /** Open places not on the route to swap this stop for: the same category first, then the same kind, then the rest. */
+  function alternativesFor(businessId: string): Location[] {
+    const here = businesses.find((l) => l.business.id === businessId);
+    if (!here || !preview) return [];
+    const onRoute = new Set(preview.stops.map((s) => s.businessId));
+    const rank = (l: Location) =>
+      l.business.category === here.business.category ? 0 : kindOf(l.business.category) === kindOf(here.business.category) ? 1 : 2;
+    return businesses
+      .filter((l) => !onRoute.has(l.business.id) && l.branch.isOpenNow !== false)
+      .sort((x, y) => rank(x) - rank(y))
+      .slice(0, 5);
+  }
+
+  /** Swap: the same plan, keeping the other stops, with the visitor's pick instead of this one. */
+  function swapStop(oldId: string, newId: string) {
+    if (!region || !preview) return;
+    const base =
+      lastRequest ??
+      (source === 'assistant' && ai?.understood ? requestFromUnderstood(ai.understood, region.id, planFrom) : localRequest(understand(text), false, region.id));
+    const keep = preview.stops.map((s) => s.businessId).filter((id) => id !== oldId);
+    const avoid = [...new Set([...(base.avoidBusinessIds ?? []), oldId])].filter((id) => id !== newId).slice(-20);
+    const body = refreshRequest(base, {
+      preferBusinessIds: [...keep, newId].slice(0, 8),
+      avoidBusinessIds: avoid,
+      maxStops: Math.max(1, Math.min(8, preview.stops.length)),
+    });
+    void runLocal(body, { asked, note: 'adjusted' });
   }
 
   function askGuideNext(question: string) {
@@ -615,7 +726,9 @@ export function PlanPage() {
     roadAbort.current = controller;
     const stopPoints = stopLocations.map((l) => [l.branch.coordinates.longitude, l.branch.coordinates.latitude] as [number, number]);
     const startPoint: [number, number] = [start.lng, start.lat];
-    roadBetween(start.mine ? stopPoints : [startPoint, ...stopPoints], controller.signal)
+    // The road router gets the visitor's position rounded to about 100 m: enough to find the road they are on.
+    const routerStart: [number, number] = start.mine ? [Number(start.lng.toFixed(3)), Number(start.lat.toFixed(3))] : startPoint;
+    roadBetween([routerStart, ...stopPoints], controller.signal)
       .then((r) => {
         if (controller.signal.aborted) return;
         setRoad(start.mine ? { line: [startPoint, ...r.line], meters: r.meters } : r);
@@ -762,6 +875,8 @@ export function PlanPage() {
           </button>
         </div>
       )}
+      <InterestPicker text={text} setText={setText} />
+
       <div className={p.composer}>
         <label htmlFor="plan-text" className={u.srOnly}>
           Who is coming, for how long, and what do you love?
@@ -769,11 +884,11 @@ export function PlanPage() {
         <textarea
           id="plan-text"
           className={p.textarea}
-          rows={3}
+          rows={2}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onFocus={() => !desktop && setExpanded(true)}
-          placeholder="Who is coming, for how long, and what do you love?"
+          placeholder="Or say it: who, how long, what you love"
           maxLength={1000}
           dir="auto"
           onKeyDown={(e) => {
@@ -789,8 +904,6 @@ export function PlanPage() {
           )}
         </div>
       </div>
-
-      <InterestPicker text={text} setText={setText} />
 
       {!text.trim() && (
         <div className={p.examples}>
@@ -893,11 +1006,7 @@ export function PlanPage() {
             </button>
           )}
         </div>
-      ) : (
-        <span className={`${u.caption} ${u.muted}`} style={{ textAlign: 'center' }}>
-          We only use places that are open while you are there.
-        </span>
-      )}
+      ) : null}
     </div>
   );
 
@@ -977,6 +1086,15 @@ export function PlanPage() {
         </p>
       </div>
 
+      {far && (
+        <p className={p.driveIn}>
+          <IconCar size={18} />
+          <span>
+            Drive to Liwa City, about {duration(driveIn * 60)}. Arrive around {clockIn(driveIn)}.
+          </span>
+        </p>
+      )}
+
       <ol className={p.stops} aria-label="Stops in order">
         {stops.map((st, i) => {
           const tip = showAiBlock ? ai?.stopNotes.find((n) => n.branchId === st.branchId)?.note : undefined;
@@ -990,6 +1108,9 @@ export function PlanPage() {
               asked={asked}
               onSelect={() => setSelected((cur) => (cur === st.businessId ? null : st.businessId))}
               note={tip && ai ? { text: displayText(tip), locale: ai.locale } : undefined}
+              alternatives={alternativesFor(st.businessId)}
+              onSwap={(id) => swapStop(st.businessId, id)}
+              swapping={phase === 'planning'}
             />
           );
         })}

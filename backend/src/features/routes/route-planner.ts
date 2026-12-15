@@ -12,6 +12,8 @@ export const DEFAULT_MAX_STOPS = 5;
 const REQUESTED_CHALLENGE_WEIGHT = 60;
 const INTEREST_WEIGHT = 20;
 const ANY_CHALLENGE_WEIGHT = 5;
+/** A business the visitor picked themselves comes first whenever it is open in time. */
+const PREFERRED_WEIGHT = 300;
 
 export type SpendBasis = 'ZERO_BUDGET' | 'LOWEST_MATCHING_PRICE' | 'NO_LISTED_PRICE';
 
@@ -31,6 +33,10 @@ export interface PlannerInput {
   leg: (from: GeoPoint, to: GeoPoint) => TravelLeg;
   visitMinutes?: number;
   maxWaitMinutes?: number;
+  /** Businesses the visitor picked ("swap to this one"): eligible even without an interest match, and chosen first. */
+  preferBusinessIds?: string[];
+  /** Businesses the visitor swapped out: never planned. */
+  avoidBusinessIds?: string[];
 }
 
 export interface PlannedStop {
@@ -47,6 +53,8 @@ export interface PlannedStop {
   spendBasis: SpendBasis;
   challengeIds: string[];
   requestedChallengeMatch: boolean;
+  /** The visitor picked this business. */
+  preferred: boolean;
 }
 
 export interface PlannerResult {
@@ -62,6 +70,7 @@ interface Eligible {
   challengeIds: string[];
   requestedChallengeMatch: boolean;
   schedule: BranchSchedule;
+  preferred: boolean;
 }
 
 /** Interests matched by the business category, a product category or a business/product name. */
@@ -124,13 +133,20 @@ export function planRoute(input: PlannerInput): PlannerResult {
   const visitSeconds = (input.visitMinutes ?? DEFAULT_VISIT_MINUTES) * 60;
   const maxWaitSeconds = (input.maxWaitMinutes ?? MAX_WAIT_MINUTES) * 60;
   const requested = new Set(input.requestedChallengeIds);
+  const preferred = new Set(input.preferBusinessIds ?? []);
+  const avoided = new Set(input.avoidBusinessIds ?? []);
   const excluded = { notMatchingInterests: 0, closedDuringWindow: 0, overBudget: 0 };
 
   const eligible: Eligible[] = [];
   for (const candidate of input.candidates) {
+    if (avoided.has(candidate.businessId)) continue;
     const schedule = input.schedules.get(candidate.branchId);
-    const { matched, cheapestMinor } = matchInterests(candidate, input.interests);
-    if (input.interests.length && !matched.length) {
+    const picked = preferred.has(candidate.businessId);
+    const match = matchInterests(candidate, input.interests);
+    const { matched } = match;
+    // A picked business that matches none of the words is priced like a visit with no interest filter.
+    const cheapestMinor = picked && !matched.length ? matchInterests(candidate, []).cheapestMinor : match.cheapestMinor;
+    if (input.interests.length && !matched.length && !picked) {
       excluded.notMatchingInterests++;
       continue;
     }
@@ -150,6 +166,7 @@ export function planRoute(input: PlannerInput): PlannerResult {
       challengeIds: candidate.challengeIds,
       requestedChallengeMatch: candidate.challengeIds.some((id) => requested.has(id)),
       schedule,
+      preferred: picked,
     });
   }
 
@@ -178,6 +195,7 @@ export function planRoute(input: PlannerInput): PlannerResult {
       const slot = findSlot(windowsBetween(e.schedule, arrival, input.endsAt), arrival, input.endsAt, visitSeconds, maxWaitSeconds);
       if (!slot) continue;
       const score =
+        (e.preferred ? PREFERRED_WEIGHT : 0) +
         (e.requestedChallengeMatch ? REQUESTED_CHALLENGE_WEIGHT : 0) +
         INTEREST_WEIGHT * e.matchedInterests.length +
         (e.candidate.challengeIds.length ? ANY_CHALLENGE_WEIGHT : 0) -
@@ -195,6 +213,7 @@ export function planRoute(input: PlannerInput): PlannerResult {
         spendBasis,
         challengeIds: e.challengeIds,
         requestedChallengeMatch: e.requestedChallengeMatch,
+        preferred: e.preferred,
       };
       if (
         !best ||

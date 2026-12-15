@@ -22938,6 +22938,16 @@ components:
           type: array
           items: *id002
           maxItems: 10
+        preferBusinessIds:
+          type: array
+          description: Businesses the visitor picked to keep or swap in. They are planned first when open in time, even without an interest match.
+          items: *id002
+          maxItems: 8
+        avoidBusinessIds:
+          type: array
+          description: Businesses the visitor swapped out. They are never planned.
+          items: *id002
+          maxItems: 20
       required:
       - regionId
       - start
