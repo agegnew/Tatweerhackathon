@@ -16,6 +16,8 @@ export interface StampCardProps {
   /** Day of the month for the LIWA seal. */
   day: string;
   kind: string;
+  /** Stamps from this shop the card stands for (shown as ×N above 1). */
+  count?: number;
   /** Shown instead of the date when the stamp is not (yet) counted, such as "Stamped when you collect". */
   status?: string;
   pending?: boolean;
@@ -29,7 +31,7 @@ export interface StampCardProps {
 }
 
 /** A passport stamp as a collectible photo card, Wallet style (approved Clean premium design). */
-export function StampCard({ name, arabic, photo, dateLabel, day, kind, status, pending, isNew, compact, className, style, onClick, expanded }: StampCardProps) {
+export function StampCard({ name, arabic, photo, dateLabel, day, kind, count = 1, status, pending, isNew, compact, className, style, onClick, expanded }: StampCardProps) {
   const t = useT(passportCopy);
   const body = (
     <>
@@ -49,7 +51,14 @@ export function StampCard({ name, arabic, photo, dateLabel, day, kind, status, p
         <span className={p.cardDate}>{status ?? dateLabel}</span>
       </span>
       <span className={p.cardBottom}>
-        <span className={p.cardKind}>{kind}</span>
+        <span className={p.cardKinds}>
+          <span className={p.cardKind}>{kind}</span>
+          {count > 1 && (
+            <span className={p.cardKind} dir="ltr" aria-label={t('stamps.times', { count })}>
+              ×{count}
+            </span>
+          )}
+        </span>
         <span className={p.seal} role="img" aria-label={t('stamps.seal', { day })}>
           <span className={p.sealWord} aria-hidden="true">
             LIWA

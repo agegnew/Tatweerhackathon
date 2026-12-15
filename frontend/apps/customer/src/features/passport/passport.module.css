@@ -185,6 +185,11 @@ button.card {
   align-items: flex-end;
 }
 
+.cardKinds {
+  display: flex;
+  gap: 6px;
+}
+
 .cardKind {
   height: 30px;
   padding: 0 0.75rem;

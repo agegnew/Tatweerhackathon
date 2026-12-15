@@ -19,6 +19,7 @@ import type { Location } from '@/features/discovery';
 import { passportCopy } from './copy';
 import {
   activeStamps,
+  groupByShop,
   isNotOpened,
   stampFilterKind,
   stampKindKey,
@@ -28,6 +29,7 @@ import {
   useRewards,
   type OrderSummary,
   type Stamp,
+  type StampGroup,
 } from './data';
 import { ActionBar, ErrorNote, PageTitle, Skeletons, useMapShops, useShopNames, type Shops } from './kit';
 import k from './loyalty.module.css';
@@ -78,13 +80,13 @@ function Header({ count }: { count?: number }) {
 }
 
 function StampStack({
-  stamps,
+  groups,
   shops,
   fresh,
   openId,
   onToggle,
 }: {
-  stamps: Stamp[];
+  groups: StampGroup[];
   shops: Shops;
   fresh: ReadonlySet<string>;
   openId: string | null;
@@ -92,13 +94,13 @@ function StampStack({
 }) {
   const t = useT(passportCopy);
   const f = useFormat();
-  const open = openId === null ? -1 : stamps.findIndex((s) => s.id === openId);
-  const extra = open >= 0 && open < stamps.length - 1 ? CARD - PEEK + 12 : 0;
-  const height = (stamps.length - 1) * PEEK + CARD + extra;
+  const open = openId === null ? -1 : groups.findIndex((g) => g.stamp.id === openId);
+  const extra = open >= 0 && open < groups.length - 1 ? CARD - PEEK + 12 : 0;
+  const height = (groups.length - 1) * PEEK + CARD + extra;
 
   return (
     <div className={p.stack} style={{ height }}>
-      {stamps.map((st, i) => {
+      {groups.map(({ stamp: st, ids, count }, i) => {
         const top = i * PEEK + (open >= 0 && i > open ? CARD - PEEK + 12 : 0);
         const name = shops.name(st.businessId) || t('stamps.unknownShop');
         return (
@@ -112,9 +114,10 @@ function StampStack({
             dateLabel={f.date(st.awardedAt, 'short')}
             day={dayOfMonth(st.awardedAt)}
             kind={t(`kind.${stampKindKey(st)}`)}
-            isNew={fresh.has(st.id)}
+            count={count}
+            isNew={ids.some((id) => fresh.has(id))}
             expanded={open === i}
-            onClick={() => onToggle(st.id, i === stamps.length - 1)}
+            onClick={() => onToggle(st.id, i === groups.length - 1)}
           />
         );
       })}
@@ -269,9 +272,10 @@ function SignedInPassport() {
   const noProgram = regionReady && !programId;
   const data = pass.passport;
 
-  // Oldest at the top of the stack, newest in front (Nati's wallet stack), filtered by kind.
-  const shown = active.filter((s) => kind === 'ALL' || stampFilterKind(s) === kind).reverse();
-  const openStamp = shown.find((s) => s.id === openId) ?? (openId === null ? shown[shown.length - 1] : undefined);
+  // One card per shop (repeat stamps show as ×N), the shop stamped longest ago at the top of the stack and the latest
+  // in front (Nati's wallet stack), filtered by kind.
+  const shown = groupByShop(active.filter((s) => kind === 'ALL' || stampFilterKind(s) === kind)).reverse();
+  const openStamp = shown.find((g) => g.stamp.id === openId)?.stamp ?? (openId === null ? shown[shown.length - 1]?.stamp : undefined);
 
   return (
     <div className={u.narrow}>
@@ -333,7 +337,7 @@ function SignedInPassport() {
           {shown.length > 0 ? (
             <>
               <StampStack
-                stamps={shown}
+                groups={shown}
                 shops={shops}
                 fresh={fresh}
                 openId={openId}
