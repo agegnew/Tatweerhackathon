@@ -156,6 +156,8 @@ describe('BE-035 region-scoped administration and moderation', () => {
       expect(res.status).toBe(200);
       const decided = res.body.data.find((e: { action: string }) => e.action === 'business.verification.decided');
       expect(decided).toMatchObject({ resourceType: 'business_verification', actorId: w.adminId, reason: 'Missing licence', detail: { decision: 'REJECTED' } });
+      // Staff are named in the region's activity.
+      expect(typeof decided.actorName).toBe('string');
       expect(decided.occurredAt).toEqual(expect.any(String));
       const ids = res.body.data.map((e: { resourceId?: string }) => e.resourceId);
       expect(ids).not.toContain(other.businessId);

@@ -5502,6 +5502,10 @@ export interface components {
             resourceId?: string;
             /** Format: uuid */
             actorId?: string;
+            /** @description The actor's display name, only for staff of this region or its businesses. */
+            actorName?: string;
+            /** @description The order reference (LW-…) when the entry is about an order, its checkout, payment or refund. */
+            orderReference?: string;
             /** Format: date-time */
             occurredAt: string;
             reason?: string;
