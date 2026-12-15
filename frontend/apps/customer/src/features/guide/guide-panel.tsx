@@ -195,7 +195,9 @@ function PanelBody() {
                 </p>
               </li>
             ) : (
-              <li key={entry.id} className={s.answer} ref={i === lastAssistantIndex ? lastAnswerRef : undefined}>
+              // The whole answer runs in its own language's direction: an English answer stays left-aligned after
+              // switching the app to Arabic (and an Arabic one right-aligned in English).
+              <li key={entry.id} className={s.answer} dir={dirFor(entry.locale)} ref={i === lastAssistantIndex ? lastAnswerRef : undefined}>
                 <Answer
                   entry={entry}
                   latest={i === g.entries.length - 1}
