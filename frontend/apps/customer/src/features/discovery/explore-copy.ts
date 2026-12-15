@@ -19,6 +19,8 @@ export const exploreCopy = defineMessages({
     },
     searchLabel: 'Search places and products',
     searchPlaceholder: 'Search camels, karak, honey',
+    cancel: 'Cancel',
+    results: 'Results',
     filterLabel: 'Filter places',
     openNow: 'Open now',
     filters: {
@@ -65,6 +67,8 @@ export const exploreCopy = defineMessages({
     },
     searchLabel: 'ابحث في الأماكن والمنتجات',
     searchPlaceholder: 'ابحث عن هجن أو كرك أو عسل',
+    cancel: 'إلغاء',
+    results: 'النتائج',
     filterLabel: 'تصفية الأماكن',
     openNow: 'مفتوح الآن',
     filters: {
