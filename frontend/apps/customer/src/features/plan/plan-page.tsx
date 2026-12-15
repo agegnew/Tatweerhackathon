@@ -280,6 +280,8 @@ export function PlanPage() {
 
   const [text, setText] = useState(params.get('q') ?? '');
   const [phase, setPhase] = useState<Phase>('ask');
+  // The map drifts only until the visitor starts: a moving 3D map redraws every frame and makes typing and taps lag.
+  const [engaged, setEngaged] = useState(false);
   const [preview, setPreview] = useState<RoutePreview | null>(null);
   const [asked, setAsked] = useState<Understood | null>(null);
   const [road, setRoad] = useState<Road | null>(null);
@@ -1097,7 +1099,7 @@ export function PlanPage() {
   ) : undefined;
 
   return (
-    <div className={p.screen}>
+    <div className={p.screen} onPointerDownCapture={() => setEngaged(true)} onKeyDownCapture={() => setEngaged(true)}>
       <LiwaMap
         className={p.map}
         places={places}
@@ -1106,7 +1108,7 @@ export function PlanPage() {
         route={routeLine}
         padding={padding}
         tilted={tilted}
-        drift={phase !== 'route'}
+        drift={phase === 'ask' && !engaged}
         label="3D map of Liwa with your planned route"
       />
       {overlay}
