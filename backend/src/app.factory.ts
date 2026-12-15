@@ -2,7 +2,7 @@ import { INestApplication, Logger, LoggerService, RequestMethod } from '@nestjs/
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
-import type { NextFunction, Request, Response } from 'express';
+import { urlencoded, type NextFunction, type Request, type Response } from 'express';
 import { AppModule } from './app.module';
 import { AppConfig, parseEnv } from './core/config/app-config';
 import { RequestContext, requestContextMiddleware } from './core/http/request-context';
@@ -38,6 +38,8 @@ export function configureApp(app: NestExpressApplication): void {
   app.use(securityHeaders);
   app.use(cookieParser());
   app.useBodyParser('json', { limit: '256kb', strict: true });
+  // Twilio webhooks post forms; only /v1/phone accepts them.
+  app.use('/v1/phone', urlencoded({ extended: false, limit: '32kb' }));
   app.setGlobalPrefix('v1', {
     exclude: [
       { path: 'health/live', method: RequestMethod.GET },

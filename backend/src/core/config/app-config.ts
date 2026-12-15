@@ -87,6 +87,10 @@ export const EnvSchema = z.object({
   /** Fish Audio reference voices: one per language. */
   FISH_AUDIO_VOICE_EN: z.string().min(1).max(100).default('933563129e564b19a115bedd57b7406a'),
   FISH_AUDIO_VOICE_AR: z.string().min(1).max(100).default('44e838fce9994911b881c18d9eede34c'),
+  /** Twilio Voice for merchant "new order" calls. All three empty = calls off. */
+  TWILIO_ACCOUNT_SID: z.string().default(''),
+  TWILIO_AUTH_TOKEN: z.string().default(''),
+  TWILIO_FROM_NUMBER: z.string().default(''),
   /** Spoken replies per client IP per hour; 0 turns server voice off. */
   VOICE_SPEECH_PER_IP_PER_HOUR: z.coerce.number().int().min(0).max(100_000).default(300),
   AI_GUIDE_PROVIDER: z.enum(['disabled', 'anthropic']).default('disabled'),

@@ -394,16 +394,16 @@ describe('Liwa Guide (AI chat guide and AI route assistant)', () => {
         const res = await t.client().get('/v1/features');
         expect(res.status).toBe(200);
         expect(res.headers['cache-control']).toBe('public, max-age=30');
-        expect(res.body).toEqual({ data: { aiGuide: true, aiDrafts: false } });
+        expect(res.body).toEqual({ data: { aiGuide: true, aiDrafts: false, voice: false } });
         expect(contractProblems('FeatureFlags', res.body.data)).toEqual([]);
         env.AI_DRAFT_PROVIDER = 'anthropic';
-        expect((await t.client().get('/v1/features')).body.data).toEqual({ aiGuide: true, aiDrafts: true });
+        expect((await t.client().get('/v1/features')).body.data).toEqual({ aiGuide: true, aiDrafts: true, voice: false });
         // The external-effects kill switch and an exhausted daily budget switch the guide off.
         env.AI_GUIDE_DAILY_LIMIT = 0;
         expect((await t.client().get('/v1/features')).body.data.aiGuide).toBe(false);
         env.AI_GUIDE_DAILY_LIMIT = saved.limit;
         env.EXTERNAL_EFFECTS_ENABLED = false;
-        expect((await t.client().get('/v1/features')).body.data).toEqual({ aiGuide: false, aiDrafts: false });
+        expect((await t.client().get('/v1/features')).body.data).toEqual({ aiGuide: false, aiDrafts: false, voice: false });
       } finally {
         env.EXTERNAL_EFFECTS_ENABLED = saved.external;
         env.AI_DRAFT_PROVIDER = saved.drafts;
