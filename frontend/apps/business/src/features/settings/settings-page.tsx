@@ -15,6 +15,7 @@ import { sectionHref } from '@/core/permissions';
 import { isPlaceholderName, useSession } from '@/core/session';
 import p from '@/core/page.module.css';
 import { settingsCopy } from './copy';
+import { OrderCallCard } from './order-call-card';
 import s from './settings.module.css';
 
 export function SettingsPage() {
@@ -81,6 +82,8 @@ export function SettingsPage() {
       </section>
 
       <Storefront />
+
+      {biz.can('business.profile.write') && <OrderCallCard />}
 
       {biz.can('branches.read') && (
         <section className={p.card} aria-labelledby="set-locations">
