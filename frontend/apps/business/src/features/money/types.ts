@@ -9,16 +9,8 @@ export type ParticipationProduct = Participation['products'][number];
 export type BoxRules = NonNullable<PublicCampaign['rules']>;
 export type FulfillmentPlan = NonNullable<PublicCampaign['fulfillmentPlan']>;
 
-/** B12: list items may carry a campaign summary (not live yet). */
-export interface ParticipationListItem extends Participation {
-  campaign?: {
-    name?: { en: string; ar?: string };
-    kind?: PublicCampaign['kind'];
-    status?: CampaignStatus;
-    startsAt?: string;
-    endsAt?: string;
-  } | null;
-}
+/** B12: list items carry a campaign summary (in the contract). */
+export type ParticipationListItem = Participation;
 
 export type { Order, Participation, ParticipationDetail, PublicCampaign, Settlement };
 
