@@ -931,3 +931,18 @@
   color: var(--muted);
   font-size: 0.75rem;
 }
+
+/* "★ 4.8 (12)" on the card photo. */
+.place {
+  position: relative;
+}
+
+.placeRating {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  padding: 0.3rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 1px 6px rgba(20, 21, 23, 0.18);
+}

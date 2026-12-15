@@ -16,6 +16,7 @@ export const discoveryCopy = defineMessages({
       hereUntil: 'Here until {date}',
     },
     offerToday: 'Offer today',
+    rating: { one: 'Rated {avg} out of 5 from {count} review', other: 'Rated {avg} out of 5 from {count} reviews' },
     tiles: {
       label: 'News and events in Liwa',
       liveTitle: 'Live Liwa',
@@ -50,6 +51,13 @@ export const discoveryCopy = defineMessages({
       hereUntil: 'هنا حتى {date}',
     },
     offerToday: 'عرض اليوم',
+    rating: {
+      one: 'التقييم {avg} من 5 من مراجعة واحدة',
+      two: 'التقييم {avg} من 5 من مراجعتين',
+      few: 'التقييم {avg} من 5 من {count} مراجعات',
+      many: 'التقييم {avg} من 5 من {count} مراجعة',
+      other: 'التقييم {avg} من 5 من {count} مراجعة',
+    },
     tiles: {
       label: 'أخبار وفعاليات ليوا',
       liveTitle: 'ليوا الآن',

@@ -9,11 +9,11 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useDescribeError, useFormat, useLocale, useT } from '@liwa/i18n';
 import { hoursToday, weekdayIn } from '@liwa/utils';
 import { ApiError } from '@/core/api';
-import { ICON_FLIP_RTL, IconCheckCircle, IconChevronLeft } from '@/core/ui/icons';
+import { ICON_FLIP_RTL, IconCheckCircle, IconChevronLeft, IconStar } from '@/core/ui/icons';
 import u from '@/core/ui/ui.module.css';
 import { useMinuteClock } from './clock';
 import { discoveryCopy } from './copy';
-import { isOpen, type Branch } from './data';
+import { isOpen, type Branch, type Business } from './data';
 import { dayMonth, LIWA_TZ } from './dates';
 import k from './kit.module.css';
 
@@ -162,5 +162,20 @@ export function LiveSegments({ active }: { active: 'posts' | 'events' }) {
         {t('segments.events')}
       </Link>
     </nav>
+  );
+}
+
+/** "★ 4.8 (12)": the shop's average from verified-purchase reviews. Nothing until it has one. */
+export function RatingBadge({ business, className }: { business: Pick<Business, 'ratingAverage' | 'ratingCount'>; className?: string }) {
+  const t = useT(discoveryCopy);
+  const f = useFormat();
+  if (!business.ratingCount || business.ratingAverage === null || business.ratingAverage === undefined) return null;
+  const avg = f.number(business.ratingAverage, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (
+    <span className={`${k.rating} ${className ?? ''}`} role="img" aria-label={t('rating', { avg, count: business.ratingCount })}>
+      <IconStar size={14} fill="currentColor" className={k.ratingStar} />
+      <strong>{avg}</strong>
+      <span className={k.ratingCount}>({f.number(business.ratingCount)})</span>
+    </span>
   );
 }

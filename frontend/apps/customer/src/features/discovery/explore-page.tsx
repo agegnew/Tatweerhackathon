@@ -15,7 +15,7 @@ import { discoveryCopy } from './copy';
 import { businessName, directionsUrl, isOpen, localName, lowestPrice, productName, toPlace, uniqueBusinesses, useCatalog, useLocations, type Location, type Product } from './data';
 import { DiscoveryTiles } from './discovery-tiles';
 import { exploreCopy } from './explore-copy';
-import { ErrorNote, OpenState, StallUntil } from './kit';
+import { ErrorNote, OpenState, RatingBadge, StallUntil } from './kit';
 import { businessImage } from './media';
 import x from './explore.module.css';
 
@@ -62,6 +62,7 @@ function PlaceRow({ l, products, onSelect }: { l: Location; products: Product[] 
             )}
           </span>
           <span className={x.rowFacts}>
+            <RatingBadge business={l.business} />
             <OpenState branch={l.branch} className={x.status} />
             {l.activeOfferCount ? <span className={`${u.pill} ${u.pillGreen} ${x.offerPill}`}>{td('offerToday')}</span> : null}
           </span>
@@ -123,6 +124,7 @@ function PlacePreview({ l, products, onBack }: { l: Location; products: Product[
           )}
         </div>
         <span className={x.rowFacts}>
+          <RatingBadge business={l.business} />
           <OpenState branch={l.branch} className={x.status} />
           <StallUntil branch={l.branch} className={x.stall} />
         </span>

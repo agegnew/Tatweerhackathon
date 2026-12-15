@@ -186,3 +186,22 @@
   color: var(--ink);
   box-shadow: var(--shadow-s);
 }
+
+/* Star rating beside the open state. */
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--ink);
+  font-size: 0.84rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ratingStar {
+  color: #e0a526;
+}
+
+.ratingCount {
+  color: var(--muted);
+}
