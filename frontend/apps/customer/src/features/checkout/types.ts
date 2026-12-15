@@ -76,7 +76,16 @@ export interface PublicOffer {
   id: string;
   title: { en?: string; ar?: string } | string;
   kind?: string;
-  rules?: { minimumSpendMinor?: number };
+  rules?: {
+    minimumSpendMinor?: number;
+    /** Empty or absent: every item. */
+    eligibleVariantIds?: string[];
+    percentBps?: number;
+    fixedMinor?: number;
+    buyQuantity?: number;
+    freeQuantity?: number;
+    bundlePriceMinor?: number;
+  };
 }
 
 /** A branch's fulfilment options, once the API exposes them (backend gap G1). Absent today: pickup only. */
