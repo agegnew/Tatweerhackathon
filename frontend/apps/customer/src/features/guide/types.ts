@@ -86,6 +86,8 @@ export interface GuideChatBody {
   locale: GuideLocale;
   messages: GuideMessage[];
   start?: Coordinates;
+  /** Asked by voice: the server keeps the reply short and easy to say. */
+  voice?: boolean;
 }
 
 export interface RouteAssistantBody {

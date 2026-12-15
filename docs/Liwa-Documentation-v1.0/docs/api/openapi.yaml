@@ -23051,6 +23051,9 @@ components:
           description: Reply language; omitted = the language of the latest user message.
         start:
           $ref: '#/components/schemas/Coordinates'
+        voice:
+          type: boolean
+          description: Asked by voice; the reply is read aloud, so it is kept short and easy to say.
         messages:
           type: array
           items:

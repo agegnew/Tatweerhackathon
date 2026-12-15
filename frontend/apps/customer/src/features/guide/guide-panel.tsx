@@ -5,7 +5,7 @@
 // no links, no HTML), with their line breaks.
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
-import { useLanguageSwitch, useLocale, useT } from '@liwa/i18n';
+import { useLanguageSwitch, useT } from '@liwa/i18n';
 import { useCountdown, useNow } from '@/core/use-countdown';
 import { IconChevronRight, IconNavigate, IconRefresh, IconSparkle, ICON_FLIP_RTL } from '@/core/ui/icons';
 import { Sheet } from '@/core/ui/sheet';
@@ -20,7 +20,8 @@ import { useGuide, type AssistantEntry } from './guide-provider';
 import s from './guide.module.css';
 import { PlaceCard } from './place-card';
 import { RouteCard } from './route-card';
-import { listen, recognitionCtor, speak, stopSpeaking, takeVoiceTurn, markVoiceTurn, clearVoiceTurn, unlockAudio, useSpeakState, useVoiceAvailable, type ListenState } from './voice';
+import { recognitionCtor, speak, stopSpeaking, unlockAudio, useSpeakState, useVoiceAvailable } from './voice';
+import { useVoiceChat, VoiceOverlay } from './voice-mode';
 
 const STARTERS = ['s1', 's2', 's3', 's4'] as const;
 
@@ -144,11 +145,6 @@ function PanelBody() {
     if (!prev || g.entries.length !== prev.count || (pending && !prev.pending)) endRef.current?.scrollIntoView({ block: 'end', behavior });
   }, [g.entries, pending, reduced]);
 
-  // Asked by voice: the answer is spoken (Fish Audio only; silent if it fails).
-  const lastEntry = g.entries[g.entries.length - 1];
-  useEffect(() => {
-    if (lastEntry?.role === 'assistant' && takeVoiceTurn()) void speak(lastEntry.id, lastEntry.text, lastEntry.locale);
-  }, [lastEntry]);
   useEffect(() => () => stopSpeaking(), []);
 
   const empty = g.entries.length === 0 && !pending;
@@ -420,7 +416,6 @@ function Composer() {
         className={s.composer}
         onSubmit={(e) => {
           e.preventDefault();
-          clearVoiceTurn();
           if (canSend) g.send();
         }}
       >
@@ -506,63 +501,39 @@ function MicGlyph() {
   );
 }
 
-/** Tap to talk; the transcript is sent and the answer is spoken. Hidden where the browser has no speech input. */
+/** Opens hands-free voice chat (see voice-mode.tsx). Hidden where the browser has no speech input. */
 function MicButton() {
   const g = useGuide();
   const t = useT(guideCopy);
-  const { locale } = useLocale();
   const [supported, setSupported] = useState(false);
-  const [mode, setMode] = useState<ListenState>('idle');
-  const rec = useRef<ReturnType<typeof listen>>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const chat = useVoiceChat();
   const pending = g.pendingSince !== null;
 
   useEffect(() => {
     const id = window.setTimeout(() => setSupported(recognitionCtor() !== null), 0);
-    return () => {
-      window.clearTimeout(id);
-      rec.current?.abort();
-    };
+    return () => window.clearTimeout(id);
   }, []);
 
   if (!supported) return null;
-  if (mode === 'denied') {
-    return (
-      <span className={s.micOff} role="status">
-        {t('micOff')}
-      </span>
-    );
-  }
-  const on = mode === 'listening';
   return (
-    <button
-      type="button"
-      className={`${s.micButton} ${on ? s.micOn : ''}`}
-      aria-label={on ? t('micStop') : t('mic')}
-      aria-pressed={on}
-      disabled={pending && !on}
-      onClick={() => {
-        if (on) {
-          rec.current?.stop();
-          return;
-        }
-        stopSpeaking();
-        unlockAudio();
-        rec.current = listen(locale === 'ar' ? 'ar' : 'en', {
-          onText: (text) => g.setDraft(text),
-          onFinal: (text) => {
-            markVoiceTurn();
-            g.send(text);
-          },
-          onEnd: (denied) => {
-            rec.current = null;
-            setMode(denied ? 'denied' : 'idle');
-          },
-        });
-        if (rec.current) setMode('listening');
-      }}
-    >
-      {on ? <span className={s.micPulse} aria-hidden="true" /> : null}
-      <MicGlyph />
-    </button>
+    <>
+      <button
+        ref={button}
+        type="button"
+        className={s.micButton}
+        aria-label={t('mic')}
+        disabled={pending}
+        onClick={() => {
+          // The overlay covers the guide's dialog (the whole panel), or the page when there is none.
+          setHost(button.current?.closest('dialog') ?? document.body);
+          chat.start();
+        }}
+      >
+        <MicGlyph />
+      </button>
+      <VoiceOverlay chat={chat} host={host} />
+    </>
   );
 }

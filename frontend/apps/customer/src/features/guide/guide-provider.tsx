@@ -69,7 +69,7 @@ export interface GuideContextValue {
   /** When the question in flight was sent (ms epoch), else null. */
   pendingSince: number | null;
   failure: GuideFailure | null;
-  send: (text?: string) => void;
+  send: (text?: string, opts?: { voice?: boolean }) => void;
   /** Sends the box's text again after a failure. */
   retry: () => void;
   /** New chat: stops the question in flight and forgets the conversation. */
@@ -232,7 +232,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => controllerRef.current?.abort(), []);
 
   const send = useCallback(
-    (raw?: string) => {
+    (raw?: string, sendOpts?: { voice?: boolean }) => {
       const text = (raw ?? draftRef.current).trim().slice(0, 2000);
       if (!text || controllerRef.current) return;
       const retryAt = failureRef.current?.retryAt;
@@ -255,7 +255,10 @@ export function GuideProvider({ children }: { children: ReactNode }) {
           const messages = trimConversation([...history, { role: 'user', text }]);
           const loc = locationRef.current;
           const start = loc.status === 'on' && loc.coords ? loc.coords : undefined;
-          const reply = await askGuide({ regionId: region, locale: replyLocale, messages, ...(start ? { start } : {}) }, { signal: controller.signal });
+          const reply = await askGuide(
+            { regionId: region, locale: replyLocale, messages, ...(start ? { start } : {}), ...(sendOpts?.voice ? { voice: true } : {}) },
+            { signal: controller.signal },
+          );
           if (controller.signal.aborted) return;
           setEntries((current) => [...current, { id: newId(), role: 'assistant', text: reply.reply, locale: replyLocale, reply }]);
           if (!isOpenRef.current) setUnread(true);

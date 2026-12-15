@@ -4449,6 +4449,8 @@ export interface components {
              */
             locale?: "en" | "ar";
             start?: components["schemas"]["Coordinates"];
+            /** @description Asked by voice; the reply is read aloud, so it is kept short and easy to say. */
+            voice?: boolean;
             messages: components["schemas"]["GuideMessage"][];
         };
         /** @description Server data for a place the guide recommended (only places a tool returned in this request). */

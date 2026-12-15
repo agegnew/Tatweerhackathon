@@ -267,10 +267,14 @@ export function recognitionCtor(): RecognitionCtor | null {
 
 export type ListenState = 'idle' | 'listening' | 'denied';
 
-/** Starts one recognition. Calls onText with interim text and onFinal once with the final transcript. */
+/**
+ * Starts one recognition; the browser ends it by itself when the visitor stops talking. Calls onText with what it
+ * hears so far and onFinal once with the transcript. Safari often ends without marking anything final: then the last
+ * words it heard count as the transcript. onEnd reports a refused mic (`denied`) and whether anything was heard.
+ */
 export function listen(
   lang: VoiceLang,
-  handlers: { onText: (t: string) => void; onFinal: (t: string) => void; onEnd: (denied: boolean) => void },
+  handlers: { onText: (t: string) => void; onFinal: (t: string) => void; onEnd: (denied: boolean, heard: boolean) => void },
 ): RecognitionLike | null {
   const Ctor = recognitionCtor();
   if (!Ctor) return null;
@@ -280,6 +284,7 @@ export function listen(
   rec.maxAlternatives = 1;
   rec.continuous = false;
   let finalText = '';
+  let lastText = '';
   let denied = false;
   rec.onresult = (e) => {
     let text = '';
@@ -289,14 +294,16 @@ export function listen(
       if (e.results[i].isFinal) final = true;
     }
     handlers.onText(text);
+    lastText = text;
     if (final) finalText = text;
   };
   rec.onerror = (e) => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') denied = true;
   };
   rec.onend = () => {
-    if (finalText.trim()) handlers.onFinal(finalText.trim());
-    handlers.onEnd(denied);
+    const said = (finalText || lastText).trim();
+    if (said) handlers.onFinal(said);
+    handlers.onEnd(denied, said !== '');
   };
   try {
     rec.start();
