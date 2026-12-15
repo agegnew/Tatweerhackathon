@@ -1,22 +1,18 @@
 import type { ReactNode } from 'react';
 import { SiteShell } from '@/core/ui/site-shell';
+import { AskLiwa, AskLiwaLauncher, GuideProvider } from '@/features/guide';
+import { NotificationsBell } from '@/features/notifications';
 
 // The app layer composes features into the shell's slots (core/ui/site-shell.tsx must not import features).
-// Integrator composition points (import through each feature's index.ts):
-//   - cust-ai Ask Liwa: wrap the shell in <GuideProvider> (it must not call useSession), then
-//       topbarActions={<AskLiwaLauncher variant="topbar" />}
-//       overlay={<><AskLiwaLauncher variant="floating" /><GuidePanel /></>}
-//     from '@/features/guide'.
-//   - cust-social notifications: topbarEndActions={<NotificationsBell />} from '@/features/notifications'.
+// Ask Liwa: GuideProvider wraps the shell (it never calls useSession); the topbar launcher on desktop, and AskLiwa
+// (phone launcher + the guide sheet) as the overlay. Notifications bell: desktop top bar.
 // The offline banner (platform-fe) is rendered by the shell itself, above the top bar.
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
-    <SiteShell
-      topbarActions={null /* COMPOSE: <AskLiwaLauncher variant="topbar" /> */}
-      topbarEndActions={null /* COMPOSE: <NotificationsBell /> */}
-      overlay={null /* COMPOSE: <><AskLiwaLauncher variant="floating" /><GuidePanel /></> */}
-    >
-      {children}
-    </SiteShell>
+    <GuideProvider>
+      <SiteShell topbarActions={<AskLiwaLauncher variant="topbar" />} topbarEndActions={<NotificationsBell />} overlay={<AskLiwa />}>
+        {children}
+      </SiteShell>
+    </GuideProvider>
   );
 }

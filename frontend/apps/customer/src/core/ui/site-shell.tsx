@@ -178,8 +178,9 @@ function TopBar({ actions, endActions }: TopBarSlots) {
             )}
           </Link>
         ))}
-        {/* COMPOSE (cust-discovery): the one desktop "Live Liwa" link, { href: '/feed', t('nav.live') }, active for
-            /feed, /events, /live and /return, goes here once /feed exists (design §7.3). */}
+        <Link href="/feed" className={s.navLink} aria-current={startsWithAny(path, ['/feed', '/events', '/live', '/return']) ? 'page' : undefined}>
+          {t('nav.live')}
+        </Link>
       </nav>
       <div className={s.topbarRight}>
         {actions}
