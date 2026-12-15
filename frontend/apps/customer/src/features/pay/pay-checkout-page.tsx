@@ -294,6 +294,8 @@ function PayCheckout({ checkoutId }: { checkoutId: string }) {
 
       {view === 'choose' && (
         <>
+          {/* Above the methods: right before the pinned Pay bar it sat under the bar on phones. */}
+          <SaleDetails checkout={checkout} />
           {lastAttemptFailed(checkout, attempt) && (
             <p className={u.notice} role="status">
               {t('choose.lastFailed')}
@@ -323,7 +325,6 @@ function PayCheckout({ checkoutId }: { checkoutId: string }) {
               {held}
             </p>
           )}
-          <SaleDetails checkout={checkout} />
           {failure && <ErrorNote error={failure.error} message={failure.message} onRetry={failure.retry ? () => void pay() : undefined} />}
           <ActionBar note={<OfflineNote online={online} />}>
             <button type="button" className={`${u.btn} ${u.btnBlock}`} disabled={!method || busy || !online || walletLoading} aria-busy={busy || undefined} onClick={() => void pay()}>
