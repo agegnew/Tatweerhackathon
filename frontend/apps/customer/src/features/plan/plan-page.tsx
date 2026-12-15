@@ -71,6 +71,13 @@ function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: numbe
   return 12_742 * Math.asin(Math.sqrt(h));
 }
 
+/** Road kilometres between the stops. From far away the drive in is left out: it has its own line below. */
+function routeKm(road: Road | null, far: boolean): string {
+  const meters = road?.meters === undefined ? undefined : far ? (road.firstLegMeters === undefined ? undefined : road.meters - road.firstLegMeters) : road.meters;
+  if (meters === undefined || meters <= 0) return '';
+  return `, ${(meters / 1000).toFixed(meters < 10000 ? 1 : 0)} km`;
+}
+
 /** Rough drive to Liwa City: roads run about 1.3 times the straight line, at about 90 km/h. */
 function driveMinutesToLiwa(from: Start): number {
   return Math.round(((kmBetween(from, LIWA_CITY) * 1.3) / 90) * 60);
@@ -731,7 +738,7 @@ export function PlanPage() {
     roadBetween([routerStart, ...stopPoints], controller.signal)
       .then((r) => {
         if (controller.signal.aborted) return;
-        setRoad(start.mine ? { line: [startPoint, ...r.line], meters: r.meters } : r);
+        setRoad(start.mine ? { ...r, line: [startPoint, ...r.line] } : r);
       })
       .catch(() => undefined);
     return () => controller.abort();
@@ -1080,7 +1087,7 @@ export function PlanPage() {
           {walking ? <IconWalk size={18} /> : <IconCar size={18} />}
           <span>
             {preview.estimatedTravelSeconds !== undefined ? `${duration(preview.estimatedTravelSeconds)} of ${travelWord}` : `Mostly ${travelWord}`}
-            {road?.meters ? `, ${(road.meters / 1000).toFixed(road.meters < 10000 ? 1 : 0)} km` : ''}
+            {routeKm(road, far)}
             {preview.estimatedSpendMinor > 0 ? `, about ${money(preview.estimatedSpendMinor)} to spend` : ''}
           </span>
         </p>

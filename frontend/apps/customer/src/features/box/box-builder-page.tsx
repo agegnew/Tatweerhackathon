@@ -587,9 +587,13 @@ export function BoxBuilderPage({ params }: { params: Promise<{ campaignId: strin
 
       {step === 'choose' && (
         <>
-          <RuleCard campaign={campaign} />
-          {statusBanners}
           <BoxChoose
+            intro={
+              <>
+                <RuleCard campaign={campaign} />
+                {statusBanners}
+              </>
+            }
             campaign={campaign}
             selection={selection}
             status={status}

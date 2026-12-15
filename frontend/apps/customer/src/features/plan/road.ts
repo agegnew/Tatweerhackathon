@@ -9,6 +9,8 @@ export interface Road {
   line: [number, number][];
   /** Road distance in metres, when the router answered. */
   meters?: number;
+  /** The first leg alone (start to the first stop), in metres. */
+  firstLegMeters?: number;
 }
 
 export async function roadBetween(points: [number, number][], signal?: AbortSignal): Promise<Road> {
@@ -17,10 +19,10 @@ export async function roadBetween(points: [number, number][], signal?: AbortSign
   try {
     const res = await fetch(`${OSRM}/${coords}?overview=full&geometries=geojson&steps=false`, { signal });
     if (!res.ok) throw new Error(String(res.status));
-    const json = (await res.json()) as { code: string; routes?: { distance: number; geometry: { coordinates: [number, number][] } }[] };
+    const json = (await res.json()) as { code: string; routes?: { distance: number; legs?: { distance: number }[]; geometry: { coordinates: [number, number][] } }[] };
     const route = json.routes?.[0];
     if (json.code !== 'Ok' || !route?.geometry.coordinates.length) throw new Error(json.code);
-    return { line: route.geometry.coordinates, meters: route.distance };
+    return { line: route.geometry.coordinates, meters: route.distance, firstLegMeters: route.legs?.[0]?.distance };
   } catch (err) {
     if ((err as Error).name === 'AbortError') throw err;
     return { line: points };

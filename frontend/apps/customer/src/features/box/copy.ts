@@ -4,6 +4,7 @@ import { defineMessages, type CommonKey, type MessageKey, type TFunction } from 
 
 export const boxCopy = defineMessages({
   en: {
+    stage: { label: 'Your box', empty: 'Tap + to fill it', ready: 'Box ready' },
     name: 'Liwa Box',
     nameAr: 'صندوق ليوا',
     back: { explore: 'Explore', boxes: 'Liwa Box', orders: 'Orders' },
@@ -21,6 +22,7 @@ export const boxCopy = defineMessages({
       line: { one: 'Choose {count} item from {shops} family businesses for {price}.', other: 'Choose {count} items from {shops} family businesses for {price}.' },
     },
     rule: {
+      details: 'Details',
       chooseExactly: { one: 'Choose exactly {count} item for {price}', other: 'Choose exactly {count} items for {price}' },
       plusDelivery: '{price} + {fee} delivery',
       shopsRange: 'From at least {min} and at most {max} different shops',
@@ -210,6 +212,7 @@ export const boxCopy = defineMessages({
     },
   },
   ar: {
+    stage: { label: 'صندوقك', empty: 'اضغط + لتملأه', ready: 'الصندوق جاهز' },
     name: 'صندوق ليوا',
     nameAr: 'صندوق ليوا',
     back: { explore: 'استكشف', boxes: 'صندوق ليوا', orders: 'الطلبات' },
@@ -233,6 +236,7 @@ export const boxCopy = defineMessages({
       },
     },
     rule: {
+      details: 'التفاصيل',
       chooseExactly: {
         one: 'اختر منتجًا واحدًا بالضبط مقابل {price}',
         two: 'اختر منتجين بالضبط مقابل {price}',
