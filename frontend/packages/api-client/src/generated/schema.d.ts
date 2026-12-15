@@ -3886,6 +3886,8 @@ export interface components {
             aiGuide: boolean;
             /** @description Merchant AI draft assistance. */
             aiDrafts: boolean;
+            /** @description Spoken guide replies (GET /voice/speech, Fish Audio). */
+            voice?: boolean;
         };
         Csrf: {
             csrfToken: string;

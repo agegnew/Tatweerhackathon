@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { AppConfig } from '../../core/config/app-config';
 import { Db } from '../../core/database/db';
@@ -43,9 +43,16 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
  * stored BEFORE Twilio is asked to dial, and the script only <Play>s them. No clip, no call.
  */
 @Injectable()
-export class OrderCallsService {
+export class OrderCallsService implements OnModuleDestroy {
   private readonly log = new Logger('OrderCalls');
   fetchImpl: typeof fetch = (...args) => fetch(...args);
+  /** Pending clip retries; cleared on shutdown so none runs against a closed database. */
+  private readonly retries = new Set<NodeJS.Timeout>();
+
+  onModuleDestroy(): void {
+    for (const t of this.retries) clearTimeout(t);
+    this.retries.clear();
+  }
 
   constructor(
     private readonly db: Db,
@@ -167,7 +174,14 @@ export class OrderCallsService {
       // Never fall back to a robot voice: retry the clip later, then give up silently.
       if (call.attempts < MAX_ATTEMPTS) {
         await this.db.exec(`UPDATE order_calls SET status = 'QUEUED', error = 'voice not ready', updated_at = now() WHERE id = $1`, [call.id]);
-        if (call.kind === 'ORDER') setTimeout(() => void this.db.detached(() => this.dispatch(call.id)), RETRY_MS).unref?.();
+        if (call.kind === 'ORDER') {
+          const timer = setTimeout(() => {
+            this.retries.delete(timer);
+            void this.db.detached(() => this.dispatch(call.id)).catch(() => undefined);
+          }, RETRY_MS);
+          timer.unref?.();
+          this.retries.add(timer);
+        }
         return { ok: false, message: 'The voice is not ready; try again.' };
       }
       return this.fail(call.id, 'Fish Audio did not produce the clip.');

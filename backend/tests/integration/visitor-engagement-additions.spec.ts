@@ -91,7 +91,7 @@ describe('Visitor engagement additions (A5-A9)', () => {
     it('reports both AI features off when no provider is configured', async () => {
       const res = await t.client().get('/v1/features');
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ data: { aiGuide: false, aiDrafts: false } });
+      expect(res.body).toEqual({ data: { aiGuide: false, aiDrafts: false, voice: false } });
     });
   });
 
