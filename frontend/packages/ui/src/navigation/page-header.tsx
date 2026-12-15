@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { brief } from '../brief';
 import { cx } from '../cx';
 import s from './navigation.module.css';
 
@@ -19,7 +20,7 @@ export interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, back, badges, actions, as: Heading = 'h1', className }: PageHeaderProps) {
   // Buttons guide, text does not (rulings): a long description line is never shown; short facts (counts, status) are.
-  const shownSubtitle = typeof subtitle === 'string' && subtitle.length > 48 ? null : subtitle;
+  const shownSubtitle = brief(subtitle, 48);
   return (
     <header className={cx(s.pageHeader, className)}>
       {back && <div className={s.pageBack}>{back}</div>}

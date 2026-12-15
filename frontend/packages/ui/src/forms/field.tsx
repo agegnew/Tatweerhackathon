@@ -5,6 +5,7 @@
 //   <Field label="Product name" hint="As customers will see it" error={errors.name}><Input value={…} /></Field>
 import { createContext, useContext, useId, type ReactNode } from 'react';
 import { useT } from '@liwa/i18n';
+import { brief } from '../brief';
 import { cx } from '../cx';
 import { IconAlert } from '../icons';
 import s from './forms.module.css';
@@ -51,7 +52,8 @@ export interface FieldProps {
   children: ReactNode;
 }
 
-export function Field({ label, hint, error, optional, required, labelHidden, id, className, children }: FieldProps) {
+export function Field({ label, hint: fullHint, error, optional, required, labelHidden, id, className, children }: FieldProps) {
+  const hint = brief(fullHint, 64);
   const t = useT();
   const auto = useId();
   const controlId = id ?? `f${auto.replace(/:/g, '')}`;

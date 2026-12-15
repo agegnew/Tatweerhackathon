@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, type ComponentProps, type ReactNode } from 'react';
+import { brief } from '../brief';
 import { cx } from '../cx';
 import { IconCheck } from '../icons';
 import s from './forms.module.css';
@@ -12,7 +13,8 @@ export interface CheckboxProps extends Omit<ComponentProps<'input'>, 'type'> {
 }
 
 /** Native checkbox in a 44px-tall row; the whole row is the target. */
-export function Checkbox({ label, description, className, id, ...rest }: CheckboxProps) {
+export function Checkbox({ label, description: fullDescription, className, id, ...rest }: CheckboxProps) {
+  const description = brief(fullDescription, 60);
   const auto = useId();
   const inputId = id ?? `c${auto.replace(/:/g, '')}`;
   const descId = description ? `${inputId}-desc` : undefined;
@@ -39,7 +41,8 @@ export interface ToggleProps extends Omit<ComponentProps<'button'>, 'onChange' |
 }
 
 /** On/off switch (`role="switch"`). The whole 52px row is tappable; the thumb moves to the inline end, so it mirrors in RTL. */
-export function Toggle({ checked, onChange, label, description, className, disabled, id, ...rest }: ToggleProps) {
+export function Toggle({ checked, onChange, label, description: fullDescription, className, disabled, id, ...rest }: ToggleProps) {
+  const description = brief(fullDescription, 60);
   const auto = useId();
   const base = id ?? `t${auto.replace(/:/g, '')}`;
   return (

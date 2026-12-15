@@ -11,6 +11,7 @@
 // fields that mount later, while the sheet is already open, e.g. the second step of a form).
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { useT } from '@liwa/i18n';
+import { brief } from '../brief';
 import { cx } from '../cx';
 import { IconClose } from '../icons';
 import s from './overlays.module.css';
@@ -62,7 +63,7 @@ export function Sheet({
   open,
   onClose,
   title,
-  description,
+  description: fullDescription,
   children,
   footer,
   variant = 'side',
@@ -72,6 +73,7 @@ export function Sheet({
   hideTitle,
   className,
 }: SheetProps) {
+  const description = brief(fullDescription, 80);
   const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
