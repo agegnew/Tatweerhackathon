@@ -4402,6 +4402,10 @@ export interface components {
             travelMode: "DRIVING" | "WALKING";
             maxStops?: number;
             challengeIds?: string[];
+            /** @description Businesses the visitor picked to keep or swap in. They are planned first when open in time, even without an interest match. */
+            preferBusinessIds?: string[];
+            /** @description Businesses the visitor swapped out. They are never planned. */
+            avoidBusinessIds?: string[];
         };
         RouteStop: {
             /** Format: uuid */

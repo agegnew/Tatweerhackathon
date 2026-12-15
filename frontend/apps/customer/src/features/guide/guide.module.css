@@ -208,6 +208,8 @@
   position: sticky;
   z-index: 1;
   top: 0;
+  /* Covers the scroll area above it, so earlier messages never peek between the header and the toolbar. */
+  box-shadow: 0 -24px 0 0 var(--surface);
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -400,31 +402,32 @@
 
 .placeItem {
   flex: none;
-  width: min(84%, 300px);
+  display: flex;
+  width: 232px;
   scroll-snap-align: start;
   scroll-margin-inline-start: 1.25rem;
 }
 
+/* Photo on top, then name, place and status: every card in the row has the same shape. */
 .place {
-  display: grid;
-  grid-template-columns: 64px 1fr;
-  gap: 0.8rem;
-  align-items: start;
-  height: 100%;
-  min-height: 44px;
-  padding: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
   border-radius: 20px;
-  background: var(--canvas);
+  background: var(--surface);
   color: inherit;
   text-decoration: none;
+  box-shadow: 0 1px 2px rgba(20, 21, 23, 0.05);
   touch-action: manipulation;
   transition:
-    background-color 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out),
     transform 0.18s var(--ease-out);
 }
 
 .place:hover {
-  background: #ececE8;
+  box-shadow: 0 6px 18px rgba(20, 21, 23, 0.1);
 }
 
 .place:active {
@@ -433,22 +436,23 @@
 
 .placePhoto {
   display: block;
-  width: 64px;
-  height: 64px;
-  border-radius: 14px;
+  width: 100%;
+  aspect-ratio: 16 / 10;
   object-fit: cover;
   background: var(--surface-sunk);
 }
 
 .placeText {
   display: grid;
-  gap: 0.15rem;
+  align-content: start;
+  gap: 0.2rem;
   min-width: 0;
+  padding: 0.7rem 0.85rem 0.85rem;
 }
 
 .placeName {
-  font-weight: 600;
-  font-size: 0.98rem;
+  font-weight: 650;
+  font-size: 1rem;
   line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -457,7 +461,7 @@
 
 .placeSecond {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -470,14 +474,18 @@
 .placeMeta {
   color: var(--ink-2);
   font-size: 0.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .placeHours {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  margin-top: 0.15rem;
   font-size: 0.8rem;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--muted);
 }
 
@@ -486,7 +494,7 @@
 }
 
 .placeWhy {
-  margin-top: 0.15rem;
+  margin-top: 0.3rem;
   color: var(--muted);
   font-size: 0.8rem;
   line-height: 1.35;
@@ -922,4 +930,50 @@
   align-self: center;
   color: var(--muted);
   font-size: 0.75rem;
+}
+
+/* "★ 4.8 (12)" on the card photo. */
+.place {
+  position: relative;
+}
+
+.placeRating {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  padding: 0.3rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 1px 6px rgba(20, 21, 23, 0.18);
+}
+
+/* An answer reads like a chat message: Liwa's avatar and name, then the reply in a bubble. */
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+}
+
+.replyBubble {
+  justify-self: start;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.7rem 0.95rem;
+  border-radius: 20px;
+  border-start-start-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 5%, var(--surface));
 }

@@ -91,17 +91,20 @@ class Actor {
     await this.refreshCsrf(); // CSRF is bound to the new session
     return user.data;
   }
-  /** OTP request; waits out the short per-address resend cooldown (e.g. right after an earlier run) instead of failing. */
+  /**
+   * OTP request; waits out a resend cooldown or the per-IP request limit (at most 15 minutes, as on a first full run,
+   * which signs in about fifteen fixture users) instead of failing.
+   */
   async requestOtp(email) {
     const path = '/v1/auth/otp/request';
     for (let attempt = 0; ; attempt++) {
       const r = await this.call('POST', path, { body: { identifier: email, channel: 'EMAIL', purpose: 'LOGIN' } });
       if (r.status === 202) return r.body;
-      const wait = r.body?.error?.details?.[0]?.retryAfterSeconds;
-      if (r.status !== 429 || !Number.isInteger(wait) || wait > 60 || attempt >= 2) {
+      const wait = Math.ceil(Number(r.body?.error?.details?.[0]?.retryAfterSeconds));
+      if (r.status !== 429 || !Number.isFinite(wait) || wait > 900 || attempt >= 3) {
         throw new Error(`${this.name}: POST ${path} → ${r.status} (expected 202) ${JSON.stringify(r.body)}`);
       }
-      console.log(`  … waiting ${wait + 1} s for the OTP resend cooldown of ${email}`);
+      console.log(`  … waiting ${wait + 1} s for the sign-in rate limit (${email})`);
       await sleep((wait + 1) * 1000);
     }
   }
@@ -351,6 +354,375 @@ async function ensureCampaign(anon) {
 
 // ------------------------------------------------------------------------------------------------ main
 
+// ------------------------------------------------------------------------------------------------ 5. reviews
+// Real purchases, then reviews: the owner opens a checkout at the stall, the visitor claims it, the owner records cash
+// with the handover (order COMPLETED), and the visitor reviews that order. So every rating on Explore is backed by a
+// completed order, exactly as for any visitor.
+
+const REVIEWS = {
+  '00000000-0000-4000-8000-000000000100': [
+    ['visitor2', 5, 'The Khalas were soft and fresh. Uncle Hamdan let us taste three kinds first.'],
+    ['visitor3', 4, 'Good dates, fair price. The festival stall gets busy after Asr.'],
+  ],
+  '00000000-0000-4000-8000-000000000101': [
+    ['visitor', 5, 'Beautiful sadu weaving. She showed us how the pattern is made.'],
+    ['visitor2', 4, 'Lovely small bag, well made. Card was not accepted, bring cash.'],
+  ],
+  '00000000-0000-4000-8000-000000000102': [
+    ['visitor', 5, 'Best gahwa on the trip, with cardamom and saffron. Very welcoming.'],
+    ['visitor2', 5, 'Bought beans to take home. They ground them for us on the spot.'],
+    ['visitor3', 4, 'Strong and fragrant. A little wait, but worth it.'],
+  ],
+  '00000000-0000-4000-8000-000000000103': [
+    ['visitor3', 5, 'The kids painted their own pot. Patient teacher, great memory.'],
+    ['visitor', 4, 'Nice local pottery. Pack it well for the drive back.'],
+  ],
+  '00000000-0000-4000-8000-000000000106': [
+    ['visitor2', 5, 'Moreeb at sunset was unreal. Safe driver, no rush.'],
+    ['visitor', 4, 'Great ride. Bring water and a scarf for the sand.'],
+  ],
+  '00000000-0000-4000-8000-000000000107': [
+    ['visitor3', 5, 'Calm camels and a kind guide. Perfect for our first time.'],
+    ['visitor2', 4, 'Short trek but lovely. The sunrise slot is the best one.'],
+  ],
+  '00000000-0000-4000-8000-000000000108': [
+    ['visitor', 5, 'Held a falcon for the first time. They explained everything.'],
+    ['visitor3', 5, 'Amazing show and photos. The kids still talk about it.'],
+  ],
+  '00000000-0000-4000-8000-000000000109': [
+    ['visitor', 5, 'Tastes like home. The luqaimat were warm and crispy.'],
+    ['visitor2', 5, 'Machboos was generous and full of flavour. Will come back.'],
+    ['visitor3', 4, 'Very good food. Call ahead at lunch, it sells out.'],
+  ],
+  '00000000-0000-4000-8000-00000000010a': [
+    ['visitor3', 5, 'Proper karak, not too sweet. Quick and friendly.'],
+    ['visitor', 4, 'Good karak and chips oman sandwich. Cheap and fast.'],
+  ],
+  '00000000-0000-4000-8000-00000000010b': [
+    ['visitor2', 5, 'Saw the Milky Way from the dunes. Warm blankets and tea.'],
+    ['visitor', 4, 'Quiet, clean camp and a clear sky. Dinner was simple but good.'],
+  ],
+};
+const emailOf = (key) => `${key}@example.invalid`;
+const nameOf = (key) => fx.users.find((u) => u.email === emailOf(key)).displayName;
+const branchOf = (businessId) => fx.branches.find((b) => b.businessId === businessId).id;
+const productsOf = (businessId) => fx.products.filter((p) => p.businessId === businessId);
+
+/** One in-person purchase, cash with handover: returns the COMPLETED order id. */
+async function completedPurchase(businessId, visitorKey, variantId) {
+  const owner = await as(ownerEmailOf(businessId));
+  const draft = (
+    await owner.expect(201, 'POST', `/v1/businesses/${businessId}/checkouts`, {
+      body: { branchId: branchOf(businessId), lines: [{ variantId, quantity: 1 }] },
+      idempotent: true,
+    })
+  ).data;
+  const opened = (await owner.expect(201, 'POST', `/v1/businesses/${businessId}/checkouts/${draft.id}/open`, { idempotent: true, ifMatch: draft.version }))
+    .data;
+  const token = opened.checkoutUrl.slice(opened.checkoutUrl.indexOf('#') + 1);
+  const visitor = await as(emailOf(visitorKey));
+  const preview = (await visitor.expect(200, 'GET', `/v1/checkout-links/${token}`)).data;
+  const claimed = (
+    await visitor.expect(201, 'POST', `/v1/checkout-links/${token}/claim`, {
+      body: { acceptedVersion: preview.version ?? preview.checkout?.version, confirmedMerchantAndTotal: true },
+      idempotent: true,
+    })
+  ).data;
+  const paid = (
+    await owner.expect(201, 'POST', `/v1/businesses/${businessId}/checkouts/${claimed.id}/confirm-manual-payment`, {
+      body: { method: 'CASH', tenderedMinor: claimed.money.totalMinor, handoverConfirmed: true, acceptedVersion: claimed.version },
+      idempotent: true,
+    })
+  ).data;
+  return paid.checkout.orderIds[0];
+}
+
+async function ensureReviews(anon) {
+  let added = 0;
+  for (const [businessId, reviews] of Object.entries(REVIEWS)) {
+    const existing = await anon.listAll(`/v1/businesses/${businessId}/reviews`);
+    const products = productsOf(businessId);
+    for (const [i, [visitorKey, rating, body]] of reviews.entries()) {
+      if (existing.some((r) => r.authorDisplayName === nameOf(visitorKey))) continue;
+      const orderId = await completedPurchase(businessId, visitorKey, products[i % products.length].variant.id);
+      const visitor = await as(emailOf(visitorKey));
+      await visitor.expect(201, 'POST', `/v1/orders/${orderId}/reviews`, { body: { rating, body }, idempotent: true });
+      added += 1;
+    }
+  }
+  step(added ? `reviews: added ${added} verified-purchase review(s)` : 'reviews: already present');
+}
+
+// ------------------------------------------------------------------------------------------------ 6. open orders
+// The orders board of Al Hamra Dates (owner1, the one-tap owner): pickup orders paid through the simulated card,
+// spread over New, Preparing and Ready, so the board has cards to move during the demo.
+
+const REGION_ID = fx.passportProgram.regionId;
+const BOARD_BUSINESS = '00000000-0000-4000-8000-000000000100';
+const BOARD_ORDERS = [
+  ['visitor', [[0, 2]], 'PICKUP', null],
+  ['visitor2', [[1, 1], [2, 1]], 'PICKUP', null],
+  ['visitor3', [[0, 1], [1, 1]], 'PICKUP', 'PREPARING'],
+  ['visitor', [[2, 3]], 'PICKUP', 'PREPARING'],
+  ['visitor2', [[0, 4]], 'PICKUP', 'READY'],
+  ['visitor3', [[1, 2]], 'PICKUP', null],
+];
+const OPEN = new Set(['CONFIRMED', 'PREPARING', 'READY']);
+
+async function ensureOpenOrders() {
+  const owner = await as(ownerEmailOf(BOARD_BUSINESS));
+  const before = await owner.listAll(`/v1/businesses/${BOARD_BUSINESS}/orders`);
+  const open = before.filter((o) => OPEN.has(o.status)).length;
+  const fresh = before.filter((o) => o.status === 'CONFIRMED').length;
+  if (open >= 4 && fresh >= 3) {
+    step(`orders board of ${businessName(BOARD_BUSINESS)}: ${open} open order(s) already present`);
+    return;
+  }
+  // A board already in use (cards moved on during a demo) only gets its New column topped up to three.
+  const plan = open >= 4 ? BOARD_ORDERS.filter((o) => !o[3]).slice(0, 3 - fresh) : BOARD_ORDERS;
+  const products = productsOf(BOARD_BUSINESS);
+  for (const [visitorKey, lines, mode, target] of plan) {
+    const visitor = await as(emailOf(visitorKey));
+    const intent = (
+      await visitor.expect(201, 'POST', '/v1/orders', {
+        body: {
+          businessId: BOARD_BUSINESS,
+          branchId: branchOf(BOARD_BUSINESS),
+          lines: lines.map(([p, quantity]) => ({ variantId: products[p].variant.id, quantity })),
+          fulfillment: { mode },
+        },
+        idempotent: true,
+      })
+    ).data;
+    // The visitor app's AirPay path: a simulated card payment, then the checkout is read until PAID.
+    const attempt = await visitor.call('POST', `/v1/checkouts/${intent.checkout.id}/payment-attempts`, {
+      body: { method: 'PROVIDER_CARD', acceptedVersion: intent.checkout.version },
+      idempotent: true,
+    });
+    if (attempt.status !== 201 && attempt.status !== 202) throw new Error(`payment attempt → ${attempt.status} ${JSON.stringify(attempt.body)}`);
+    await visitor.expect(201, 'POST', `/v1/demo/payment-simulator/attempts/${attempt.body.data.id}/complete`, { body: { outcome: 'SUCCEEDED' } });
+    let paid = false;
+    for (let i = 0; i < 40 && !paid; i++) {
+      paid = (await visitor.expect(200, 'GET', `/v1/checkouts/${intent.checkout.id}`)).data.status === 'PAID';
+      if (!paid) await sleep(500);
+    }
+    if (!paid) throw new Error(`checkout ${intent.checkout.id} was not PAID within 20 s`);
+    if (!target) continue;
+    const order = (await owner.listAll(`/v1/businesses/${BOARD_BUSINESS}/orders`)).find(
+      (o) => o.status === 'CONFIRMED' && !before.some((b) => b.id === o.id),
+    );
+    if (!order) continue;
+    let version = order.version;
+    for (const toStatus of target === 'READY' ? ['PREPARING', 'READY'] : ['PREPARING']) {
+      version = (
+        await owner.expect(201, 'POST', `/v1/businesses/${BOARD_BUSINESS}/orders/${order.id}/fulfillment`, {
+          body: { toStatus },
+          idempotent: true,
+          ifMatch: version,
+        })
+      ).data.version;
+    }
+    before.push(order);
+  }
+  const after = (await owner.listAll(`/v1/businesses/${BOARD_BUSINESS}/orders`)).filter((o) => OPEN.has(o.status));
+  const count = (s) => after.filter((o) => o.status === s).length;
+  step(`orders board of ${businessName(BOARD_BUSINESS)}: ${count('CONFIRMED')} new, ${count('PREPARING')} preparing, ${count('READY')} ready`);
+}
+
+// ------------------------------------------------------------------------------------------------ 7. events
+// "Return to Liwa": a season of real-looking events, dated from today so the demo always has something on.
+
+/** `YYYY-MM-DDTHH:MM:00+04:00`, `days` after today in Liwa. */
+function liwaAt(days, hhmm) {
+  const today = new Date(Date.now() + 4 * 3600_000 + days * 86_400_000).toISOString().slice(0, 10);
+  return `${today}T${hhmm}:00+04:00`;
+}
+
+const EVENTS = [
+  {
+    title: { en: 'Liwa Date Festival', ar: 'مهرجان ليوا للرطب' },
+    description: { en: 'Date auctions, farm stalls and heritage shows at the festival grounds.', ar: 'مزادات الرطب وأكشاك المزارع وعروض التراث في أرض المهرجان.' },
+    from: [-2, '16:00'], to: [9, '22:00'], address: 'Liwa Date Festival grounds, Mezaira', at: [23.1118, 53.7765],
+  },
+  {
+    title: { en: 'Moreeb Dune night climb', ar: 'تسلق كثيب مرعب ليلاً' },
+    description: { en: 'Watch the 4x4 hill climb under floodlights at Tal Moreeb.', ar: 'شاهد تسلق السيارات تحت الأضواء في تل مرعب.' },
+    from: [3, '18:30'], to: [3, '23:00'], address: 'Tal Moreeb, Liwa', at: [22.9926, 54.0446],
+  },
+  {
+    title: { en: 'Heritage souq evening', ar: 'أمسية السوق التراثي' },
+    description: { en: 'Local makers, gahwa and live ayyala in Mezaira.', ar: 'حرفيون محليون وقهوة وعيالة حية في مزيرعة.' },
+    from: [1, '17:00'], to: [1, '22:00'], address: 'Mezaira heritage square', at: [23.1386, 53.7872],
+  },
+  {
+    business: '00000000-0000-4000-8000-000000000103',
+    title: { en: 'Family pottery class', ar: 'درس فخار للعائلة' },
+    description: { en: 'Shape and paint your own pot. Kids welcome.', ar: 'شكّل ولوّن قطعتك الخاصة. الأطفال مرحب بهم.' },
+    from: [2, '16:00'], to: [2, '18:00'], price: 6000,
+  },
+  {
+    business: '00000000-0000-4000-8000-00000000010b',
+    title: { en: 'Stargazing night', ar: 'ليلة مراقبة النجوم' },
+    description: { en: 'Telescope, tea and a guide to the winter sky.', ar: 'تلسكوب وشاي ودليل لسماء الشتاء.' },
+    from: [0, '20:00'], to: [0, '23:30'], price: 12000,
+  },
+  {
+    business: '00000000-0000-4000-8000-000000000108',
+    title: { en: 'Falcon flying show', ar: 'عرض طيران الصقور' },
+    description: { en: 'See the falcons fly and hold one on the glove.', ar: 'شاهد الصقور تطير واحمل واحداً على القفاز.' },
+    from: [4, '16:30'], to: [4, '18:00'], price: 3000,
+  },
+  {
+    business: '00000000-0000-4000-8000-000000000102',
+    title: { en: 'Gahwa tasting morning', ar: 'صباح تذوق القهوة' },
+    description: { en: 'Three roasts, fresh dates and the story of Emirati coffee.', ar: 'ثلاث تحميصات ورطب طازج وحكاية القهوة الإماراتية.' },
+    from: [5, '09:00'], to: [5, '11:00'], price: 2500,
+  },
+];
+
+async function ensureEvents(anon) {
+  const published = new Set((await anon.listAll(`/v1/events?regionId=${REGION_ID}`)).map((e) => e.title.en));
+  const todo = EVENTS.filter((e) => !published.has(e.title.en));
+  if (!todo.length) {
+    step('events: already present');
+    return;
+  }
+  const operator = await as(operatorEmail);
+  const regionalTitles = new Set((await operator.listAll(`/v1/admin/regions/${REGION_ID}/events`)).map((e) => e.title.en));
+  let added = 0;
+  for (const e of todo) {
+    const body = {
+      title: e.title,
+      description: e.description,
+      startsAt: liwaAt(...e.from),
+      endsAt: liwaAt(...e.to),
+      status: 'PUBLISHED',
+      ...(e.price ? { priceMinor: e.price } : {}),
+    };
+    if (e.business) {
+      const owner = await as(ownerEmailOf(e.business));
+      const mine = await owner.listAll(`/v1/businesses/${e.business}/management/events`);
+      if (regionalTitles.has(e.title.en) || mine.some((x) => x.title.en === e.title.en)) continue;
+      const branch = fx.branches.find((b) => b.businessId === e.business);
+      await owner.expect(201, 'POST', `/v1/businesses/${e.business}/events`, {
+        body: { ...body, branchId: branch.id, publicAddress: branch.publicAddress, coordinates: branch.coordinates },
+        idempotent: true,
+      });
+    } else {
+      if (regionalTitles.has(e.title.en)) continue;
+      await operator.expect(201, 'POST', `/v1/admin/regions/${REGION_ID}/events`, {
+        body: { ...body, publicAddress: e.address, coordinates: { latitude: e.at[0], longitude: e.at[1] } },
+        idempotent: true,
+      });
+    }
+    added += 1;
+  }
+  step(added ? `events: published ${added}` : 'events: already present');
+}
+
+// ------------------------------------------------------------------------------------------------ 8. Live Liwa posts
+// Each shop says what is happening today, so the Live feed reads like a real morning in Liwa.
+
+const POSTS = [
+  ['00000000-0000-4000-8000-000000000109', 'ANNOUNCEMENT', 'Machboos is ready', 'المجبوس جاهز', 'Fresh from the pot until 2 PM. Luqaimat all afternoon.', 'طازج حتى الثانية ظهراً. لقيمات طوال العصر.'],
+  ['00000000-0000-4000-8000-000000000102', 'PRODUCT', 'New saffron roast', 'تحميصة الزعفران الجديدة', 'Small batch, roasted this morning.', 'كمية صغيرة، محمصة هذا الصباح.'],
+  ['00000000-0000-4000-8000-000000000106', 'ANNOUNCEMENT', 'Sunset rides open', 'رحلات الغروب متاحة', 'Two seats left for the 4:30 PM ride to Moreeb.', 'بقي مقعدان لرحلة الرابعة والنصف إلى مرعب.'],
+  ['00000000-0000-4000-8000-000000000101', 'PRODUCT', 'Sadu cushions are back', 'عادت وسائد السدو', 'Hand-woven this week in red and black.', 'منسوجة يدوياً هذا الأسبوع بالأحمر والأسود.'],
+  ['00000000-0000-4000-8000-00000000010a', 'ANNOUNCEMENT', 'Karak and chips oman', 'كرك وخبز بشيبس عمان', 'Open late tonight for the festival crowd.', 'مفتوح حتى وقت متأخر الليلة لزوار المهرجان.'],
+  ['00000000-0000-4000-8000-000000000107', 'ANNOUNCEMENT', 'Sunrise trek tomorrow', 'رحلة الشروق غداً', 'Meet at 6 AM. Tea and dates on the dune.', 'اللقاء السادسة صباحاً. شاي وتمر على الكثيب.'],
+  ['00000000-0000-4000-8000-000000000103', 'PRODUCT', 'Fresh from the kiln', 'خرج من الفرن', 'New incense burners, painted by hand.', 'مباخر جديدة ملونة يدوياً.'],
+  ['00000000-0000-4000-8000-000000000108', 'ANNOUNCEMENT', 'Meet the falcons', 'تعرّف على الصقور', 'Free photo with a falcon at the festival today.', 'صورة مجانية مع صقر في المهرجان اليوم.'],
+  ['00000000-0000-4000-8000-00000000010b', 'ANNOUNCEMENT', 'Clear sky tonight', 'سماء صافية الليلة', 'Perfect for stars. Book a blanket by the fire.', 'مثالية للنجوم. احجز مكاناً قرب النار.'],
+];
+
+async function ensurePosts(anon) {
+  const live = new Set((await anon.listAll(`/v1/feed?regionId=${REGION_ID}`)).map((p) => p.title?.en));
+  let added = 0;
+  for (const [i, [businessId, kind, en, ar, bodyEn, bodyAr]] of POSTS.entries()) {
+    if (live.has(en)) continue;
+    const owner = await as(ownerEmailOf(businessId));
+    const mine = await owner.listAll(`/v1/businesses/${businessId}/management/posts`);
+    if (mine.some((p) => p.title.en === en)) continue;
+    const product = kind === 'PRODUCT' ? productsOf(businessId)[0] : undefined;
+    const draft = (
+      await owner.expect(201, 'POST', `/v1/businesses/${businessId}/posts`, {
+        body: {
+          kind,
+          title: { en, ar },
+          body: { en: bodyEn, ar: bodyAr },
+          branchId: branchOf(businessId),
+          ...(product ? { productId: product.id } : {}),
+          // A little apart, so the feed has an order: newest first.
+          startsAt: new Date(Date.now() - (POSTS.length - i) * 7 * 60_000).toISOString(),
+          endsAt: new Date(Date.now() + 14 * 86_400_000).toISOString(),
+        },
+        idempotent: true,
+      })
+    ).data;
+    await owner.expect(201, 'POST', `/v1/businesses/${businessId}/posts/${draft.id}/publish`, { body: {}, idempotent: true });
+    added += 1;
+  }
+  step(added ? `Live Liwa: published ${added} post(s)` : 'Live Liwa: posts already present');
+}
+
+// ------------------------------------------------------------------------------------------------ 9. product photos
+// Every demo product gets a real photo through the merchant's own upload path (upload intent → PUT → complete →
+// APPROVED → attached to the product), so the catalog, the shop page and Ask Liwa all show it. The photos are the
+// licensed ones the visitor app already uses (docs/PHOTO-CREDITS.md).
+
+const PHOTO_DIR = path.resolve(here, '../../frontend/apps/customer/public/photos');
+const PRODUCT_PHOTOS = {
+  300: 'dates', 301: 'honey', 302: 'coffee', 303: 'sadu', 304: 'soap', 305: 'weaving', 306: 'coffee', 307: 'spices', 308: 'dates',
+  309: 'incense', 310: 'dunes', 311: 'sadu', 312: 'dunebash', 313: 'quad', 314: 'sandboard', 315: 'camelride', 316: 'camelsunset',
+  317: 'camel', 318: 'falcon', 319: 'falcon2', '31a': 'luqaimat', '31b': 'machboos', '31c': 'harees', '31d': 'karak', '31e': 'chebab',
+  '31f': 'stars', 320: 'bbq',
+};
+
+async function uploadPhoto(owner, businessId, key) {
+  const bytes = fs.readFileSync(path.join(PHOTO_DIR, `${key}.jpg`));
+  const intent = (
+    await owner.expect(201, 'POST', '/v1/media/upload-intents', {
+      body: { businessId, regionId: REGION_ID, kind: 'IMAGE', mimeType: 'image/jpeg', sizeBytes: bytes.length, filename: 'product.jpg' },
+      idempotent: true,
+    })
+  ).data;
+  const put = await fetch(new URL(intent.uploadUrl, BASE), { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: bytes });
+  if (put.status !== 204 && put.status !== 200) throw new Error(`photo upload ${key} → ${put.status} ${await put.text()}`);
+  let asset = (await owner.expect(202, 'POST', `/v1/media/${intent.assetId}/complete`, { idempotent: true })).data;
+  for (let i = 0; i < 60 && (asset.status === 'PROCESSING' || asset.status === 'PENDING_UPLOAD'); i++) {
+    await sleep(500);
+    asset = (await owner.expect(200, 'GET', `/v1/media/${intent.assetId}`)).data;
+  }
+  if (asset.status !== 'APPROVED') throw new Error(`photo ${key} ended ${asset.status} (${asset.reason ?? 'no reason'})`);
+  return asset.id;
+}
+
+async function ensureProductPhotos(anon) {
+  let added = 0;
+  for (const p of fx.products) {
+    const key = PRODUCT_PHOTOS[p.id.slice(-3)] ?? PRODUCT_PHOTOS[Number(p.id.slice(-3))];
+    if (!key) continue;
+    // The public product already shows a photo: nothing to sign in for.
+    const pub = await anon.call('GET', `/v1/products/${p.id}`);
+    if (pub.status === 200 && (pub.body.data.mediaIds?.length ?? pub.body.data.media?.length ?? 0) > 0) continue;
+    const owner = await as(ownerEmailOf(p.businessId));
+    const current = (await owner.expect(200, 'GET', `/v1/businesses/${p.businessId}/catalog/${p.id}`)).data;
+    if ((current.mediaIds?.length ?? current.media?.length ?? 0) > 0) continue;
+    const assetId = await uploadPhoto(owner, p.businessId, key);
+    await owner.expect(200, 'PATCH', `/v1/businesses/${p.businessId}/products/${p.id}`, {
+      body: {
+        name: current.name,
+        ...(current.description ? { description: current.description } : {}),
+        category: current.category,
+        mediaIds: [assetId],
+      },
+      ifMatch: current.version,
+    });
+    added += 1;
+  }
+  step(added ? `product photos: attached ${added}` : 'product photos: already present');
+}
+
 async function main() {
   console.log(`demo content → ${BASE}`);
   const anon = new Actor('anon');
@@ -359,6 +731,11 @@ async function main() {
   const challengeId = await ensureChallenge(anon);
   await ensureReward(challengeId);
   await ensureCampaign(anon);
+  await ensureReviews(anon);
+  await ensureOpenOrders();
+  await ensureEvents(anon);
+  await ensurePosts(anon);
+  await ensureProductPhotos(anon);
   console.log('\nDEMO CONTENT OK');
 }
 

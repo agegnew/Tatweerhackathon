@@ -10,7 +10,8 @@ import { api, type Page } from '@/core/api';
 import { cart, useCart } from '@/core/cart';
 import { ConfirmSheet } from '@/core/ui/sheet';
 import u from '@/core/ui/ui.module.css';
-import { businessName, type Branch, type Business, type Product } from '@/features/discovery';
+// eslint-disable-next-line no-restricted-imports -- the feature index loads its pages, which import back here: a runtime cycle (it once left Ask Liwa showing raw text keys)
+import { businessName, type Branch, type Business, type Product } from '@/features/discovery/data';
 import { reorderCopy } from './copy';
 import { REORDER_NOTES_KEY, type ReorderNotes } from './freshness';
 import { planReorder, type ReorderPlan } from './reorder';

@@ -1,7 +1,8 @@
 'use client';
 
-// /business/[businessId]/orders (biz-sell §2.3, FE-018): To do · Done · Cancelled · All, newest first, branch filter
-// when the member works at more than one location, cursor paging, and a quiet refresh of "To do" every 15 s.
+// /business/[businessId]/orders (biz-sell §2.3, FE-018). Board (default): New · Preparing · Ready · Done · Cancelled,
+// drag or tap to move. List: To do · Done · Cancelled · All, newest first, cursor paging, "To do" refreshing every 15 s.
+// Both take the branch filter when the member works at more than one location.
 // Branch-limited members only ever get their branches (the server filters); the filter is only a convenience.
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -13,9 +14,11 @@ import { ICON_FLIP_RTL, IconChevronRight, IconReceipt } from '@liwa/ui/icons';
 import { api, isForbidden } from '@/core/api';
 import { useBusiness, useBusinessQuery } from '@/core/business';
 import { NoAccess } from '@/core/shell/no-access';
+import { boardCopy } from './board-copy';
 import { ordersCopy } from './copy';
 import { shortLineName } from './format';
 import { FinancialChip, OrderStatusChip, useOrderLabels } from './labels';
+import { OrdersBoard } from './orders-board';
 import { ORDER_TABS, parseTab, statusesFor, type OrderTab } from './transitions';
 import s from './orders.module.css';
 
@@ -29,10 +32,12 @@ interface OrderPage {
 
 export function OrdersPage() {
   const t = useT(ordersCopy);
+  const tb = useT(boardCopy);
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const biz = useBusiness();
+  const view: 'board' | 'list' = params.get('view') === 'list' ? 'list' : 'board';
   const tab = parseTab(params.get('tab'));
   const branchParam = params.get('branch');
   const branches = biz.branches;
@@ -44,7 +49,7 @@ export function OrdersPage() {
 
   const listKey = `${tab}|${branchId ?? ''}`;
   const first = useBusinessQuery<OrderPage>(
-    ['orders', tab, branchId],
+    view === 'list' ? ['orders', tab, branchId] : null,
     async (signal) => {
       const res = await api.get<{ data: Order[]; page?: { nextCursor: string | null } }>(`/businesses/${biz.businessId}/orders`, {
         signal,
@@ -61,12 +66,12 @@ export function OrdersPage() {
 
   // To do refreshes itself while visible (cheap GET), unless the merchant has paged further down.
   useEffect(() => {
-    if (tab !== 'todo' || hasExtra) return;
+    if (view !== 'list' || tab !== 'todo' || hasExtra) return;
     const id = window.setInterval(() => {
       if (document.visibilityState === 'visible') reloadFirst();
     }, TODO_REFRESH_MS);
     return () => window.clearInterval(id);
-  }, [tab, hasExtra, reloadFirst]);
+  }, [view, tab, hasExtra, reloadFirst]);
 
   if (first.error && isForbidden(first.error)) return <NoAccess kind="section" section="orders" />;
 
@@ -98,16 +103,31 @@ export function OrdersPage() {
   }
 
   return (
-    <div className={s.page}>
-      <PageHeader title={t('title')} subtitle={t('subtitle')} />
+    <div className={`${s.page} ${view === 'board' ? s.pageWide : ''}`}>
+      <PageHeader
+        title={t('title')}
+        actions={
+          <SegmentedControl<'board' | 'list'>
+            label={tb('view.label')}
+            value={view}
+            onChange={(v) => setParam('view', v === 'board' ? null : v)}
+            options={[
+              { value: 'board', label: tb('view.board') },
+              { value: 'list', label: tb('view.list') },
+            ]}
+          />
+        }
+      />
 
       <div className={s.filters}>
-        <SegmentedControl<OrderTab>
-          label={t('tabsLabel')}
-          value={tab}
-          onChange={(v) => setParam('tab', v === 'todo' ? null : v)}
-          options={ORDER_TABS.map((v) => ({ value: v, label: t(`tabs.${v}`) }))}
-        />
+        {view === 'list' && (
+          <SegmentedControl<OrderTab>
+            label={t('tabsLabel')}
+            value={tab}
+            onChange={(v) => setParam('tab', v === 'todo' ? null : v)}
+            options={ORDER_TABS.map((v) => ({ value: v, label: t(`tabs.${v}`) }))}
+          />
+        )}
         {branches.length > 1 && (
           <div className={s.chips} role="group" aria-label={t('branchLabel')}>
             <button type="button" className={s.chip} aria-pressed={branchId === null} onClick={() => setParam('branch', null)}>
@@ -120,32 +140,35 @@ export function OrdersPage() {
             ))}
           </div>
         )}
-        {tab === 'todo' && <p className={s.meta}>{t('autoRefresh')}</p>}
       </div>
 
-      <LoadingArea loading={first.loading} label={t('loading')} fallback={<SkeletonRows count={5} height={88} />}>
-        {first.error && !first.data ? (
-          <ErrorState error={first.error} title={t('loadFailed')} onRetry={first.reload} />
-        ) : items.length === 0 ? (
-          <EmptyState icon={<IconReceipt size={26} />} title={t(`empty.${tab}.title`)} body={t(`empty.${tab}.body`)} />
-        ) : (
-          <>
-            <ul className={s.rows}>
-              {items.map((o) => (
-                <li key={o.id}>
-                  <OrderRow order={o} href={`/${biz.businessId}/orders/${o.id}`} />
-                </li>
-              ))}
-            </ul>
-            {moreError ? <ErrorState error={moreError} onRetry={() => void loadMore()} /> : null}
-            {cursor && (
-              <Button variant="secondary" className={s.more} loading={moreBusy} onClick={() => void loadMore()}>
-                {t('loadMore')}
-              </Button>
-            )}
-          </>
-        )}
-      </LoadingArea>
+      {view === 'board' ? (
+        <OrdersBoard branchId={branchId} />
+      ) : (
+        <LoadingArea loading={first.loading} label={t('loading')} fallback={<SkeletonRows count={5} height={88} />}>
+          {first.error && !first.data ? (
+            <ErrorState error={first.error} title={t('loadFailed')} onRetry={first.reload} />
+          ) : items.length === 0 ? (
+            <EmptyState icon={<IconReceipt size={26} />} title={t(`empty.${tab}.title`)} body={t(`empty.${tab}.body`)} />
+          ) : (
+            <>
+              <ul className={s.rows}>
+                {items.map((o) => (
+                  <li key={o.id}>
+                    <OrderRow order={o} href={`/${biz.businessId}/orders/${o.id}`} />
+                  </li>
+                ))}
+              </ul>
+              {moreError ? <ErrorState error={moreError} onRetry={() => void loadMore()} /> : null}
+              {cursor && (
+                <Button variant="secondary" className={s.more} loading={moreBusy} onClick={() => void loadMore()}>
+                  {t('loadMore')}
+                </Button>
+              )}
+            </>
+          )}
+        </LoadingArea>
+      )}
     </div>
   );
 }

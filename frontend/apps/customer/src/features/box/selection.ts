@@ -3,7 +3,8 @@
 // The visitor's Liwa Box choices, kept in this browser per campaign (`liwa.box.v1:{campaignId}`), so they survive a
 // reload or a sign-in. The held checkout of the box (after "Reserve and pay") is kept per tab in sessionStorage, so a
 // reload resumes the payment instead of holding a second box.
-import { readStored, useStored, writeStored } from '@/features/checkout';
+// eslint-disable-next-line no-restricted-imports -- the feature index loads its pages, which import back here: a runtime cycle (it once left Ask Liwa showing raw text keys)
+import { readStored, useStored, writeStored } from '@/features/checkout/stored';
 import type { Selection } from './types';
 
 export interface StoredSelection {

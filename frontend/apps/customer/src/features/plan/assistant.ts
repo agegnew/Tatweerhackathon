@@ -15,6 +15,10 @@ export interface RouteRequestBody {
   travelMode: 'DRIVING' | 'WALKING';
   budgetMinor?: number;
   maxStops?: number;
+  /** Businesses the visitor picked (Swap): planned first when open in time. */
+  preferBusinessIds?: string[];
+  /** Businesses the visitor swapped out. */
+  avoidBusinessIds?: string[];
 }
 
 const FIFTEEN_MINUTES = 15 * 60_000;

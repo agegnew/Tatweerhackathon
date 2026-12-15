@@ -24,6 +24,10 @@ export interface RouteRequestInput {
   travelMode: TravelMode;
   maxStops?: number;
   challengeIds?: string[];
+  /** Businesses the visitor picked to keep or swap in. */
+  preferBusinessIds?: string[];
+  /** Businesses the visitor swapped out. */
+  avoidBusinessIds?: string[];
 }
 
 export interface RouteStopDto {
@@ -164,6 +168,8 @@ export class RoutesService implements OnModuleInit {
       candidates,
       schedules,
       leg: (from, to) => this.travel.planningLeg(from, to, input.travelMode),
+      preferBusinessIds: input.preferBusinessIds,
+      avoidBusinessIds: input.avoidBusinessIds,
     });
 
     let stops = plan.stops;
@@ -235,6 +241,7 @@ export class RoutesService implements OnModuleInit {
   private toStopDto(s: PlannedStop, timezone: string, showTravel: boolean, budgetMinor: number | undefined): RouteStopDto {
     const parts: string[] = [];
     if (s.matchedInterests.length) parts.push(`Matches your interests: ${s.matchedInterests.join(', ')}.`);
+    else if (s.preferred) parts.push('Your pick.');
     else parts.push(`Verified local business (${s.candidate.businessCategory.toLowerCase()}).`);
     const opensLocal = localTimeOf(s.window.opensAt, timezone);
     const closesLocal = localTimeOf(s.window.closesAt, timezone);

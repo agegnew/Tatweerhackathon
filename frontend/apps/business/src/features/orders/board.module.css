@@ -1,0 +1,329 @@
+/* Orders board: five columns side by side, scrolling sideways on phones (one column and a bit per screen, snapping),
+   all visible on a wide desktop. Logical properties, except the drag ghost, which follows the pointer's screen position. */
+
+.board {
+  --col-w: min(84vw, 300px);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--col-w);
+  gap: 0.75rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter);
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 0.25rem var(--gutter) 1rem;
+  scrollbar-width: thin;
+}
+
+/* Wide screens: all five columns side by side; still scrolls if the window is narrower than they need. */
+@media (min-width: 1280px) {
+  .board {
+    grid-auto-columns: minmax(200px, 1fr);
+    scroll-snap-type: none;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+.column {
+  --col: var(--muted);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.6rem;
+  min-height: 320px;
+  padding: 0.75rem;
+  border-radius: var(--radius-l);
+  background: var(--surface-sunk);
+  scroll-snap-align: start;
+  transition:
+    background-color 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out),
+    opacity 0.2s var(--ease-out);
+}
+
+.col_new {
+  --col: var(--info);
+}
+
+.col_preparing {
+  --col: var(--amber);
+}
+
+.col_ready {
+  --col: var(--green);
+}
+
+.col_done {
+  --col: var(--ink-2);
+}
+
+.col_cancelled {
+  --col: var(--danger);
+}
+
+.columnTarget {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--col) 30%, transparent);
+}
+
+.columnOver {
+  background: color-mix(in srgb, var(--col) 10%, var(--surface-sunk));
+  box-shadow: inset 0 0 0 2px var(--col);
+}
+
+.columnBlocked {
+  opacity: 0.45;
+}
+
+.columnHead {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.25rem;
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--col);
+}
+
+.columnTitle {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 650;
+}
+
+.count {
+  margin-inline-start: auto;
+  min-width: 1.6rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.6rem;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  min-height: 88px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-m);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.placeholder {
+  opacity: 0.35;
+}
+
+/* ---------- Card ---------- */
+
+.card {
+  display: grid;
+  min-width: 0;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  border-inline-start: 3px solid var(--col);
+  transition:
+    box-shadow 0.2s var(--ease-out),
+    transform 0.18s var(--ease-out),
+    opacity 0.2s var(--ease-out);
+}
+
+.movable .cardLink {
+  cursor: grab;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+@media (hover: hover) {
+  .card:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+.moving {
+  opacity: 0.6;
+}
+
+.cardLink {
+  display: block;
+  padding: 0.75rem 0.8rem 0.6rem;
+  color: inherit;
+  text-decoration: none;
+  border-radius: inherit;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.ref {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amount {
+  flex: none;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.items {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.6rem 0.6rem 0.8rem;
+}
+
+.next {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-height: 36px;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.next:active {
+  transform: scale(0.97);
+}
+
+.moveButton {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-inline-start: auto;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.next:disabled,
+.moveButton:disabled {
+  opacity: 0.5;
+}
+
+/* The card under the pointer while dragging. Physical left/top: it follows clientX/clientY. */
+.ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-toast);
+  pointer-events: none;
+  padding: 0.75rem 0.8rem 0.6rem;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-l);
+  will-change: transform;
+}
+
+/* On <html> while a card is held: no text selection, a grabbing hand. */
+.dragging,
+.dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* ---------- Move sheet ---------- */
+
+.menu {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.menuItem:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .column,
+  .card {
+    transition: none;
+  }
+}

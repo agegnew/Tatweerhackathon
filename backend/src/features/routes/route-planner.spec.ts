@@ -172,3 +172,40 @@ describe('planRoute', () => {
     expect(retimed.stops[0].travelSeconds).toBe(60);
   });
 });
+
+describe('planRoute with the visitor\'s own picks', () => {
+  it('never routes to a business the visitor swapped out', () => {
+    const near = candidate({ lat: 23.112, lng: 53.783 });
+    const other = candidate({ lat: 23.116, lng: 53.789 });
+    const plan = planRoute(input([near, other], { maxStops: 1, avoidBusinessIds: [near.businessId] }));
+    expect(plan.stops.map((s) => s.candidate.businessId)).toEqual([other.businessId]);
+  });
+
+  it('routes to a business the visitor picked, even when it does not match the interests', () => {
+    const dates = candidate({ businessName: 'Date farm', lat: 23.112, lng: 53.783 });
+    const falcons = candidate({
+      businessName: 'Falconry',
+      businessCategory: 'EXPERIENCES_AND_TOURS',
+      lat: 23.16,
+      lng: 53.82,
+      products: [{ category: 'FALCONRY', nameEn: 'Falcon show', nameAr: null, minPriceMinor: 5000 }],
+    });
+    const plan = planRoute(input([dates, falcons], { interests: ['date'], maxStops: 1, preferBusinessIds: [falcons.businessId] }));
+    expect(plan.stops.map((s) => s.candidate.businessId)).toEqual([falcons.businessId]);
+    expect(plan.stops[0].preferred).toBe(true);
+    expect(plan.stops[0].spendMinor).toBe(5000);
+  });
+
+  it('still keeps a picked business inside its opening hours', () => {
+    const picked = candidate();
+    const open = candidate({ lat: 23.116, lng: 53.789 });
+    const plan = planRoute(
+      input([picked, open], {
+        maxStops: 1,
+        preferBusinessIds: [picked.businessId],
+        schedules: schedules([picked, open], { [picked.branchId]: everyDay('18:00', '22:00') }),
+      }),
+    );
+    expect(plan.stops.map((s) => s.candidate.businessId)).toEqual([open.businessId]);
+  });
+});

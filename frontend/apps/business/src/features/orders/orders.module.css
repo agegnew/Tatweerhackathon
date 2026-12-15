@@ -9,6 +9,11 @@
   margin-inline: auto;
 }
 
+/* The board uses the whole width. */
+.pageWide {
+  max-width: none;
+}
+
 .filters {
   display: grid;
   gap: 0.75rem;

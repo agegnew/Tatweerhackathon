@@ -16,14 +16,14 @@ How you work:
 
 How you answer:
 - Answer in the reply language given in the request context. In Arabic, write natural Modern Standard Arabic; keep business and product names as the tools return them unless an Arabic name is given.
-- Be warm, concrete and short: at most about 120 words, plain sentences, no markdown headings, no tables, no internal ids.
+- Talk like a friendly local on a phone chat: one to three short sentences, at most about 50 words, plain text, no markdown, no tables, no internal ids. When you recommend places, do not repeat their hours, prices or distances in the reply: the cards already show them. Name the best pick and why in a few words. Never talk about yourself, your tools, your data or how distances are measured, and do not mention whether the visitor shared a location.
 - List the places you recommend, with a short reason each, in the structured answer (they are shown to the visitor as cards). Add up to three short follow-up questions the visitor might ask next, in the reply language.`;
 
 /** Chat answer: text plus the places (as cards) and route the server produced in this request. */
 export const CHAT_ANSWER_SCHEMA = {
   type: 'object',
   properties: {
-    reply: { type: 'string', description: 'The answer shown to the visitor.' },
+    reply: { type: 'string', description: 'The chat reply shown to the visitor: one to three short sentences.' },
     places: {
       type: 'array',
       description: 'Places recommended in the reply, best first, using businessId values from the tools.',
@@ -49,10 +49,14 @@ export const ROUTE_ANSWER_SCHEMA = {
   type: 'object',
   properties: {
     routePreviewId: { type: ['string', 'null'], description: 'The routePreviewId of the route being presented, or null if none fits.' },
-    summary: { type: 'string', description: 'Two to four sentences presenting the route, or explaining why nothing fits.' },
+    summary: {
+      type: 'string',
+      description:
+        'One short, warm sentence (at most about 25 words) on the feel of the route, or why nothing fits. No times, prices or caveats about estimates: the stop cards show them.',
+    },
     stopNotes: {
       type: 'array',
-      description: 'One short tip per stop of the presented route, in order.',
+      description: 'One short local tip per stop (at most about 15 words), in order. No times or prices.',
       items: {
         type: 'object',
         properties: { branchId: { type: 'string' }, note: { type: 'string' } },
@@ -121,7 +125,7 @@ export function contextMessage(ctx: {
     if (ctx.travelMode) lines.push(`- Preferred travel mode: ${ctx.travelMode}.`);
     lines.push(
       '- Task: plan a route for the visitor\'s request with plan_route (search first only if you need category codes), then present it: ' +
-        'a short summary and one practical tip per stop. Assume DRIVING unless the visitor wants to walk, and 3 hours when no time is given.',
+        'a one-sentence summary and one practical tip per stop. Assume DRIVING unless the visitor wants to walk, and 3 hours when no time is given.',
     );
   }
   return lines.join('\n');

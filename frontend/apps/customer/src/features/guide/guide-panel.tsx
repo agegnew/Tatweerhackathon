@@ -11,7 +11,8 @@ import { IconChevronRight, IconNavigate, IconRefresh, IconSparkle, ICON_FLIP_RTL
 import { Sheet } from '@/core/ui/sheet';
 import u from '@/core/ui/ui.module.css';
 import { useIsDesktop, useReducedMotion } from '@/core/use-media';
-import { useLocations, type Location } from '@/features/discovery';
+// eslint-disable-next-line no-restricted-imports -- the feature index loads its pages, which import back here: a runtime cycle (it once left Ask Liwa showing raw text keys)
+import { useLocations, type Location } from '@/features/discovery/data';
 import { useAiAvailability, useAiDown } from './ai-status';
 import { guideCopy } from './copy';
 import { dirFor, displayText } from './format';
@@ -245,13 +246,15 @@ function Answer({ entry, latest, blocked, byBusiness, locations, myPosition }: A
     <>
       <span className={u.srOnly}>{t('guideSaid')}</span>
       <span className={s.answerHead}>
-        <span className={s.aiLabel}>
-          <IconSparkle size={14} />
+        <span className={s.who}>
+          <span className={s.avatar} aria-hidden="true">
+            <IconSparkle size={15} />
+          </span>
           {t('aiLabel')}
         </span>
         <SpeakButton id={entry.id} text={entry.text} lang={entry.locale} />
       </span>
-      <p className={s.replyText} lang={entry.locale} dir={dirFor(entry.locale)}>
+      <p className={`${s.replyText} ${s.replyBubble}`} lang={entry.locale} dir={dirFor(entry.locale)}>
         {displayText(entry.text)}
       </p>
       {reply && reply.places.length > 0 && (
