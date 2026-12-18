@@ -14,7 +14,7 @@ import { useFormat, useLocale, useT } from '@liwa/i18n';
 import { businessPhoto, photoUrl } from '@/core/photos';
 import u from '@/core/ui/ui.module.css';
 // eslint-disable-next-line no-restricted-imports -- same as guide-panel: the feature index would import back here (cycle)
-import { useLocations } from '@/features/discovery/data';
+import { useLocations, type Location } from '@/features/discovery/data';
 import { guideCopy } from './copy';
 import { dirFor, displayText, hoursText, placeNames } from './format';
 import { useGuide, type AssistantEntry } from './guide-provider';
@@ -275,13 +275,7 @@ export function VoiceOverlay({ chat, host }: { chat: VoiceChat; host: HTMLElemen
             ))}
           </div>
         )}
-        {places.length > 0 && phase !== 'thinking' && (
-          <ul className={s.voicePlaces} aria-label={t('placesLabel')}>
-            {places.map((card) => (
-              <VoicePlace key={`${card.businessId}-${card.branchId}`} card={card} onOpen={() => leave(true)} />
-            ))}
-          </ul>
-        )}
+        {places.length > 0 && phase !== 'thinking' && <VoicePlaces places={places} onOpen={() => leave(true)} />}
         {route && phase !== 'thinking' && (
           <button type="button" className={`${u.btn} ${u.btnSecondary} ${s.voiceRoute}`} onClick={() => leave(false)}>
             {t('voice.seeRoute')}
@@ -313,12 +307,23 @@ function Spoken({ entry, live }: { entry: AssistantEntry; live: boolean }) {
   );
 }
 
+/** The places the spoken answer named (the map's data, loaded once, gives their photos). */
+function VoicePlaces({ places, onOpen }: { places: GuidePlaceCard[]; onOpen: () => void }) {
+  const t = useT(guideCopy);
+  const { locations } = useLocations();
+  return (
+    <ul className={s.voicePlaces} aria-label={t('placesLabel')}>
+      {places.map((card) => (
+        <VoicePlace key={`${card.businessId}-${card.branchId}`} card={card} location={locations?.find((l) => l.business.id === card.businessId)} onOpen={onOpen} />
+      ))}
+    </ul>
+  );
+}
+
 /** A place the spoken answer named: photo, name, open now. Opens its store page. */
-function VoicePlace({ card, onOpen }: { card: GuidePlaceCard; onOpen: () => void }) {
+function VoicePlace({ card, location, onOpen }: { card: GuidePlaceCard; location: Location | undefined; onOpen: () => void }) {
   const t = useT(guideCopy);
   const f = useFormat();
-  const { locations } = useLocations();
-  const location = useMemo(() => locations?.find((l) => l.business.id === card.businessId), [locations, card.businessId]);
   const names = placeNames(card.name, f.locale);
   const hours = hoursText(card, t, f);
   const photo = photoUrl(businessPhoto(location?.business ?? { name: card.name }), 'sm');
