@@ -96,6 +96,11 @@ export const EnvSchema = z.object({
   AI_GUIDE_PROVIDER: z.enum(['disabled', 'anthropic']).default('disabled'),
   AI_GUIDE_MODEL: z.string().min(1).max(100).default('claude-opus-5-5'),
   AI_GUIDE_EFFORT: z.enum(['low', 'medium', 'high']).default('low'),
+  /**
+   * Optional model for questions asked by voice (Talk to Liwa); empty = AI_GUIDE_MODEL. Tried 18 Dec 2026: Haiku 5.5
+   * was not reliably faster through the tool loop and garbled spoken times (a French word in an Arabic answer).
+   */
+  AI_GUIDE_VOICE_MODEL: z.string().max(100).default(''),
   /** Upper bound per model call (a guide answer takes up to 5 calls). No DB connection is held meanwhile. */
   AI_GUIDE_TIMEOUT_SECONDS: z.coerce.number().int().min(5).max(120).default(45),
   /** Guide requests per API process per 24 hours (cost control); 0 turns the guide off. */

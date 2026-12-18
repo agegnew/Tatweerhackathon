@@ -124,7 +124,8 @@ export function contextMessage(ctx: {
   ];
   if (ctx.voice) {
     lines.push(
-      '- The visitor is talking by voice and your reply is read aloud: one or two short spoken sentences, about 30 words, no lists, no symbols or abbreviations; say names and times the way a person would.',
+      '- The visitor is talking by voice and your reply is read aloud: one or two short spoken sentences, about 30 words, no lists, no symbols or abbreviations; say names, prices and times the way a person would ("nine in the morning", "half past three", "thirty-five dirhams").',
+      '- Sound like a friendly local talking, not a written answer: lead with the answer itself. When a next step is natural, end with one short question the visitor can answer by voice (for example whether to plan the route there).',
     );
   }
   if (ctx.mode === 'route') {

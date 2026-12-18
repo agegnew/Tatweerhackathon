@@ -145,6 +145,7 @@ Response `data` (`RouteAssistantResult`):
 `AI_GUIDE_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` turn the guide on. Optional settings:
 - `AI_GUIDE_MODEL` (default `claude-opus-5-5`)
 - `AI_GUIDE_EFFORT` (`low` by default; `medium` gives more depth but is slower)
+- `AI_GUIDE_VOICE_MODEL` (empty by default = `AI_GUIDE_MODEL`): a separate model for questions asked by voice
 - `AI_GUIDE_TIMEOUT_SECONDS` (default 45, per model call)
 - `AI_GUIDE_DAILY_LIMIT` (default 2000 requests per API process per day)
 

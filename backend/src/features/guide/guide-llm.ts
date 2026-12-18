@@ -12,6 +12,8 @@ export interface GuideLlmRequest {
   toolChoice: 'auto' | 'none';
   /** Epoch ms by which this call must have finished (the whole guide request shares one deadline). */
   deadlineAt: number;
+  /** Overrides the adapter's model for this call (voice turns use a faster one). */
+  model?: string;
 }
 
 /** The model's turn, as returned by the provider (content is echoed back unchanged on the next request). */

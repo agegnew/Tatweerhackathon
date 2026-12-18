@@ -64,6 +64,12 @@ describe('Liwa Guide Anthropic adapter', () => {
     expect(opts.maxRetries).toBe(0);
   });
 
+  it('uses the model a request names (voice turns) instead of its own', async () => {
+    const create = jest.fn().mockResolvedValue({ model: 'fast', stop_reason: 'end_turn', content: [], usage: { input_tokens: 1, output_tokens: 1 } });
+    await new AnthropicGuideLlm('slow', 45000, 'low', fakeClient(create)).complete(request({ model: 'fast' }));
+    expect(create.mock.calls[0][0].model).toBe('fast');
+  });
+
   it('does not call the provider once the request deadline has passed', async () => {
     const create = jest.fn();
     const err = (await new AnthropicGuideLlm('m', 45000, 'low', fakeClient(create))

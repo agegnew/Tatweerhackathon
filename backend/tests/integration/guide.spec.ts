@@ -169,6 +169,22 @@ describe('Liwa Guide (AI chat guide and AI route assistant)', () => {
       expect(requests[0].messages[1].content).toContain('not shared');
     });
 
+    it('asks for a short spoken reply to a voice question (default model unless AI_GUIDE_VOICE_MODEL is set); not to a typed one', async () => {
+      const w = await world();
+      const requests = script(answer({ reply: 'Al Hamra Dates, nine in the morning.', places: [], routePreviewId: null, followUps: [] }));
+      const c = await guest();
+      const res = await c.post('/v1/guide/messages', { regionId: w.region.id, voice: true, messages: [{ role: 'user', text: 'Fresh dates?' }] });
+      expect(res.status).toBe(200);
+      expect(requests[0].model).toBeUndefined();
+      expect(requests[0].messages[1].content).toContain('read aloud');
+
+      const typed = script(answer({ reply: 'Al Hamra Dates.', places: [], routePreviewId: null, followUps: [] }));
+      const res2 = await c.post('/v1/guide/messages', { regionId: w.region.id, messages: [{ role: 'user', text: 'Fresh dates?' }] });
+      expect(res2.status).toBe(200);
+      expect(typed[0].model).toBeUndefined();
+      expect(typed[0].messages[1].content).not.toContain('read aloud');
+    });
+
     it('gives the model Arabic names for route stops, challenge places and challenges, so an Arabic reply can use them', async () => {
       const w = await world();
       const challenge = await createPassportChallenge(t.db, { regionId: w.region.id, businessIds: [w.dates.businessId, w.crafts.businessId] });
