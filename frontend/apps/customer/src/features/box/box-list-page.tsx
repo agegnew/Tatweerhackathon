@@ -8,7 +8,7 @@ import { ICON_FLIP_RTL, IconBag, IconCalendar, IconChevronLeft, IconPin, IconSto
 import u from '@/core/ui/ui.module.css';
 import { boxArtFor, boxArtSrc, type BoxArt } from './box-art';
 import { boxCopy } from './copy';
-import { localName, useBoxCampaigns } from './data';
+import { localName, pickupText, useBoxCampaigns } from './data';
 import type { Campaign } from './types';
 import b from './box.module.css';
 
@@ -41,7 +41,7 @@ function CampaignCard({ campaign, index }: { campaign: Campaign; index: number }
   const delivery = plan.deliveryMinor ?? 0;
   // The gift box, with three of this box's own products floating round it.
   const arts = [...new Set(campaign.eligibleProducts.map((p) => boxArtFor(p.variant.label)).filter((x): x is BoxArt => x !== null))].slice(0, 3);
-  const operator = plan.operatorName ?? '';
+  const operator = pickupText(plan.operatorName, locale);
   const name = localName(campaign.name, locale);
   return (
     <article className={b.campaign} style={{ animationDelay: `${index * 60}ms` }} aria-labelledby={`box-${campaign.id}`}>

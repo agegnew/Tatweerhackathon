@@ -4,10 +4,10 @@
 // computed it, how the box reaches the visitor, contact fields for delivery modes, and "Reserve and pay".
 // Any change since an earlier price check is spelled out and must be accepted before reserving (nothing silent).
 import { useId } from 'react';
-import { useFormat, useT } from '@liwa/i18n';
+import { useFormat, useLocale, useT } from '@liwa/i18n';
 import u from '@/core/ui/ui.module.css';
 import { boxCopy, type BoxT } from './copy';
-import type { BoxNames } from './data';
+import { pickupText, type BoxNames } from './data';
 import type { BoxQuote, Campaign } from './types';
 import b from './box.module.css';
 
@@ -76,7 +76,8 @@ export function BoxReview(props: BoxReviewProps) {
   const count = quote.lines.reduce((n, l) => n + l.quantity, 0);
   const mustAccept = needsAcceptance(note);
   const blocked = busy || !online || mustAccept;
-  const operator = plan.operatorName ?? '';
+  const { locale } = useLocale();
+  const operator = pickupText(plan.operatorName, locale);
 
   return (
     <>
@@ -161,7 +162,7 @@ export function BoxReview(props: BoxReviewProps) {
         )}
         {plan.customerInstructions && (
           <p className={`${u.small} ${u.muted}`} dir="auto">
-            {plan.customerInstructions}
+            {pickupText(plan.customerInstructions, locale)}
           </p>
         )}
         <label className={u.field}>

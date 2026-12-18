@@ -11,7 +11,7 @@ import u from '@/core/ui/ui.module.css';
 import { boxArtFor, flatArtSrc } from './box-art';
 import { BoxTray, TRAY_SLOTS, type TrayItem } from './box-tray';
 import { boxCopy, type BoxT } from './copy';
-import { campaignShops, localName, type BoxNames } from './data';
+import { campaignShops, localName, pickupText, type BoxNames } from './data';
 import { addBlockReason, autoFill, placeUnits, qtyOf, unitKeys, type BlockReason, type BoxStatus } from './rules';
 import type { Campaign, EligibleProduct, Selection } from './types';
 import b from './box.module.css';
@@ -26,7 +26,7 @@ export function RuleCard({ campaign }: { campaign: Campaign }) {
   const { rules, fulfillmentPlan: plan } = campaign;
   const delivery = plan.deliveryMinor ?? 0;
   const price = delivery > 0 ? t('rule.plusDelivery', { price: f.money(campaign.priceMinor), fee: f.money(delivery) }) : f.money(campaign.priceMinor);
-  const operator = plan.operatorName ?? '';
+  const operator = pickupText(plan.operatorName, locale);
   return (
     <section className={`${u.card} ${u.cardPad} ${b.rules}`} aria-labelledby="box-rule">
       <div className={u.spread} style={{ alignItems: 'flex-start' }}>
@@ -82,7 +82,7 @@ export function RuleCard({ campaign }: { campaign: Campaign }) {
       </ul>
       {plan.customerInstructions && (
         <p className={b.ruleNote} dir="auto">
-          {plan.customerInstructions}
+          {pickupText(plan.customerInstructions, locale)}
         </p>
       )}
       {campaign.description && <p className={`${u.small} ${u.muted}`}>{localName(campaign.description, locale)}</p>}

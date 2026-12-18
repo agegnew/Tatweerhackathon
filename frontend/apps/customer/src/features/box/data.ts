@@ -46,6 +46,21 @@ export function localName(value: { en?: string; ar?: string } | string | undefin
   return picked.lang === 'en' ? cleanName(picked.text) : picked.text;
 }
 
+/**
+ * The demo campaign's pickup texts come from the server in English only. Known ones are shown in Arabic (and the English
+ * desk name without its demo prefix); anything else is shown as sent.
+ */
+const KNOWN_PICKUP_TEXT: Record<string, { en: string; ar: string }> = {
+  'Demo community collection desk': { en: 'Community collection desk', ar: 'مكتب الاستلام المجتمعي' },
+  'Simulated pickup; no real booking or delivery.': { en: 'Simulated pickup; no real booking or delivery.', ar: 'استلام تجريبي؛ لا حجز ولا توصيل فعلي.' },
+};
+
+export function pickupText(text: string | undefined | null, locale: Locale): string {
+  if (!text) return '';
+  const known = KNOWN_PICKUP_TEXT[text.trim()];
+  return known ? known[locale === 'ar' ? 'ar' : 'en'] : text;
+}
+
 /** A shop's name in the reader's language (the English name without the demo prefix, or the Arabic name). */
 export function shopLabel(b: Business | undefined, locale: Locale): string {
   if (!b) return '';
