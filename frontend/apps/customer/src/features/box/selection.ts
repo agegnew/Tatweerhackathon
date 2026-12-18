@@ -32,6 +32,12 @@ export function setBoxQuantity(campaignId: string, version: number, base: Select
   writeStored<StoredSelection>('local', selectionKey(campaignId), Object.keys(items).length ? { version, items } : null);
 }
 
+/** Replace the whole selection at once ("Fill for me", "Start over"). */
+export function setBoxSelection(campaignId: string, version: number, items: Selection): void {
+  const kept: Selection = Object.fromEntries(Object.entries(items).filter(([, q]) => q > 0));
+  writeStored<StoredSelection>('local', selectionKey(campaignId), Object.keys(kept).length ? { version, items: kept } : null);
+}
+
 export function clearBoxSelection(campaignId: string): void {
   writeStored('local', selectionKey(campaignId), null);
 }
