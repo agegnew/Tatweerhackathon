@@ -33,9 +33,10 @@ const AR: Record<string, string> = {
   'Heritage print': 'لوحة تراثية',
   'Small woven pouch': 'حقيبة منسوجة صغيرة',
   'Mini pottery': 'فخار صغير',
+  'Collect your order at the merchant pickup point.': 'استلم طلبك من نقطة الاستلام لدى التاجر.',
 };
 
-/** A branch name, public address or variant label in the reader's language when it is a known demo text. */
+/** A branch name, public address, variant label or pickup note in the reader's language when it is a known demo text. */
 export function demoText(text: string | null | undefined, locale: Locale): string {
   if (!text) return '';
   return (locale === 'ar' && AR[text.trim()]) || text;

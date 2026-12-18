@@ -7,7 +7,8 @@
 //   HUB_* / SPLIT_SHIPPING (box):    one status line plus the hub's instructions
 // The step comes from `order.status` only: the customer never moves it. A PICKUP order marked SHIPPED shows as Ready.
 import type { ReactNode } from 'react';
-import { useT } from '@liwa/i18n';
+import { useLocale, useT } from '@liwa/i18n';
+import { demoText } from '@/core/demo-text';
 import { IconAlert, IconCheck, IconInfo } from '@/core/ui/icons';
 import u from '@/core/ui/ui.module.css';
 import { ordersCopy } from './copy';
@@ -18,6 +19,7 @@ import type { Order } from './types';
 
 export function OrderProgress({ order, banner }: { order: Order; banner?: ReactNode }) {
   const t = useT(ordersCopy);
+  const { locale } = useLocale();
   const labels = useOrderLabels();
   const f = order.fulfillment;
   const mode = f?.mode ?? (order.channel === 'IN_STORE' ? 'HANDOVER' : '');
@@ -88,7 +90,7 @@ export function OrderProgress({ order, banner }: { order: Order; banner?: ReactN
           </span>
         </div>
       )}
-      {order.status !== 'CANCELLED' && f?.publicInstructions && <p className={`${u.small} ${u.muted}`}>{f.publicInstructions}</p>}
+      {order.status !== 'CANCELLED' && f?.publicInstructions && <p className={`${u.small} ${u.muted}`}>{demoText(f.publicInstructions, locale)}</p>}
       {remote && (f?.contactPhone || f?.deliveryAddress) && (
         <div className={u.stack} style={{ gap: '0.15rem' }}>
           {/* U+2066/U+2069 isolate the number so "+971 …" keeps its order inside Arabic text. */}

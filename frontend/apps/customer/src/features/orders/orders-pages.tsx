@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { useFormat, useLocale, useT } from '@liwa/i18n';
 import { api, ApiError, type Page } from '@/core/api';
+import { demoText } from '@/core/demo-text';
 import { cleanName } from '@/core/format';
 import { businessPhoto, photoUrl, productPhoto } from '@/core/photos';
 import { useSession } from '@/core/session';
@@ -16,7 +17,7 @@ import { useApi } from '@/core/use-api';
 import { usePoll } from '@/core/use-poll';
 import { ReorderButton } from '@/features/checkout';
 import { BoxOrderBanner, BoxOrderRow, foldBoxOrders } from '@/features/box';
-import { businessName, useLocations } from '@/features/discovery';
+import { businessName, localName, useLocations, variantLabel, type Product } from '@/features/discovery';
 import { BackLink, ErrorNote, Skeletons, StampOutcome, displayName, stampJustAwarded, useMerchant } from '@/features/pay';
 import { OrderReview, RateYourVisitPill } from '@/features/reviews';
 import { HelpRequest } from '@/features/support';
@@ -140,7 +141,7 @@ function OrderRow({ order, name, photo }: { order: Order; name: string; photo: s
         </span>
         <span className={`${u.caption} ${u.muted}`}>
           {t('rowCaption', { channel: labels.channel(order.channel), reference: '' })}
-          <bdi dir="ltr">{order.reference}</bdi>
+          <bdi dir="ltr" style={{ whiteSpace: 'nowrap' }}>{order.reference}</bdi>
           {moving ? ` · ${labels.status(order.status)}` : ''}
         </span>
         <span className={o.badges}>
@@ -207,6 +208,19 @@ function OrderDetail({ orderId, placed, enabled }: { orderId: string; placed: bo
   const r = receipt.data?.data;
   const merchant = useMerchant(data?.businessId);
   const name = r?.seller ? displayName(r.seller.name, locale) : merchant.name;
+  // The order keeps the item names as sold (English for the demo shops): Arabic readers get the shop's own Arabic names.
+  const catalog = useApi<Page<Product>>(locale === 'ar' && data?.businessId ? `/businesses/${encodeURIComponent(data.businessId)}/products?limit=50` : null);
+  const lineName = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const p of catalog.data?.data ?? []) {
+      const pname = localName(p.name, locale);
+      for (const v of p.variants) {
+        const label = variantLabel(pname, { ...v, label: demoText(v.label, locale) }, () => '');
+        names.set(v.id, label ? `${pname} — ${label}` : pname);
+      }
+    }
+    return (l: { name: string; variantId?: string }) => (l.variantId && names.get(l.variantId)) || cleanName(l.name);
+  }, [catalog.data, locale]);
 
   const [isNew, setIsNew] = useState(false);
   useEffect(() => {
@@ -237,7 +251,8 @@ function OrderDetail({ orderId, placed, enabled }: { orderId: string; placed: bo
                 <IconCheckCircle size={30} />
               </span>
               <h1 className={u.title}>{t('placedTitle')}</h1>
-              <p className={u.muted}>{data.fulfillment?.publicInstructions ?? t('placedBody', { name: name || t('theMerchant') })}</p>
+              {/* The pickup note itself is in the progress card below. */}
+              <p className={u.muted}>{t('placedBody', { name: name || t('theMerchant') })}</p>
             </div>
           ) : (
             <div className={u.stack} style={{ gap: '0.2rem' }}>
@@ -261,7 +276,7 @@ function OrderDetail({ orderId, placed, enabled }: { orderId: string; placed: bo
                   <img className={u.thumb} src={photoUrl(productPhoto(l.name), 'sm')} alt="" />
                   <span className={u.stack} style={{ gap: 0, minWidth: 0 }}>
                     <span style={{ fontWeight: 500 }} dir="auto">
-                      {cleanName(l.name)}
+                      {lineName(l)}
                     </span>
                     <span className={`${u.caption} ${u.muted}`}>{t('quantity', { count: l.quantity })}</span>
                   </span>

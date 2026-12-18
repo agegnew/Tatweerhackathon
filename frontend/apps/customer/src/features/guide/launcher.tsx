@@ -19,8 +19,11 @@ import s from './guide.module.css';
 
 /** These routes and everything under them. */
 const HIDDEN = ['/plan', '/sign-in', '/checkout', '/cart', '/pay', '/claim', '/box', '/passport/code', '/visit'] as const;
-/** Only the screens under these (the rewards list shows the launcher; a reward's QR screen does not). */
-const HIDDEN_BELOW = ['/rewards/'] as const;
+/**
+ * Only the screens under these: the lists show the launcher; a reward's QR screen and an order's receipt (shown to the
+ * stall, its price and reference must stay uncovered) do not.
+ */
+const HIDDEN_BELOW = ['/rewards/', '/orders/'] as const;
 
 /** True where no Ask Liwa launcher shows. */
 export function isLauncherHidden(path: string): boolean {
