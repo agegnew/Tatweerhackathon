@@ -6,6 +6,7 @@ import { useFormat, useLocale, useT } from '@liwa/i18n';
 import { businessArabic, photoUrl } from '@/core/photos';
 import { ICON_FLIP_RTL, IconChevronLeft, IconChevronRight, IconCube, IconNavigate, IconSearch, IconShield } from '@/core/ui/icons';
 import { MapSheet, sheetPadding } from '@/core/ui/map-sheet';
+import { demoText } from '@/core/demo-text';
 import u from '@/core/ui/ui.module.css';
 import { useIsDesktop, useViewportHeight } from '@/core/use-media';
 import { BoxCard } from '@/features/box';
@@ -157,7 +158,7 @@ function PlacePreview({ l, products, onBack }: { l: Location; products: Product[
           {t('directions')}
         </a>
       </div>
-      <p className={u.hint}>{l.branch.publicAddress}</p>
+      <p className={u.hint}>{demoText(l.branch.publicAddress, locale)}</p>
     </div>
   );
 }

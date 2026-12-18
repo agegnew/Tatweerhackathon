@@ -37,7 +37,7 @@ export function PlaceCard({ card, location, answerLocale, onOpen }: Props) {
         {/* eslint-disable-next-line @next/next/no-img-element -- placeholder photo until merchants upload their own */}
         <img className={s.placePhoto} src={photo} alt="" loading="lazy" />
         {location && <RatingBadge business={location.business} className={s.placeRating} />}
-        <span className={s.placeText}>
+        <span className={s.demoText}>
           <span className={s.placeName} lang={names.primaryLang} dir={dirFor(names.primaryLang)}>
             {names.primary || t('businessFallback')}
           </span>

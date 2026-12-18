@@ -17,6 +17,7 @@ import { useOnline } from '@/core/online';
 import { photoUrl, productPhoto } from '@/core/photos';
 import { useSession } from '@/core/session';
 import { ICON_FLIP_RTL, IconAlert, IconBag, IconCheck, IconChevronLeft, IconClose } from '@/core/ui/icons';
+import { demoText } from '@/core/demo-text';
 import u from '@/core/ui/ui.module.css';
 import { useApi } from '@/core/use-api';
 // eslint-disable-next-line no-restricted-imports -- the feature index loads its pages, which import back here: a runtime cycle (it once left Ask Liwa showing raw text keys)
@@ -180,7 +181,7 @@ export function CheckoutPage() {
   const business = biz.data?.data;
   const branch = branches.data?.data.find((b) => b.id === (basket?.branchId ?? live?.branchId)) ?? branches.data?.data[0];
   const displayName = shopName(business, locale, basket?.businessName ?? '');
-  const branchName = basket?.branchName ?? branch?.name ?? '';
+  const branchName = demoText(basket?.branchName ?? branch?.name ?? '', locale);
   const fulfillment = branch?.fulfillment ?? null;
   const effectiveMode: FulfillmentMode = mode === 'MERCHANT_DELIVERY' && canDeliver(fulfillment) && !deliveryRefused ? mode : 'PICKUP';
 
