@@ -36,8 +36,9 @@ export function StickersPage() {
       </div>
       {isVerified ? (
         <>
-          <StickerSheet />
+          {/* The message first: it is what a visitor reads after scanning, so it comes before printing. */}
           {can('business.profile.write') && <MessageCard />}
+          <StickerSheet />
         </>
       ) : (
         <EmptyState icon={<IconQr />} title={t('notYet.title')} body={t('notYet.body')} />
