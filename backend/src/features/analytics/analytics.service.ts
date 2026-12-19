@@ -6,6 +6,7 @@ import { AnalyticsReport, buildReport } from './analytics-report';
 import { AnalyticsQueries } from './analytics.queries';
 import { buildImpact, RegionalImpact } from './impact-report';
 import { ImpactQueries } from './impact.queries';
+import { LiveSales, LiveSalesQueries } from './live-sales.queries';
 import type { ReportWindow } from './report-window';
 
 /** Internal business and community reporting (BE-034, FE-039): authorization first, then one scoped read. */
@@ -15,6 +16,7 @@ export class AnalyticsService {
     private readonly access: AccessService,
     private readonly queries: AnalyticsQueries,
     private readonly impact: ImpactQueries,
+    private readonly live: LiveSalesQueries,
   ) {}
 
   /**
@@ -44,5 +46,11 @@ export class AnalyticsService {
     await this.access.requireRegion(actor, regionId, 'region.analytics.read');
     const { row, days, timezone } = await this.impact.load(regionId, window);
     return buildImpact({ regionId, timezone, window }, row, days);
+  }
+
+  /** The live wall. Same permission as the regional report; shop names and places, never anything about a customer. */
+  async liveSales(actor: Actor, regionId: string): Promise<LiveSales> {
+    await this.access.requireRegion(actor, regionId, 'region.analytics.read');
+    return this.live.load(regionId);
   }
 }
