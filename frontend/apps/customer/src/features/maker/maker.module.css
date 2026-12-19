@@ -1,0 +1,353 @@
+/* Meet the maker: the map is the stage, the family's card rises over it. */
+
+.page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #d8c3a5;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+/* Credits under the language button. */
+.map > div {
+  --map-credits-top: calc(64px + var(--safe-top));
+}
+
+.map :global(.maplibregl-ctrl-top-left) {
+  top: calc(64px + var(--safe-top));
+}
+
+.top {
+  position: absolute;
+  inset-block-start: calc(14px + var(--safe-top));
+  inset-inline: 14px;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.pill {
+  height: 44px;
+  padding-inline: 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--frost);
+  box-shadow: var(--shadow-m);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.pill:lang(ar) {
+  font-family: var(--font-arabic), sans-serif;
+}
+
+.pill:disabled {
+  color: var(--faint);
+}
+
+/* ---------- On the way ---------- */
+
+.flying {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  padding: 8rem 1.5rem calc(2.5rem + var(--safe-bottom));
+  background: linear-gradient(180deg, rgba(20, 21, 23, 0), rgba(20, 21, 23, 0.72));
+  color: #fff;
+}
+
+.flyingTitle {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.flyingShop {
+  margin-block-start: 0.35rem !important;
+  font-size: 1.05rem;
+  opacity: 0.88;
+}
+
+:global(html[dir='rtl']) .flyingTitle,
+:global(html[dir='rtl']) .name {
+  letter-spacing: 0;
+}
+
+/* ---------- The family's card ---------- */
+
+.card {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  max-block-size: 75%;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--surface);
+  box-shadow: 0 -12px 48px rgba(20, 21, 23, 0.22);
+  animation: rise 0.7s var(--ease-out) both;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.scroll {
+  display: grid;
+  gap: 1.15rem;
+  padding: 1.5rem 1.35rem 1.1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 1rem;
+}
+
+.name {
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.otherName {
+  color: var(--muted);
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.otherName:lang(ar) {
+  font-family: var(--font-arabic), sans-serif;
+}
+
+.place {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-block-start: 0.3rem !important;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.place svg {
+  flex: none;
+}
+
+.demo {
+  margin-inline-start: auto;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.quote {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.quote blockquote {
+  margin: 0;
+  font-size: 1.22rem;
+  font-weight: 500;
+  line-height: 1.42;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+.quote blockquote:lang(ar) {
+  font-family: var(--font-arabic), sans-serif;
+  letter-spacing: 0;
+  line-height: 1.7;
+}
+
+.quote .quoteOther {
+  color: var(--muted);
+  font-size: 0.98rem;
+  font-weight: 400;
+}
+
+.quote figcaption {
+  color: var(--green);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+/* ---------- Voice note ---------- */
+
+.voice {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.voiceButton {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 56px;
+  block-size: 56px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.18s var(--ease-out);
+}
+
+.voiceButton:active {
+  transform: scale(0.94);
+}
+
+.voiceButton:disabled {
+  background: var(--faint);
+}
+
+.voiceBody {
+  display: grid;
+  flex: 1;
+  gap: 0.35rem;
+  min-inline-size: 0;
+}
+
+.bars {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 34px;
+}
+
+.bars > span {
+  inline-size: 3.5px;
+  border-radius: 2px;
+  background: #cbcec7;
+}
+
+.bars > [data-on] {
+  background: var(--green);
+}
+
+.voiceLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sample {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* ---------- The product and what to do ---------- */
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding-block-start: 1.1rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.itemPhoto {
+  flex: none;
+  inline-size: 56px;
+  block-size: 56px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+.itemText {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.itemName {
+  font-weight: 600;
+}
+
+.itemHow {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.price {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.actions {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.35rem 1.35rem calc(1.1rem + var(--safe-bottom));
+}
+
+/* ---------- Nothing to show ---------- */
+
+.missing {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.9rem;
+  min-block-size: 100dvh;
+  max-inline-size: 30rem;
+  margin-inline: auto;
+  padding: 2rem 1.5rem;
+}
+
+/* ---------- Desktop: the card stands beside the place ---------- */
+
+@media (min-width: 900px) {
+  .card {
+    inset: 50% 32px auto auto;
+    inline-size: 420px;
+    max-block-size: calc(100dvh - 64px);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-l);
+    transform: translateY(-50%);
+    animation-name: arrive;
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(calc(-50% + 40px));
+    }
+  }
+
+  .flying {
+    padding-inline: 3rem;
+  }
+
+  .flyingTitle {
+    font-size: 3rem;
+  }
+}

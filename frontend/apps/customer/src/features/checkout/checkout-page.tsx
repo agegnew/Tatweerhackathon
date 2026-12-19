@@ -52,6 +52,12 @@ interface SavedCheckout {
   businessId: string;
 }
 
+/** Set when the order starts at home (a sticker on a product): delivery is then the first choice, where the shop offers it. */
+const HOME_ORDER_KEY = 'liwa.checkout.home.v1';
+export function rememberHomeOrder(): void {
+  writeStored('session', HOME_ORDER_KEY, true);
+}
+
 type Step = 'review' | 'pay' | 'confirming';
 
 const PHONE = /^\+?[0-9][0-9 ()-]{5,28}$/;
@@ -113,7 +119,9 @@ export function CheckoutPage() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [serverIssues, setServerIssues] = useState<Record<string, LineIssue>>({});
   const [fieldErrors, setFieldErrors] = useState<{ phone?: string; address?: string }>({});
-  const [mode, setMode] = useState<FulfillmentMode>('PICKUP');
+  const fromHome = useStored<boolean>('session', HOME_ORDER_KEY) === true;
+  const [chosenMode, setMode] = useState<FulfillmentMode | null>(null);
+  const mode: FulfillmentMode = chosenMode ?? (fromHome ? 'MERCHANT_DELIVERY' : 'PICKUP');
   const [deliveryRefused, setDeliveryRefused] = useState(false);
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
@@ -207,6 +215,7 @@ export function CheckoutPage() {
   function finish(paid: Checkout) {
     setLeaving(true);
     clearHeld();
+    writeStored('session', HOME_ORDER_KEY, null);
     writeStored('session', REORDER_NOTES_KEY, null);
     router.replace(`/orders/${paid.orderIds?.[0]}?placed=1`);
     cart.clear();
