@@ -3,3 +3,5 @@
 export { CatalogPage } from './catalog-page';
 export { ProductPage } from './product-page';
 export { CatalogSkeleton } from './catalog-skeleton';
+export { fetchCatalog } from './catalog-api';
+export type { CatalogProduct } from './model';

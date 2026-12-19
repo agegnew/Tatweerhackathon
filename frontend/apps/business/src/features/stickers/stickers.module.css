@@ -1,0 +1,120 @@
+/* Stickers: one per product on screen, A4 sheets of 3 × 4 on paper. Sizes of the sticker are in mm on purpose: the
+   code must be at least 30 mm wide on paper, whatever the screen. */
+
+.products {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.product {
+  display: grid;
+  gap: 0.75rem;
+  align-content: space-between;
+}
+
+.paper {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-s);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.productRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sticker {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  inline-size: 63mm;
+  block-size: 69mm;
+  padding: 2mm 3mm;
+  color: #000;
+  text-align: center;
+  overflow: hidden;
+}
+
+.sticker p {
+  margin: 0;
+}
+
+.sticker .qr {
+  inline-size: 38mm;
+  block-size: 38mm;
+}
+
+.stickerTitle {
+  font-size: 12pt;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.stickerTitle:lang(ar) {
+  font-size: 11pt;
+  line-height: 1.5;
+}
+
+.stickerShop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 2mm;
+  font-size: 8.5pt;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.stickerProduct {
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-size: 7.5pt;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.print {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+
+  .screenOnly {
+    display: none;
+  }
+
+  .print {
+    display: block;
+    background: #fff;
+  }
+
+  .sheet {
+    display: grid;
+    grid-template-columns: repeat(3, 63mm);
+    grid-auto-rows: 69mm;
+    break-after: page;
+  }
+
+  .sheet:last-child {
+    break-after: auto;
+  }
+
+  /* Cut lines. */
+  .sheet > .sticker {
+    outline: 0.2mm dashed #999;
+  }
+}

@@ -668,3 +668,23 @@
     padding: 20px var(--gutter-desktop) 0;
   }
 }
+
+/* ---------- Printing ---------- */
+
+/* Paper gets the page's own content only. */
+@media print {
+  .side,
+  .topbar,
+  .tabbar,
+  .skip {
+    display: none;
+  }
+
+  .app,
+  .column,
+  .main {
+    display: block;
+    min-height: 0;
+    padding: 0 !important;
+  }
+}

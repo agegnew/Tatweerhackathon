@@ -143,6 +143,7 @@ export type SectionId =
   | 'counter'
   | 'catalog'
   | 'seasons'
+  | 'stickers'
   | 'profile'
   | 'branches'
   | 'settings'
@@ -174,6 +175,7 @@ export const SECTIONS: readonly SectionDef[] = [
   { id: 'counter', segment: 'counter', group: 'today', anyOf: ['rewards.redeem', 'visits.verify', 'experiences.verify', 'orders.fulfill'] },
   { id: 'catalog', segment: 'catalog', group: 'shop', anyOf: ['products.read'] },
   { id: 'seasons', segment: 'seasons', group: 'shop', anyOf: ['offers.read'] },
+  { id: 'stickers', segment: 'stickers', group: 'shop', anyOf: ['products.read'] },
   { id: 'profile', segment: 'profile', group: 'shop', anyOf: ['business.read'] },
   { id: 'branches', segment: 'branches', group: 'shop', anyOf: ['branches.read'] },
   { id: 'settings', segment: 'settings', group: 'shop', anyOf: ['business.read'] },
