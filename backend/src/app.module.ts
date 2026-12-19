@@ -41,6 +41,7 @@ import { GuideModule } from './features/guide/guide.module';
 import { VoiceModule } from './features/voice/voice.module';
 import { OrderCallsModule } from './features/order-calls/order-calls.module';
 import { SeasonsModule } from './features/seasons/seasons.module';
+import { MakerNotesModule } from './features/maker-notes/maker-notes.module';
 
 /**
  * Modular monolith root. Each feature module owns its tables and exposes application services;
@@ -111,6 +112,8 @@ import { SeasonsModule } from './features/seasons/seasons.module';
     OrderCallsModule,
     // After Liwa: book ahead with a deposit (Bishara, Tanbeet, champion dates, made to order) and verified awards
     SeasonsModule,
+    // After the trip - Meet the maker: the message behind a product sticker
+    MakerNotesModule,
   ],
 })
 export class AppModule {}
