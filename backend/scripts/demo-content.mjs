@@ -918,6 +918,24 @@ async function ensureProductPhotos(anon) {
   step(added ? `product photos: attached ${added}` : 'product photos: already present');
 }
 
+// ------------------------------------------------------------------------------------------------ 10. home delivery
+// After the trip: the shops whose goods travel well deliver them. Tours and hot food stay pickup only.
+
+const DELIVERING = ['100', '101', '102', '103'].map((n) => `00000000-0000-4000-8000-000000000${n}`);
+const DELIVERY_FEE_MINOR = 2_500;
+
+async function ensureHomeDelivery(anon) {
+  let turnedOn = 0;
+  for (const businessId of DELIVERING) {
+    const path = `/v1/businesses/${businessId}/branches/${branchOf(businessId)}/fulfillment`;
+    if ((await anon.expect(200, 'GET', path)).data.delivery) continue;
+    const owner = await as(ownerEmailOf(businessId));
+    await owner.expect(200, 'PUT', path, { body: { pickup: true, delivery: true, deliveryFeeMinor: DELIVERY_FEE_MINOR } });
+    turnedOn += 1;
+  }
+  step(turnedOn ? `home delivery: on for ${turnedOn} shops (${aed(DELIVERY_FEE_MINOR)})` : 'home delivery: already on');
+}
+
 async function main() {
   console.log(`demo content → ${BASE}`);
   const anon = new Actor('anon');
@@ -932,6 +950,7 @@ async function main() {
   await ensurePosts(anon);
   await ensureProductPhotos(anon);
   await ensureAfterLiwa(anon);
+  await ensureHomeDelivery(anon);
   console.log('\nDEMO CONTENT OK');
 }
 

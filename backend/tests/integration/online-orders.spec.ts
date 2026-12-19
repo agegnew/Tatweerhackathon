@@ -1,7 +1,7 @@
 import { CHECKOUT_EXPIRY_JOB } from '../../src/features/airpay/checkouts.service';
 import { RateLimiter } from '../../src/core/security/rate-limiter.service';
 import { TestClient } from '../support/client';
-import { createBranch } from '../support/factories/identity';
+import { addMember, createBranch, createUser } from '../support/factories/identity';
 import { offerInput, orderIntent, prepareOrder, publishOffer, setFulfillmentOptions, usagesOf } from '../support/factories/offers';
 import {
   ageCheckout,
@@ -193,6 +193,78 @@ describe('BE-025 after-visit single-merchant online ordering', () => {
       expect(reaccepted.body.data.checkout.money.totalMinor).toBe(5000);
       // Someone else's quote is not addressable.
       expect((await prepareOrder(await newCustomer(t), orderIntent(q, { acceptedQuoteId: reaccepted.body.data.quoteId }))).status).toBe(404);
+    });
+  });
+
+  // ============================================================================================== branch options
+  describe('branch fulfillment options', () => {
+    const path = (s: SaleSetup) => `/v1/businesses/${s.businessId}/branches/${s.branchId}/fulfillment`;
+
+    it('a branch offers pickup only until its owner turns delivery on; a delivery order then carries the fee', async () => {
+      const s = await createSaleSetup(t, { stock: 10 });
+      const visitor = t.client();
+      const before = await visitor.get(path(s));
+      expect(before.status).toBe(200);
+      expect(before.body.data).toEqual({ pickup: true, delivery: false, deliveryFeeMinor: 0 });
+
+      const saved = await s.merchant.put(path(s), { pickup: true, delivery: true, deliveryFeeMinor: 2500 });
+      expect(saved.status).toBe(200);
+      expect(saved.body.data).toEqual({ pickup: true, delivery: true, deliveryFeeMinor: 2500 });
+      expect((await visitor.get(path(s))).body.data).toEqual({ pickup: true, delivery: true, deliveryFeeMinor: 2500 });
+      expect(await count(`SELECT 1 FROM audit_events WHERE action = 'branch.fulfillment.updated' AND resource_id = $1`, [s.branchId])).toBe(1);
+
+      const customer = await newCustomer(t);
+      const ordered = await prepareOrder(customer, orderIntent(s, { fulfillment: { mode: 'MERCHANT_DELIVERY', address: ADDRESS, contactPhone: PHONE } }));
+      expect(ordered.status).toBe(201);
+      expect(ordered.body.data.checkout.money).toMatchObject({ subtotalMinor: 4500, deliveryMinor: 2500, totalMinor: 7000 });
+
+      // Turning it off again closes delivery for new orders.
+      expect((await s.merchant.put(path(s), { pickup: true, delivery: false, deliveryFeeMinor: 2500 })).status).toBe(200);
+      const off = await prepareOrder(customer, orderIntent(s, { fulfillment: { mode: 'MERCHANT_DELIVERY', address: ADDRESS, contactPhone: PHONE } }));
+      expect(off.status).toBe(422);
+    });
+
+    it('rejects a branch with no way to get the order, bad fees and unknown fields', async () => {
+      const s = await createSaleSetup(t);
+      const put = async (body: unknown) => (await s.merchant.put(path(s), body)).status;
+      expect(await put({ pickup: false, delivery: false, deliveryFeeMinor: 0 })).toBe(400);
+      expect(await put({ pickup: true, delivery: true, deliveryFeeMinor: -1 })).toBe(400);
+      expect(await put({ pickup: true, delivery: true, deliveryFeeMinor: 12.5 })).toBe(400);
+      expect(await put({ pickup: true, delivery: true, deliveryFeeMinor: 100_001 })).toBe(400);
+      expect(await put({ pickup: true, delivery: true, deliveryFeeMinor: 0, area: 'Dubai' })).toBe(400);
+      expect(await count(`SELECT 1 FROM branch_fulfillment_options WHERE branch_id = $1`, [s.branchId])).toBe(0);
+    });
+
+    it('only a member who manages that branch can change it', async () => {
+      const s = await createSaleSetup(t);
+      const other = await createSaleSetup(t);
+      const second = await createBranch(t.db, { businessId: s.businessId, regionId: s.regionId });
+      const body = { pickup: true, delivery: true, deliveryFeeMinor: 1000 };
+      expect((await (await newGuest(t)).put(path(s), body)).status).toBe(401);
+      expect((await (await newCustomer(t)).put(path(s), body)).status).toBe(404);
+      expect((await other.merchant.put(path(s), body)).status).toBe(404);
+      expect((await (await newStaff(t, s)).put(path(s), body)).status).toBe(403);
+      // A manager who may edit locations, but only the second one.
+      const manager = await createUser(t.db);
+      await addMember(t.db, { businessId: s.businessId, userId: manager.id, role: 'MANAGER', permissions: ['branches.write'], allBranches: false, branchIds: [second.id] });
+      const elsewhere = await t.client().actAs(manager.id);
+      expect((await elsewhere.put(path(s), body)).status).toBe(403);
+      expect((await elsewhere.put(`/v1/businesses/${s.businessId}/branches/${second.id}/fulfillment`, body)).status).toBe(200);
+      // Another shop's branch under this shop's address is not found.
+      expect((await s.merchant.put(`/v1/businesses/${s.businessId}/branches/${other.branchId}/fulfillment`, body)).status).toBe(404);
+      await t.db.exec(`UPDATE businesses SET status = 'ARCHIVED' WHERE id = $1`, [other.businessId]);
+      expect((await other.merchant.put(path(other), body)).status).toBe(409);
+    });
+
+    it('is public only for an active branch of a verified shop', async () => {
+      const s = await createSaleSetup(t);
+      const visitor = t.client();
+      const closed = await createBranch(t.db, { businessId: s.businessId, regionId: s.regionId, status: 'CLOSED' });
+      expect((await visitor.get(`/v1/businesses/${s.businessId}/branches/${closed.id}/fulfillment`)).status).toBe(404);
+      await t.db.exec(`UPDATE businesses SET status = 'SUSPENDED' WHERE id = $1`, [s.businessId]);
+      expect((await visitor.get(path(s))).status).toBe(404);
+      // The shop itself still reads what it saved.
+      expect((await s.merchant.get(`/v1/businesses/${s.businessId}/management/branches/${s.branchId}/fulfillment`)).status).toBe(200);
     });
   });
 

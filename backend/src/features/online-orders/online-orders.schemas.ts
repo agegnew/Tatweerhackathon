@@ -44,6 +44,12 @@ export const OrderIntentInputSchema = z
   });
 export type OrderIntentInput = z.infer<typeof OrderIntentInputSchema>;
 
+/** What a branch offers online: at least one way to get the order, and a flat delivery fee of at most AED 1,000. */
+export const FulfillmentOptionsSchema = z
+  .strictObject({ pickup: z.boolean(), delivery: z.boolean(), deliveryFeeMinor: z.number().int().min(0).max(100_000) })
+  .refine((v) => v.pickup || v.delivery, { message: 'Choose pickup, delivery or both', path: ['pickup'] });
+export type FulfillmentOptions = z.infer<typeof FulfillmentOptionsSchema>;
+
 /** OpenAPI OrderIntent: a payable checkout and its quote — never an unpaid merchant order. */
 export interface OrderIntentDto {
   checkout: CheckoutDto;
