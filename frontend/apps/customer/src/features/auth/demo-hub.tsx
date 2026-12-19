@@ -2,12 +2,12 @@
 
 // Every demo account on one screen, grouped by app: Visitor, Business, Admin. A tap signs in right here (the demo
 // server replaces whatever session the browser had), then opens that account's app, so switching roles always works,
-// whoever was signed in before.
+// whoever was signed in before. The admin group also opens the live wall (the festival's big screen) in one tap.
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { defineMessages, useLocale, useT } from '@liwa/i18n';
 import { api, errorMessage, resetCsrf } from '@/core/api';
-import { IconChevronRight, IconExplore, IconShield, IconStore } from '@/core/ui/icons';
+import { IconChevronRight, IconExplore, IconPlay, IconShield, IconStore } from '@/core/ui/icons';
 import s from './demo-hub.module.css';
 
 const copy = defineMessages({
@@ -19,7 +19,7 @@ const copy = defineMessages({
     group: {
       visitor: { title: 'Visitor', tag: 'Explore, order, collect stamps' },
       business: { title: 'Business', tag: 'Sell, orders, products' },
-      admin: { title: 'Admin', tag: 'Verify, moderate, impact' },
+      admin: { title: 'Admin', tag: 'Verify, impact, live wall' },
     },
     role: {
       visitor: 'Visitor',
@@ -27,6 +27,7 @@ const copy = defineMessages({
       owner: 'Owner',
       cashier: 'Cashier',
       admin: 'Region admin',
+      wall: 'Big screen',
     },
     opening: 'Signing in…',
     oneAtATime: 'One account at a time',
@@ -40,7 +41,7 @@ const copy = defineMessages({
     group: {
       visitor: { title: 'الزائر', tag: 'استكشف واطلب واجمع الأختام' },
       business: { title: 'الأعمال', tag: 'البيع والطلبات والمنتجات' },
-      admin: { title: 'الإدارة', tag: 'التحقق والإشراف والأثر' },
+      admin: { title: 'الإدارة', tag: 'التحقق والأثر والشاشة المباشرة' },
     },
     role: {
       visitor: 'زائر',
@@ -48,6 +49,7 @@ const copy = defineMessages({
       owner: 'المالك',
       cashier: 'كاشير',
       admin: 'مشرف المنطقة',
+      wall: 'الشاشة الكبيرة',
     },
     opening: 'جارٍ الدخول…',
     oneAtATime: 'حساب واحد في كل مرة',
@@ -56,13 +58,16 @@ const copy = defineMessages({
 });
 
 type Group = 'visitor' | 'business' | 'admin';
-type Role = 'visitor' | 'newVisitor' | 'owner' | 'cashier' | 'admin';
+type Role = 'visitor' | 'newVisitor' | 'owner' | 'cashier' | 'admin' | 'wall';
 type Text = { en: string; ar: string };
 interface DemoAccount {
   account: string;
   name: Text;
   role: Role;
   place?: Text;
+  /** Opens this page instead of the group's app (the live wall signs in as the region admin). */
+  home?: string;
+  icon?: ReactNode;
 }
 
 /** The seeded demo identities (`<account>@example.invalid`) and the app each one opens. */
@@ -92,7 +97,10 @@ const GROUPS: ReadonlyArray<{ id: Group; home: string; icon: ReactNode; accounts
     id: 'admin',
     home: '/admin',
     icon: <IconShield size={22} />,
-    accounts: [{ account: 'operator', name: { en: 'Fatima', ar: 'فاطمة' }, role: 'admin', place: { en: 'Al Dhafra', ar: 'الظفرة' } }],
+    accounts: [
+      { account: 'operator', name: { en: 'Fatima', ar: 'فاطمة' }, role: 'admin', place: { en: 'Al Dhafra', ar: 'الظفرة' } },
+      { account: 'operator', name: { en: 'Live wall', ar: 'الشاشة المباشرة' }, role: 'wall', place: { en: 'Al Dhafra', ar: 'الظفرة' }, home: '/wall', icon: <IconPlay size={20} /> },
+    ],
   },
 ];
 
@@ -102,8 +110,8 @@ export function DemoHub() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
 
-  async function signIn(account: string, home: string) {
-    setBusy(account);
+  async function signIn(row: string, account: string, home: string) {
+    setBusy(row);
     setError('');
     try {
       await api.post('/dev/demo-sessions', { account });
@@ -153,28 +161,31 @@ export function DemoHub() {
               </span>
             </div>
             <ul className={s.list}>
-              {g.accounts.map((d) => (
-                <li key={d.account}>
+              {g.accounts.map((d) => {
+                const row = `${d.account}:${d.home ?? g.home}`;
+                return (
+                <li key={row}>
                   <button
                     type="button"
                     className={s.account}
                     disabled={busy !== null}
-                    aria-busy={busy === d.account}
-                    onClick={() => void signIn(d.account, g.home)}
+                    aria-busy={busy === row}
+                    onClick={() => void signIn(row, d.account, d.home ?? g.home)}
                   >
                     <span className={s.avatar} aria-hidden="true">
-                      {d.name[locale].slice(0, 1)}
+                      {d.icon ?? d.name[locale].slice(0, 1)}
                     </span>
                     <span className={s.accountText}>
                       <span className={s.name}>{d.name[locale]}</span>
                       <span className={s.sub}>
-                        {busy === d.account ? t('opening') : d.place ? `${t(`role.${d.role}`)} · ${d.place[locale]}` : t(`role.${d.role}`)}
+                        {busy === row ? t('opening') : d.place ? `${t(`role.${d.role}`)} · ${d.place[locale]}` : t(`role.${d.role}`)}
                       </span>
                     </span>
                     <IconChevronRight size={18} className={s.go} />
                   </button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </section>
         ))}
