@@ -4,10 +4,11 @@
 // (festival, tanbeet, Ramadan and Eid, Bishara, the Dates Festival, weddings, the October auction), the chips filter
 // what can be booked now across every farm and maker, and the champions are the official festival results.
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useLocale, useT } from '@liwa/i18n';
 import { ICON_FLIP_RTL, IconChevronRight, IconExternal, IconTrophy } from '@/core/ui/icons';
 import u from '@/core/ui/ui.module.css';
+import { useNow } from '@/core/use-countdown';
 import { BackLink, ErrorNote, Skeletons } from '@/features/discovery';
 import { KindArt } from './art';
 import { BookSheet } from './book-sheet';
@@ -49,7 +50,8 @@ export function HarvestPage() {
   const offers = useOpenOffers();
   const awards = useAwards();
   const mine = (useMyBookings().data?.data ?? []).filter(activeBooking);
-  const now = useMemo(() => currentMoment(new Date()), []);
+  const nowMs = useNow();
+  const now = nowMs === null ? null : currentMoment(new Date(nowMs));
   const all = offers.data?.data ?? [];
   const shown = kind ? all.filter((o) => o.kind === kind) : all;
   const counts = new Map(KINDS.map((k) => [k, all.filter((o) => o.kind === k && o.bookable).length]));

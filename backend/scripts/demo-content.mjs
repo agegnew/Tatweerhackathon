@@ -352,6 +352,201 @@ async function ensureCampaign(anon) {
   );
 }
 
+// ------------------------------------------------------------------------------------------------ 10. After Liwa
+// Book ahead (migration 0660): the official 2026 results as verified badges (entered by the community admin), each
+// farm's and maker's season (Bishara, Tanbeet, champion dates for Ramadan, Talli and Sadu made to order), and a few
+// visitor bookings so the visitor app and the merchant's "Book ahead" screen both have a season in motion.
+
+const RESULTS_URL = 'https://www.wam.ae/en/article/c1dski4-22nd-edition-liwa-dates-festival-successfully';
+const LIWA_DATES_FESTIVAL = { en: 'Liwa Dates Festival', ar: 'مهرجان ليوا للرطب' };
+const AWARDS = [
+  { businessId: '00000000-0000-4000-8000-000000000100', category: { en: 'Khalas', ar: 'خلاص' }, place: 1 },
+  { businessId: '00000000-0000-4000-8000-000000000100', category: { en: 'Dabbas', ar: 'دباس' }, place: 3 },
+];
+
+const SEASON_OFFERS = [
+  {
+    businessId: '00000000-0000-4000-8000-000000000100',
+    kind: 'BISHARA',
+    title: { en: 'Bishara: the first Khalas rutab', ar: 'البشارة: أول رطب الخلاص' },
+    unit: { en: '1 kg gift basket', ar: 'سلة هدية ١ كغ' },
+    variety: 'Khalas',
+    priceMinor: 18_000,
+    depositMinor: 5_000,
+    capacity: 40,
+    maxPerBooking: 6,
+    windowStart: '2027-05-25',
+    windowEnd: '2027-06-25',
+  },
+  {
+    businessId: '00000000-0000-4000-8000-000000000100',
+    kind: 'TANBEET',
+    title: { en: 'Tanbeet kit for your home palm', ar: 'عدّة تنبيت لنخلتك في البيت' },
+    unit: { en: '3 fresh pollen spathes', ar: '٣ طلع طازجة' },
+    priceMinor: 9_500,
+    depositMinor: 3_000,
+    capacity: 60,
+    maxPerBooking: 4,
+    windowStart: '2027-02-01',
+    windowEnd: '2027-03-10',
+  },
+  {
+    businessId: '00000000-0000-4000-8000-000000000100',
+    kind: 'CHAMPION',
+    award: 'Khalas',
+    title: { en: 'Champion Khalas for Ramadan', ar: 'خلاص الأبطال لرمضان' },
+    unit: { en: '2 kg box', ar: 'علبة ٢ كغ' },
+    variety: 'Khalas',
+    priceMinor: 22_000,
+    depositMinor: 6_000,
+    capacity: 50,
+    maxPerBooking: 6,
+    windowStart: '2027-02-01',
+    windowEnd: '2027-03-05',
+  },
+  {
+    businessId: '00000000-0000-4000-8000-000000000100',
+    kind: 'BISHARA',
+    title: { en: 'Bishara: the first Naghal rutab', ar: 'البشارة: أول رطب النغال' },
+    unit: { en: '1 kg gift basket', ar: 'سلة هدية ١ كغ' },
+    variety: 'Naghal',
+    priceMinor: 15_000,
+    depositMinor: 4_000,
+    capacity: 30,
+    maxPerBooking: 6,
+    windowStart: '2027-05-18',
+    windowEnd: '2027-06-15',
+  },
+  {
+    businessId: '00000000-0000-4000-8000-000000000100',
+    kind: 'CHAMPION',
+    award: 'Dabbas',
+    title: { en: 'Champion Dabbas for Ramadan', ar: 'دبّاس الأبطال لرمضان' },
+    unit: { en: '2 kg box', ar: 'علبة ٢ كغ' },
+    variety: 'Dabbas',
+    priceMinor: 16_000,
+    depositMinor: 4_000,
+    capacity: 30,
+    maxPerBooking: 6,
+    windowStart: '2027-02-01',
+    windowEnd: '2027-03-05',
+  },
+  {
+    businessId: '00000000-0000-4000-8000-000000000101',
+    kind: 'MADE_TO_ORDER',
+    title: { en: 'Talli trim made for Eid', ar: 'تلي مصنوع للعيد' },
+    unit: { en: 'One abaya trim', ar: 'حاشية عباءة واحدة' },
+    priceMinor: 45_000,
+    depositMinor: 15_000,
+    capacity: 8,
+    maxPerBooking: 2,
+    windowStart: '2027-01-10',
+    windowEnd: '2027-03-06',
+    occasions: ['EID_AL_FITR', 'OTHER'],
+  },
+  {
+    businessId: '00000000-0000-4000-8000-000000000101',
+    kind: 'MADE_TO_ORDER',
+    title: { en: 'Al Sadu set for a wedding', ar: 'طقم سدو للعرس' },
+    unit: { en: 'Cushion set of 4', ar: 'طقم ٤ مساند' },
+    priceMinor: 120_000,
+    depositMinor: 40_000,
+    capacity: 6,
+    maxPerBooking: 1,
+    windowStart: '2027-03-15',
+    windowEnd: '2027-09-30',
+    occasions: ['WEDDING', 'EID_AL_ADHA'],
+  },
+];
+
+/** Visitor bookings: [visitorKey, offer title, body]. */
+const SEASON_BOOKINGS = [
+  [
+    'visitor',
+    'Bishara: the first Khalas rutab',
+    {
+      quantity: 2,
+      paymentMethod: 'APPLE_PAY',
+      recipients: [
+        { name: 'Umm Khalid', city: 'AL_AIN', phone: '+971 50 000 0101' },
+        { name: 'Saeed', city: 'ABU_DHABI' },
+      ],
+      giftMessage: 'The first rutab of the season, from Liwa.',
+    },
+  ],
+  ['visitor', 'Tanbeet kit for your home palm', { quantity: 1, paymentMethod: 'APPLE_PAY' }],
+  ['visitor', 'Talli trim made for Eid', { quantity: 1, paymentMethod: 'APPLE_PAY', occasion: 'EID_AL_FITR', dueDate: '2027-03-04', note: 'Gold and green, for my daughter' }],
+  ['visitor2', 'Bishara: the first Khalas rutab', { quantity: 1, paymentMethod: 'GOOGLE_PAY', recipients: [{ name: 'Hamad', city: 'DUBAI' }] }],
+  ['visitor2', 'Champion Khalas for Ramadan', { quantity: 2, paymentMethod: 'PROVIDER_CARD' }],
+  ['visitor3', 'Tanbeet kit for your home palm', { quantity: 2, paymentMethod: 'APPLE_PAY' }],
+  ['visitor3', 'Al Sadu set for a wedding', { quantity: 1, paymentMethod: 'APPLE_PAY', occasion: 'WEDDING', dueDate: '2027-06-20', note: 'Red and black, our family pattern' }],
+];
+
+async function ensureAfterLiwa(anon) {
+  // 1. Official results, by the community admin.
+  const admin = await as(operatorEmail);
+  const current = await admin.expect(200, 'GET', `/v1/admin/regions/${REGION_ID}/awards`);
+  const awardIds = new Map();
+  let entered = 0;
+  for (const a of AWARDS) {
+    const found = current.data.find((x) => !x.revokedAt && x.businessId === a.businessId && x.category.en === a.category.en && x.seasonYear === 2026);
+    if (found) {
+      awardIds.set(`${a.businessId}:${a.category.en}`, found.id);
+      continue;
+    }
+    const created = await admin.expect(201, 'POST', `/v1/admin/regions/${REGION_ID}/awards`, {
+      body: { businessId: a.businessId, competition: LIWA_DATES_FESTIVAL, category: a.category, place: a.place, seasonYear: 2026, sourceUrl: RESULTS_URL },
+    });
+    awardIds.set(`${a.businessId}:${a.category.en}`, created.data.id);
+    entered += 1;
+  }
+
+  // 2. Each shop's season.
+  const offerIds = new Map();
+  let opened = 0;
+  for (const o of SEASON_OFFERS) {
+    const owner = await as(ownerEmailOf(o.businessId));
+    const mine = await owner.expect(200, 'GET', `/v1/businesses/${o.businessId}/management/season-offers`);
+    const existing = mine.data.find((x) => x.title.en === o.title.en && x.status !== 'CLOSED');
+    if (existing) {
+      offerIds.set(o.title.en, { id: existing.id, businessId: o.businessId });
+      continue;
+    }
+    const { award, businessId, ...body } = o;
+    const created = await owner.expect(201, 'POST', `/v1/businesses/${businessId}/season-offers`, {
+      body: { ...body, ...(award ? { awardId: awardIds.get(`${businessId}:${award}`) } : {}) },
+    });
+    offerIds.set(o.title.en, { id: created.data.id, businessId: o.businessId });
+    opened += 1;
+  }
+
+  // 3. Visitors book (once per visitor and offer).
+  let booked = 0;
+  for (const [key, title, body] of SEASON_BOOKINGS) {
+    const visitor = await as(emailOf(key));
+    const offer = offerIds.get(title);
+    const mine = await visitor.expect(200, 'GET', '/v1/me/season-bookings');
+    if (mine.data.some((b) => b.offer.id === offer.id)) continue;
+    await visitor.expect(201, 'POST', `/v1/season-offers/${offer.id}/bookings`, { body });
+    booked += 1;
+  }
+
+  // 4. The maker accepts the Eid Talli order and shares the halfway photo.
+  const talli = offerIds.get('Talli trim made for Eid');
+  const maker = await as(ownerEmailOf(talli.businessId));
+  const orders = await maker.expect(200, 'GET', `/v1/businesses/${talli.businessId}/management/season-bookings?offerId=${talli.id}`);
+  for (const b of orders.data.filter((x) => x.status === 'BOOKED')) {
+    await maker.expect(200, 'POST', `/v1/businesses/${talli.businessId}/season-bookings/${b.id}/accept`, {
+      body: { madeBy: 'Shamsa with her granddaughter Maitha', note: 'We start this week, in your colours.' },
+    });
+    await maker.expect(200, 'POST', `/v1/businesses/${talli.businessId}/season-bookings/${b.id}/progress`, {
+      body: { photoUrl: '/photos/weaving.jpg', note: 'Half the trim is done.' },
+    });
+  }
+  const open = await anon.expect(200, 'GET', '/v1/season-offers?limit=50');
+  step(`after Liwa: ${entered} results entered, ${opened} offers opened, ${booked} bookings (${open.data.length} open to book)`);
+}
+
 // ------------------------------------------------------------------------------------------------ main
 
 // ------------------------------------------------------------------------------------------------ 5. reviews
@@ -736,6 +931,7 @@ async function main() {
   await ensureEvents(anon);
   await ensurePosts(anon);
   await ensureProductPhotos(anon);
+  await ensureAfterLiwa(anon);
   console.log('\nDEMO CONTENT OK');
 }
 

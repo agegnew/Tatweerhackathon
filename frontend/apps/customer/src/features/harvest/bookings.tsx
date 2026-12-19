@@ -37,7 +37,6 @@ function statusTone(b: SeasonBooking): string {
 }
 
 export function BookingRow({ booking }: { booking: SeasonBooking }) {
-  const t = useT(harvestCopy);
   const f = useFormat();
   const { locale } = useLocale();
   const status = useStatusText();
@@ -48,13 +47,11 @@ export function BookingRow({ booking }: { booking: SeasonBooking }) {
       <KindMark kind={booking.offer.kind} />
       <span className={s.bookingRowText}>
         <span className={s.bookingRowTitle}>{localized(booking.offer.title, locale)}</span>
-        <span className={`${u.caption} ${u.muted}`}>
-          {localized(booking.offer.business.name, locale)} · {when}
+        <span className={s.bookingRowShop}>{localized(booking.offer.business.name, locale)}</span>
+        <span className={s.bookingRowMeta}>
+          <span className={`${s.status} ${statusTone(booking)}`}>{status(booking)}</span>
+          <span className={`${u.caption} ${u.muted}`}>{when}</span>
         </span>
-      </span>
-      <span className={s.bookingRowSide}>
-        <span className={`${s.status} ${statusTone(booking)}`}>{status(booking)}</span>
-        <span className={`${u.caption} ${u.muted}`}>{t('card.now', { amount: f.money(booking.depositMinor) })}</span>
       </span>
       <IconChevronRight size={18} className={ICON_FLIP_RTL} />
     </Link>

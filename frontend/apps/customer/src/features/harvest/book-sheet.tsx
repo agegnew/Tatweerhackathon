@@ -7,7 +7,7 @@
 // The deposit goes through the AirPay simulator (like every payment in the demo); the rest is paid on delivery.
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFormat, useLocale, useT } from '@liwa/i18n';
 import { api, ApiError, errorMessage } from '@/core/api';
 import { useSession } from '@/core/session';
@@ -92,6 +92,18 @@ function BookFlow({ offer, onClose }: { offer: SeasonOffer; onClose: () => void 
   const [error, setError] = useState('');
   const [tried, setTried] = useState(false);
   const [booking, setBooking] = useState<SeasonBooking | null>(null);
+  // The Sheet must mount closed and then open (as every other sheet does): mounted already open, React's dev
+  // re-run of effects closes the <dialog>, and that close event would dismiss the sheet at once.
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setShown(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  // Each step starts at its top (the details step can be scrolled far down when the visitor taps Continue).
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    top.current?.scrollIntoView({ block: 'start' });
+  }, [step]);
 
   function go(next: Step) {
     setError('');
@@ -204,7 +216,7 @@ function BookFlow({ offer, onClose }: { offer: SeasonOffer; onClose: () => void 
     );
   } else if (step === 'details' && kind === 'BISHARA') {
     body = (
-      <div className={s.sheetBody}>
+      <div className={s.sheetBody} ref={top}>
         {header}
         <section className={s.block} aria-labelledby="who-title">
           <div className={s.blockHead}>
@@ -257,6 +269,7 @@ function BookFlow({ offer, onClose }: { offer: SeasonOffer; onClose: () => void 
                           dir="ltr"
                           onChange={(e) => setPerson(p.key, { phone: e.target.value.replace(/[^\d+ ]/g, '') })}
                         />
+                        <span className={`${u.caption} ${u.muted}`}>{t('sheet.phoneHint')}</span>
                       </label>
                     </div>
                   </div>
@@ -290,7 +303,6 @@ function BookFlow({ offer, onClose }: { offer: SeasonOffer; onClose: () => void 
               {t('sheet.forMe')}
             </label>
           </div>
-          <span className={`${u.caption} ${u.muted}`}>{t('sheet.phoneHint')}</span>
           {tried && !peopleValid && <p className={s.formError}>{t('sheet.nameNeeded')}</p>}
         </section>
         <section className={s.block}>
@@ -317,7 +329,7 @@ function BookFlow({ offer, onClose }: { offer: SeasonOffer; onClose: () => void 
     );
   } else if (step === 'details') {
     body = (
-      <div className={s.sheetBody}>
+      <div className={s.sheetBody} ref={top}>
         {header}
         <section className={s.block} aria-labelledby="occasion-title">
           <h3 id="occasion-title" className={u.h3}>
@@ -366,7 +378,7 @@ function BookFlow({ offer, onClose }: { offer: SeasonOffer; onClose: () => void 
     );
   } else {
     body = (
-      <div className={s.sheetBody}>
+      <div className={s.sheetBody} ref={top}>
         {header}
         {!hasDetails && (
           <section className={s.block}>
@@ -451,7 +463,7 @@ function BookFlow({ offer, onClose }: { offer: SeasonOffer; onClose: () => void 
   }
 
   return (
-    <Sheet open onClose={onClose} title={step === 'done' ? t('sheet.done') : localized(offer.title, locale)} footer={footer} dismissible={!busy} variant="side" className={s.sheet}>
+    <Sheet open={shown} onClose={onClose} title={localized(offer.title, locale)} footer={footer} dismissible={!busy} variant="side" className={s.sheet}>
       {body}
     </Sheet>
   );
