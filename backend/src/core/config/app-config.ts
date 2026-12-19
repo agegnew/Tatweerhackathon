@@ -91,6 +91,12 @@ export const EnvSchema = z.object({
   TWILIO_ACCOUNT_SID: z.string().default(''),
   TWILIO_AUTH_TOKEN: z.string().default(''),
   TWILIO_FROM_NUMBER: z.string().default(''),
+  /**
+   * Twilio's new trial accounts fetch custom TwiML through their own proxy (User-Agent TwilioProxy), which sends no
+   * X-Twilio-Signature. When true, a call webhook WITHOUT the header is accepted on its one-time 256-bit token alone;
+   * a header that is present must still be valid. Keep false on a paid account.
+   */
+  TWILIO_TRIAL_UNSIGNED_WEBHOOKS: bool.default(false),
   /** Spoken replies per client IP per hour; 0 turns server voice off. */
   VOICE_SPEECH_PER_IP_PER_HOUR: z.coerce.number().int().min(0).max(100_000).default(300),
   AI_GUIDE_PROVIDER: z.enum(['disabled', 'anthropic']).default('disabled'),

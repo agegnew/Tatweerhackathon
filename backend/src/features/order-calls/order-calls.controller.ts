@@ -49,7 +49,10 @@ export class OrderCallWebhooksController {
   private verify(req: Request): void {
     const url = `${this.calls.publicBase}${req.originalUrl}`;
     const params = Object.fromEntries(Object.entries((req.body ?? {}) as Record<string, unknown>).map(([k, v]) => [k, String(v)]));
-    if (!validTwilioSignature(this.calls.authToken, url, params, req.header('x-twilio-signature'))) throw Errors.forbidden('Bad signature');
+    const header = req.header('x-twilio-signature');
+    // Trial accounts: Twilio's TwiML proxy sends no signature; the one-time token in the path is then the only key.
+    if (header === undefined && this.calls.acceptsUnsigned) return;
+    if (!validTwilioSignature(this.calls.authToken, url, params, header)) throw Errors.forbidden('Bad signature');
   }
 
   private send(res: Response, xml: string): void {
