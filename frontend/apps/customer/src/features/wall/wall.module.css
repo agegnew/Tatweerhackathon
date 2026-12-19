@@ -1,0 +1,542 @@
+/* The live wall. Sizes are in em on a font size that follows the screen width, so a TV, a projector and a laptop show
+   the same picture. */
+
+.wall {
+  --gold: #ffd48a;
+  --ember: #ffab3d;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(90% 80% at 60% 45%, #221a2b, #08080f 80%);
+  color: #fff;
+  font-size: clamp(11px, 1.05vw, 44px);
+  line-height: 1.3;
+}
+
+/* ---------- Map ---------- */
+
+/* `.map > .canvas`: stronger than the map library's own `position: relative` on the same element. */
+.map,
+.map > .canvas,
+.shade,
+.arc {
+  position: absolute;
+  inset: 0;
+}
+
+.map {
+  opacity: 0;
+  transition: opacity 1.6s var(--ease-out);
+}
+
+/* The library also sets a 12px font on its box; shops and labels follow the wall's size. */
+.map > .canvas {
+  font: inherit;
+}
+
+.map[data-ready] {
+  opacity: 1;
+}
+
+.canvas :global(canvas) {
+  filter: contrast(1.45) brightness(0.8) saturate(1.3);
+}
+
+.shade {
+  background:
+    linear-gradient(90deg, rgba(7, 9, 20, 0.9), rgba(7, 9, 20, 0.5) 28%, transparent 48%),
+    radial-gradient(120% 100% at 60% 55%, transparent 45%, rgba(5, 6, 15, 0.8));
+}
+
+:global(html[dir='rtl']) .shade {
+  background:
+    linear-gradient(270deg, rgba(7, 9, 20, 0.9), rgba(7, 9, 20, 0.5) 28%, transparent 48%),
+    radial-gradient(120% 100% at 40% 55%, transparent 45%, rgba(5, 6, 15, 0.8));
+}
+
+.arc {
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  fill: none;
+  stroke-linecap: round;
+  overflow: visible;
+}
+
+.arcGlow {
+  stroke: #ff9d2e;
+  stroke-width: 18;
+  opacity: 0.28;
+  filter: blur(7px);
+}
+
+.arcLine {
+  stroke: var(--gold);
+  stroke-width: 4;
+}
+
+.spark {
+  fill: #fff6e0;
+  filter: drop-shadow(0 0 10px var(--ember));
+}
+
+/* ---------- Shops on the ground ---------- */
+
+.shop {
+  --size: 2.9em;
+  position: relative;
+  inline-size: var(--size);
+  block-size: calc(var(--size) + 0.5em);
+}
+
+.shop[data-now] {
+  z-index: 5;
+}
+
+.shop img {
+  position: relative;
+  display: block;
+  inline-size: var(--size);
+  block-size: var(--size);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  object-fit: cover;
+  filter: brightness(0.55) saturate(0.7);
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.6s var(--ease-spring),
+    filter 0.6s,
+    border-color 0.6s,
+    box-shadow 0.6s;
+}
+
+.shop[data-lit] img {
+  border-color: var(--gold);
+  filter: none;
+  box-shadow: 0 0 1.4em rgba(255, 171, 61, 0.55);
+}
+
+.shop[data-now] img {
+  transform: scale(1.75);
+  box-shadow: 0 0 2.6em var(--ember);
+}
+
+/* Light on the sand around the shop: flat circles, as seen from the tilted camera. */
+.glow,
+.ring {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.glow {
+  inline-size: 11em;
+  block-size: 5em;
+  margin-inline-start: -5.5em;
+  margin-block-end: -2.5em;
+  background: radial-gradient(closest-side, rgba(255, 226, 166, 0.95), rgba(255, 171, 61, 0.6) 30%, rgba(255, 138, 30, 0));
+  transform: scale(0.6);
+  transition:
+    opacity 0.8s,
+    transform 0.8s var(--ease-out);
+}
+
+.shop[data-lit] .glow {
+  opacity: 0.5;
+}
+
+.shop[data-now] .glow {
+  opacity: 1;
+  transform: scale(1.9);
+}
+
+.ring {
+  inline-size: 24em;
+  block-size: 11em;
+  margin-inline-start: -12em;
+  margin-block-end: -5.5em;
+  border: 2px solid var(--gold);
+  transform: scale(0.1);
+}
+
+.shop[data-now] .ring {
+  animation: ripple 2.1s var(--ease-out) both;
+}
+
+.shop[data-now] .ring:nth-child(3) {
+  animation-delay: 0.35s;
+}
+
+.shop[data-now] .ring:nth-child(4) {
+  animation-delay: 0.7s;
+}
+
+@keyframes ripple {
+  from {
+    opacity: 0.95;
+    transform: scale(0.1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.shopLabel {
+  position: absolute;
+  inset-block-end: calc(100% + 2.6em);
+  inset-inline-start: 50%;
+  display: grid;
+  padding: 0.5em 1em;
+  border-radius: 0.9em;
+  background: rgba(9, 9, 18, 0.72);
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 0.8em);
+  transition:
+    opacity 0.35s,
+    transform 0.5s var(--ease-out);
+}
+
+:global(html[dir='rtl']) .shopLabel {
+  transform: translate(50%, 0.8em);
+}
+
+.shopLabel b {
+  font-size: 1.35em;
+  font-weight: 600;
+}
+
+.shopLabel small {
+  color: var(--gold);
+  font-size: 1.6em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.shop[data-now] .shopLabel {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+:global(html[dir='rtl']) .shop[data-now] .shopLabel {
+  transform: translate(50%, 0);
+}
+
+/* ---------- Numbers ---------- */
+
+.numbers {
+  position: absolute;
+  inset-block-start: 2.8em;
+  inset-inline-start: 3em;
+  max-inline-size: 34em;
+}
+
+.live {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  color: #e6dccd;
+  font-size: 1.35em;
+  font-weight: 500;
+}
+
+.dot {
+  inline-size: 0.6em;
+  block-size: 0.6em;
+  border-radius: 50%;
+  background: #ff5b4d;
+  box-shadow: 0 0 0.7em #ff5b4d;
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.14em;
+  margin-block-start: 0.1em !important;
+  color: var(--gold);
+  font-size: 6.4em;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  text-shadow: 0 0 0.45em rgba(255, 174, 60, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+
+.currency {
+  font-size: 0.4em;
+  letter-spacing: 0;
+}
+
+.caption {
+  color: #f3ebdf;
+  font-size: 1.55em;
+}
+
+.chip {
+  display: inline-block;
+  margin-block-start: 0.9em !important;
+  padding: 0.25em 0.8em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  color: #e6dccd;
+  font-size: 0.95em;
+  font-weight: 500;
+}
+
+.live .chip {
+  margin-block-start: 0 !important;
+  font-size: 0.65em;
+}
+
+/* ---------- The latest sales ---------- */
+
+.feed {
+  position: absolute;
+  inset-block-end: 3.2em;
+  inset-inline-start: 3em;
+  inline-size: 27em;
+}
+
+.feed ul {
+  display: grid;
+  gap: 1em;
+}
+
+.quiet {
+  color: #c9bfb4;
+  font-size: 1.35em;
+}
+
+.feed li {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  opacity: 0.72;
+}
+
+.feed li:first-child {
+  opacity: 1;
+}
+
+.feed li[data-new] {
+  animation: arrive 0.8s var(--ease-out) both;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(1.2em);
+  }
+}
+
+.feed img {
+  flex: none;
+  inline-size: 2.9em;
+  block-size: 2.9em;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.saleText {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.saleName {
+  overflow: hidden;
+  font-size: 1.25em;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saleWhen {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  color: #c9bfb4;
+}
+
+.home {
+  padding-inline: 0.6em;
+  border-radius: 999px;
+  background: rgba(255, 212, 138, 0.2);
+  color: var(--gold);
+  font-size: 0.9em;
+  font-weight: 500;
+}
+
+.amount {
+  font-size: 1.25em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- The code to scan ---------- */
+
+.card {
+  position: absolute;
+  inset-block-end: 3.2em;
+  inset-inline-end: 3em;
+  inline-size: 13.5em;
+  padding: 0.9em 0.9em 1em;
+  border-radius: 1.3em;
+  background: #fff;
+  color: #141517;
+  text-align: center;
+}
+
+.qr {
+  inline-size: 100%;
+}
+
+.cardTitle {
+  margin-block-start: 0.1em !important;
+  font-size: 1.35em;
+  font-weight: 600;
+}
+
+.cardBody {
+  color: #5b5f63;
+}
+
+/* ---------- Corners ---------- */
+
+.controls {
+  position: absolute;
+  inset-block-start: 2.8em;
+  inset-inline-end: 3em;
+  display: flex;
+  gap: 0.6em;
+  transition: opacity 0.4s;
+}
+
+.controls button {
+  min-block-size: 44px;
+  padding-inline: 1.2em;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font: inherit;
+  font-size: max(14px, 1em);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.controls button:lang(ar) {
+  font-family: var(--font-arabic), sans-serif;
+}
+
+/* In full screen the buttons wait until somebody reaches for them. */
+:global(:fullscreen) .controls:not(:hover, :focus-within) {
+  opacity: 0;
+}
+
+.credit {
+  position: absolute;
+  inset-block-end: 0.7em;
+  inset-inline-start: 4em;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: max(9px, 0.72em);
+}
+
+/* ---------- A small screen ---------- */
+
+@media (max-width: 899px) {
+  .wall {
+    font-size: 11px;
+  }
+
+  .numbers,
+  .feed {
+    inset-inline: 1.6em;
+    inline-size: auto;
+  }
+
+  .card {
+    display: none;
+  }
+
+  .controls {
+    inset-block-start: 1.2em;
+    inset-inline-end: 1.2em;
+  }
+
+  .controls button:first-child {
+    display: none;
+  }
+}
+
+/* ---------- No access ---------- */
+
+.note {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.9rem;
+  min-block-size: 100dvh;
+  max-inline-size: 30rem;
+  margin-inline: auto;
+  padding: 2rem 1.5rem;
+}
+
+/* ---------- The phone after the scan ---------- */
+
+.try {
+  display: grid;
+  align-content: center;
+  gap: 0.9rem;
+  min-block-size: 100dvh;
+  max-inline-size: 26rem;
+  margin-inline: auto;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.try img {
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-xl);
+  object-fit: cover;
+}
+
+.try h1 {
+  margin-block-start: 0.6rem;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.tryBody {
+  margin-block-end: 0.6rem !important;
+  font-size: 1.1rem;
+}
+
+.tryNote {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot,
+  .shop[data-now] .ring,
+  .feed li[data-new] {
+    animation: none;
+  }
+}
