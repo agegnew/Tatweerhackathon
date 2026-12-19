@@ -40,6 +40,7 @@ import { SettlementsModule } from './features/settlements/settlements.module';
 import { GuideModule } from './features/guide/guide.module';
 import { VoiceModule } from './features/voice/voice.module';
 import { OrderCallsModule } from './features/order-calls/order-calls.module';
+import { SeasonsModule } from './features/seasons/seasons.module';
 
 /**
  * Modular monolith root. Each feature module owns its tables and exposes application services;
@@ -108,6 +109,8 @@ import { OrderCallsModule } from './features/order-calls/order-calls.module';
     GuideModule,
     VoiceModule,
     OrderCallsModule,
+    // After Liwa: book ahead with a deposit (Bishara, Tanbeet, champion dates, made to order) and verified awards
+    SeasonsModule,
   ],
 })
 export class AppModule {}
