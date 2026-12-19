@@ -2,6 +2,7 @@
 import type { ReactElement } from 'react';
 import {
   IconBag,
+  IconCalendar,
   IconChart,
   IconFlag,
   IconGift,
@@ -27,6 +28,7 @@ const ICONS: Record<SectionId, (p: IconProps) => ReactElement> = {
   orders: IconReceipt,
   counter: IconScan,
   catalog: IconTag,
+  seasons: IconCalendar,
   profile: IconStore,
   branches: IconPin,
   settings: IconSettings,
