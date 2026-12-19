@@ -1,7 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { Logger } from '@nestjs/common';
 import { Errors } from '../../core/http/errors';
-import { AiDraftPrompt, AiDraftResult, AiTextProvider } from './ai-text-provider';
+import { AiDraftPrompt, AiDraftResult, AiTextProvider, PhotoInput, PhotoReadResult } from './ai-text-provider';
+import { PHOTO_DRAFT_SYSTEM_PROMPT, PHOTO_DRAFT_USER_TEXT, PhotoDraftOutput } from './photo-draft';
 
 /** The subset of the SDK client this adapter uses (lets tests pass a fake). */
 export type AnthropicMessagesClient = Pick<Anthropic, 'beta'>;
@@ -60,6 +62,46 @@ export class AnthropicTextProvider extends AiTextProvider {
       throw Errors.unavailable('AI_DRAFT_UNAVAILABLE', 'The draft could not be completed; try again or edit manually');
     }
     return { text, model: response.model };
+  }
+
+  /**
+   * Vision + structured output: the reply is validated against PhotoDraftOutput by the SDK (`parsed_output`).
+   * The photo itself is never logged.
+   */
+  async readPhoto(photo: PhotoInput): Promise<PhotoReadResult> {
+    let response;
+    try {
+      this.client ??= new Anthropic({ maxRetries: 1, timeout: this.timeoutMs });
+      response = await this.client.beta.messages.parse({
+        model: this.model,
+        max_tokens: 16000,
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        output_config: { effort: 'low', format: betaZodOutputFormat(PhotoDraftOutput) },
+        system: PHOTO_DRAFT_SYSTEM_PROMPT,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'image', source: { type: 'base64', media_type: photo.mediaType, data: photo.data.toString('base64') } },
+              { type: 'text', text: PHOTO_DRAFT_USER_TEXT },
+            ],
+          },
+        ],
+      });
+    } catch (err) {
+      throw this.unavailable(err);
+    }
+
+    if (response.stop_reason === 'refusal') {
+      this.logger.warn(`photo read declined by provider (category=${response.stop_details?.category ?? 'none'})`);
+      throw Errors.unprocessable('AI_DRAFT_DECLINED', 'The assistant could not read this photo; fill in the product manually');
+    }
+    if (response.stop_reason !== 'end_turn' || !response.parsed_output) {
+      this.logger.warn(`photo read ended with stop_reason=${response.stop_reason} parsed=${response.parsed_output ? 'yes' : 'no'}`);
+      throw Errors.unavailable('AI_DRAFT_UNAVAILABLE', 'The photo could not be read; try again or fill in the product manually');
+    }
+    return { draft: response.parsed_output, model: response.model };
   }
 
   /** Logs the failure class (never the prompt) and maps every provider failure to one retryable 503. */

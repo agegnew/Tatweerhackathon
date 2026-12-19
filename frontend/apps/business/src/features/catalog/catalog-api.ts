@@ -75,6 +75,24 @@ export async function createAiDraft(businessId: string, body: DraftRequest, idem
   return (await api.post<{ data: AiDraft }>(`${biz(businessId)}/content-drafts`, body, { idempotencyKey, signal, timeoutMs: 45_000 })).data;
 }
 
+/** "Snap to add": the fields Claude read from one uploaded product photo. Nothing is created by the server. */
+export interface PhotoDraft {
+  recognized: boolean;
+  name: { en: string; ar: string };
+  description: { en: string; ar: string };
+  /** A category code, or short free text (the form's "Other"). Empty when not recognized. */
+  category: string;
+  unit: string;
+  /** Suggested price in fils, or null. The shop sets the real price. */
+  priceMinor: number | null;
+  mediaId: string;
+}
+
+/** products.write. The photo must be this business's upload (PROCESSING or APPROVED). */
+export async function createPhotoDraft(businessId: string, mediaId: string, idempotencyKey: string, signal?: AbortSignal): Promise<PhotoDraft> {
+  return (await api.post<{ data: PhotoDraft }>(`${biz(businessId)}/product-drafts`, { mediaId }, { idempotencyKey, signal, timeoutMs: 60_000 })).data;
+}
+
 export interface FeatureFlags {
   aiDrafts?: boolean;
   aiGuide?: boolean;

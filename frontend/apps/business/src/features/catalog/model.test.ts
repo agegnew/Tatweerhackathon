@@ -16,6 +16,7 @@ import {
   stockAt,
   stockDelta,
   stockLevel,
+  stepPrice,
   variantPatch,
   withVariant,
   type StockRow,
@@ -200,5 +201,22 @@ describe('conflict merge', () => {
     const mine = { ...base, descEn: 'Mine' };
     expect(mergeDetails(base, theirs, mine).conflicts).toEqual(['descEn']);
     expect(mergeDetails(base, theirs, { ...base, descEn: 'Theirs' }).conflicts).toEqual([]);
+  });
+});
+
+describe('stepPrice (+/- beside a price)', () => {
+  it('steps 1 AED under 20, 5 under 100, 10 above, landing on the grid', () => {
+    expect(stepPrice(1240, 1)).toBe(1300);
+    expect(stepPrice(1240, -1)).toBe(1200);
+    expect(stepPrice(2000, 1)).toBe(2500);
+    expect(stepPrice(2000, -1)).toBe(1900);
+    expect(stepPrice(4500, 1)).toBe(5000);
+    expect(stepPrice(10_000, -1)).toBe(9500);
+    expect(stepPrice(10_000, 1)).toBe(11_000);
+  });
+  it('starts from nothing and never goes below 1 AED', () => {
+    expect(stepPrice(null, 1)).toBe(100);
+    expect(stepPrice(null, -1)).toBe(100);
+    expect(stepPrice(100, -1)).toBe(100);
   });
 });
