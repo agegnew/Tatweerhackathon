@@ -3,10 +3,13 @@
 // Additive sections of /passport (cust-loyalty §2.1): the visit-stamp entry, the rewards strip, challenge cards that
 // link somewhere, kind filter chips, stamps on the way, and the reversed-stamp history. Server data only.
 import Link from 'next/link';
+import { useMemo } from 'react';
 import { pickText, useFormat, useLocale, useT } from '@liwa/i18n';
 import { dayOfMonth, type LocalizedText } from '@/core/format';
-import { ICON_FLIP_RTL, IconChevronRight, IconGift, IconPassport, IconQr, IconTrophy } from '@/core/ui/icons';
+import { photoUrl } from '@/core/photos';
+import { ICON_FLIP_RTL, IconChevronRight, IconGift, IconPassport, IconPlay, IconQr, IconTrophy } from '@/core/ui/icons';
 import u from '@/core/ui/ui.module.css';
+import type { Location } from '@/features/discovery';
 import { passportCopy } from './copy';
 import {
   grantForChallenge,
@@ -26,6 +29,8 @@ import { Pill, Row, type Shops } from './kit';
 import k from './loyalty.module.css';
 import p from './passport.module.css';
 import { StampCard } from './stamp-card';
+import { buildStory, canPlay } from './story/build-story';
+import { storyCopy } from './story/copy';
 
 /** FE-024 entry: the visitor's own code, no camera or location. */
 export function CollectVisitCard() {
@@ -38,6 +43,28 @@ export function CollectVisitCard() {
       <span className={p.challengeText}>
         <span className={u.h3}>{t('collect.title')}</span>
         <span className={`${u.caption} ${u.muted}`}>{t('collect.body')}</span>
+      </span>
+      <IconChevronRight size={20} className={ICON_FLIP_RTL} />
+    </Link>
+  );
+}
+
+/** My Liwa story: the trip as a short film, from the second shop on. */
+export function StoryCard({ stamps, locations }: { stamps: readonly Stamp[]; locations: readonly Location[] }) {
+  const t = useT(storyCopy);
+  const story = useMemo(
+    () => buildStory(stamps, new Map(locations.map(({ business, branch }) => [business.id, { lng: branch.coordinates.longitude, lat: branch.coordinates.latitude }]))),
+    [stamps, locations],
+  );
+  if (!canPlay(story)) return null;
+  return (
+    <Link href="/story" className={`${u.card} ${p.challenge} ${p.collect}`}>
+      <span className={p.storyThumb} style={{ backgroundImage: `url(${photoUrl('dunes', 'sm')})` }}>
+        <IconPlay size={22} fill="currentColor" />
+      </span>
+      <span className={p.challengeText}>
+        <span className={u.h3}>{t('card')}</span>
+        <span className={`${u.caption} ${u.muted}`}>{t('cardBody', { count: story.days })}</span>
       </span>
       <IconChevronRight size={20} className={ICON_FLIP_RTL} />
     </Link>

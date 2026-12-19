@@ -30,6 +30,16 @@
   color: var(--green);
 }
 
+.storyThumb {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: #c8752d center / cover;
+  color: #fff;
+}
+
 .collect {
   text-decoration: none;
   touch-action: manipulation;

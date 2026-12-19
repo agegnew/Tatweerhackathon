@@ -26,6 +26,10 @@ export interface FlightLeg extends FlightCamera {
   duration: number;
   /** Milliseconds to stay before the next leg. */
   hold?: number;
+  /** One level of satellite picture near and far. Wide views need it: the far pictures have another colour, with a hard edge. */
+  even?: boolean;
+  /** How much of `line` is drawn when the camera arrives, 0 to 1. It grows on the way there. */
+  line?: number;
 }
 
 export interface FlightMapProps {
@@ -34,7 +38,7 @@ export interface FlightMapProps {
   /** Read once, when the flight starts. */
   legs: readonly FlightLeg[];
   places: readonly MapPlace[];
-  /** A line that grows with the flight, as [lng, lat]. */
+  /** The way between the places, as [lng, lat]. It is drawn behind the camera as each leg's `line` says. */
   line?: readonly [number, number][];
   /** Start flying (once the map is ready). Setting it back to false jumps to the last view. */
   playing: boolean;
@@ -54,6 +58,26 @@ const GIVE_UP_MS = 8000;
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+const LINE_COLOR = '#ffcf66';
+
+/** Draws the first `part` of the line. */
+function drawLine(map: MapLibreMap, part: number) {
+  const upTo = (color: string) => ['step', ['line-progress'], color, Math.max(0.0001, Math.min(1, part)), 'rgba(0,0,0,0)'] as never;
+  map.setPaintProperty('route-line', 'line-gradient', upTo(LINE_COLOR));
+  map.setPaintProperty('route-casing', 'line-gradient', upTo('rgba(43, 22, 6, 0.5)'));
+}
+
+function evenGround(map: MapLibreMap) {
+  map.setSourceTileLodParams(1, 3, 'satellite');
+}
+
+/** The last view at once, without the flight. */
+function showEnd(map: MapLibreMap, { center, zoom, pitch, bearing, padding, line, even }: FlightLeg) {
+  if (even) evenGround(map);
+  map.jumpTo({ center, zoom, pitch, bearing, padding });
+  if (line !== undefined) drawLine(map, line);
+}
 
 function photoPin(place: MapPlace): HTMLDivElement {
   const wrap = document.createElement('div');
@@ -153,6 +177,7 @@ export function FlightMap({ from, legs, places, line, playing, onLeg, onDone, dr
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map || !line?.length) return;
+    drawLine(map, 0);
     (map.getSource(ROUTE_SOURCE) as GeoJSONSource | undefined)?.setData({
       type: 'Feature',
       properties: {},
@@ -177,12 +202,12 @@ export function FlightMap({ from, legs, places, line, playing, onLeg, onDone, dr
     const last = route[route.length - 1];
     if (!playing) {
       // Skipped on the way: go straight to the end.
-      if (started.current && last) map.jumpTo(last);
+      if (started.current && last) showEnd(map, last);
       return;
     }
     started.current = true;
     if (!last || reducedMotion()) {
-      if (last) map.jumpTo(last);
+      if (last) showEnd(map, last);
       route.forEach((_, i) => latest.current.onLeg?.(i));
       finish();
       return;
@@ -193,9 +218,22 @@ export function FlightMap({ from, legs, places, line, playing, onLeg, onDone, dr
       if (cancelled) return;
       const leg = route[i];
       if (!leg) return finish();
-      const { duration, hold, ...camera } = leg;
+      const { duration, hold, line: part, even, ...camera } = leg;
+      if (even) evenGround(map);
+      const before = route[i - 1]?.line ?? 0;
+      const start = map.getCenter();
+      const way = Math.hypot(leg.center[0] - start.lng, leg.center[1] - start.lat);
+      const follow = () => {
+        const now = map.getCenter();
+        const done = way > 0 ? Math.hypot(now.lng - start.lng, now.lat - start.lat) / way : 1;
+        drawLine(map, before + (part! - before) * Math.min(1, done));
+      };
+      const growing = part !== undefined && part > before;
+      if (growing) map.on('move', follow);
       const arrived = () => {
+        map.off('move', follow);
         if (cancelled) return;
+        if (growing) drawLine(map, part);
         latest.current.onLeg?.(i);
         timer = window.setTimeout(() => fly(i + 1), hold ?? 0);
       };
