@@ -15,7 +15,7 @@ import u from '@/core/ui/ui.module.css';
 import { useApi } from '@/core/use-api';
 import { usePoll } from '@/core/use-poll';
 import { boxCopy } from './copy';
-import { localName, useBoxNames } from './data';
+import { localName, pickupText, useBoxNames } from './data';
 import type { BoxChildOrder, Campaign, OrderGroup } from './types';
 import b from './box.module.css';
 
@@ -213,11 +213,11 @@ export function BoxOrderPage({ params }: { params: Promise<{ orderGroupId: strin
             {group.isSimulated && <span className={b.simPill}>{t('rule.simulated')}</span>}
           </div>
           {group.fulfillment.assignedOperatorDisplayName && (
-            <p dir="auto">{t('order.operatedBy', { name: group.fulfillment.assignedOperatorDisplayName })}</p>
+            <p dir="auto">{t('order.operatedBy', { name: pickupText(group.fulfillment.assignedOperatorDisplayName, locale) })}</p>
           )}
           {group.fulfillment.publicInstructions && (
             <p className={`${u.small} ${u.muted}`} dir="auto">
-              {group.fulfillment.publicInstructions}
+              {pickupText(group.fulfillment.publicInstructions, locale)}
             </p>
           )}
         </section>

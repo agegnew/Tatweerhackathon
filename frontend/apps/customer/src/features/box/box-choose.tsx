@@ -1,18 +1,18 @@
 'use client';
 
-// The "choose" step of the Liwa Box builder: the rule card (always above the list), a shop filter, the eligible items
-// per shop with add/remove and the reason any add is blocked, and the sticky progress bar with the one primary action.
-import Link from 'next/link';
-import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+// The "choose" step of the Liwa Box builder, built like a bakery's box builder: the open box stays at the top of the
+// screen, a tap on a product drops it into the next compartment, a tap on it in the box takes it out, and "Fill for me"
+// completes the box within the rules. Products are chips grouped by shop; the sticky bar holds the one primary action.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFormat, useLocale, useT } from '@liwa/i18n';
 import { photoUrl, productPhoto } from '@/core/photos';
-import { IconCalendar, IconCheck, IconMinus, IconPin, IconPlus, IconShield, IconStore, IconBag } from '@/core/ui/icons';
+import { IconCalendar, IconCheck, IconPin, IconShield, IconStore, IconBag } from '@/core/ui/icons';
 import u from '@/core/ui/ui.module.css';
-import { boxArtFor, boxArtSrc, placeItems } from './box-art';
-import { BoxStage, flyToBox, type BoxStageHandle, type StageItem } from './box-stage';
+import { boxArtFor, flatArtSrc } from './box-art';
+import { BoxTray, TRAY_SLOTS, type TrayItem } from './box-tray';
 import { boxCopy, type BoxT } from './copy';
-import { campaignShops, localName, type BoxNames } from './data';
-import { addBlockReason, qtyOf, type BlockReason, type BoxStatus } from './rules';
+import { campaignShops, localName, pickupText, type BoxNames } from './data';
+import { addBlockReason, autoFill, placeUnits, qtyOf, unitKeys, type BlockReason, type BoxStatus } from './rules';
 import type { Campaign, EligibleProduct, Selection } from './types';
 import b from './box.module.css';
 
@@ -26,7 +26,7 @@ export function RuleCard({ campaign }: { campaign: Campaign }) {
   const { rules, fulfillmentPlan: plan } = campaign;
   const delivery = plan.deliveryMinor ?? 0;
   const price = delivery > 0 ? t('rule.plusDelivery', { price: f.money(campaign.priceMinor), fee: f.money(delivery) }) : f.money(campaign.priceMinor);
-  const operator = plan.operatorName ?? '';
+  const operator = pickupText(plan.operatorName, locale);
   return (
     <section className={`${u.card} ${u.cardPad} ${b.rules}`} aria-labelledby="box-rule">
       <div className={u.spread} style={{ alignItems: 'flex-start' }}>
@@ -82,7 +82,7 @@ export function RuleCard({ campaign }: { campaign: Campaign }) {
       </ul>
       {plan.customerInstructions && (
         <p className={b.ruleNote} dir="auto">
-          {plan.customerInstructions}
+          {pickupText(plan.customerInstructions, locale)}
         </p>
       )}
       {campaign.description && <p className={`${u.small} ${u.muted}`}>{localName(campaign.description, locale)}</p>}
@@ -119,97 +119,70 @@ function problemText(t: BoxT, p: ItemProblem): string {
   }
 }
 
-interface ItemCardProps {
+function shortText(t: BoxT, r: BlockReason): string {
+  switch (r.kind) {
+    case 'STOCK_LIMIT':
+      return t('short.STOCK_LIMIT', { count: r.available });
+    case 'MAX_PER_BOX':
+    case 'MAX_PER_SKU':
+      return t(`short.${r.kind}`, { max: r.max });
+    case 'MAX_SHOPS':
+      return t('short.MAX_SHOPS');
+    default:
+      return t(`short.${r.kind}`);
+  }
+}
+
+/** The product's picture: its flat-lay cutout, or the shop's photo as a small tile. */
+function pictureOf(p: EligibleProduct): { src: string; tile: boolean } {
+  const art = boxArtFor(p.variant.label);
+  return art ? { src: flatArtSrc(art), tile: false } : { src: photoUrl(productPhoto(p.variant.label, 'dunes'), 'sm'), tile: true };
+}
+
+interface ChipProps {
   campaign: Campaign;
   product: EligibleProduct;
   selection: Selection;
-  names: BoxNames;
+  name: string;
   problem?: ItemProblem;
   locked: boolean;
-  onQuantity: (p: EligibleProduct, quantity: number) => void;
-  /** Adding one: the card's picture flies into the box. */
-  onAdd: (p: EligibleProduct, quantity: number, picture: HTMLImageElement | null) => void;
+  onTap: (p: EligibleProduct) => void;
 }
 
-function ItemCard({ campaign, product: p, selection, names, problem, locked, onQuantity, onAdd }: ItemCardProps) {
-  const picture = useRef<HTMLImageElement>(null);
-  const art = boxArtFor(p.variant.label);
+function ProductChip({ campaign, product: p, selection, name, problem, locked, onTap }: ChipProps) {
   const t = useT(boxCopy);
   const f = useFormat();
-  const id = useId().replace(/:/g, '');
   const q = qtyOf(selection, p);
-  const name = names.product(p.variant.id, p.variant.label);
   const block = addBlockReason(campaign, selection, p);
-  const stepper = p.maximumPerBox > 1 && q > 0;
-  const reasonId = `${id}-reason`;
-  const showReason = !problem && block && (q === 0 || stepper) && !locked;
+  const pic = pictureOf(p);
+  // A chosen item that cannot take one more is taken out by the same tap (most items are one per box).
+  const removes = q > 0 && block !== null;
+  const disabled = locked || (q === 0 && block !== null);
+  const sub = problem && q > 0 ? problemText(t, problem) : q === 0 && block ? shortText(t, block) : f.money(p.variant.priceMinor);
   return (
-    <li className={`${b.item} ${q > 0 ? b.itemChosen : ''} ${q === 0 && block ? b.itemBlocked : ''}`}>
-      <div className={b.itemPhotoWrap}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- a 3D cutout of the product, or a placeholder photo */}
-        <img
-          ref={picture}
-          className={`${b.itemPhoto} ${art ? b.itemArt : ''}`}
-          src={art ? boxArtSrc(art) : photoUrl(productPhoto(p.variant.label, 'dunes'), 'sm')}
-          alt=""
-          loading="lazy"
-          draggable={false}
-        />
-        {stepper ? (
-          <div className={b.stepper} role="group" aria-label={t('choose.quantityOf', { name })}>
-            <button type="button" aria-label={t('choose.removeOne', { name })} disabled={locked} onClick={() => onQuantity(p, q - 1)}>
-              <IconMinus size={16} />
-            </button>
-            <output aria-live="polite">{q}</output>
-            <button
-              type="button"
-              aria-label={t('choose.addOne', { name })}
-              aria-describedby={block ? reasonId : undefined}
-              disabled={locked || block !== null}
-              onClick={() => onAdd(p, q + 1, picture.current)}
-            >
-              <IconPlus size={16} />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className={b.add}
-            aria-pressed={q > 0}
-            aria-label={q > 0 ? t('choose.remove', { name }) : t('choose.add', { name })}
-            aria-describedby={q === 0 && block ? reasonId : undefined}
-            disabled={locked || (q === 0 && block !== null)}
-            onClick={() => (q > 0 ? onQuantity(p, 0) : onAdd(p, 1, picture.current))}
-          >
-            {q > 0 ? <IconCheck size={20} /> : <IconPlus size={20} />}
-          </button>
-        )}
-      </div>
-      <div className={b.itemText}>
-        <span className={b.itemName} dir="auto">
-          {name}
+    <li>
+      <button
+        type="button"
+        className={`${b.fl} ${q > 0 ? b.flOn : ''} ${problem && q > 0 ? b.flProblem : ''}`}
+        aria-pressed={q > 0}
+        aria-disabled={disabled || undefined}
+        aria-label={removes ? t('choose.remove', { name }) : q > 0 ? t('choose.addOne', { name }) : t('choose.add', { name })}
+        onClick={() => !disabled && onTap(p)}
+      >
+        <span className={b.flPic}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a flat-lay cutout of the product, or its photo */}
+          <img className={pic.tile ? b.flTile : undefined} src={pic.src} alt="" loading="lazy" draggable={false} />
         </span>
-        <span className={b.itemPrice}>{t('choose.shopPrice', { price: f.money(p.variant.priceMinor) })}</span>
-        {q > 0 && !stepper && !problem && <span className={`${b.reason} ${u.green}`}>{t('choose.added')}</span>}
-        {showReason && (
-          <span id={reasonId} className={b.reason}>
-            {reasonText(t, block)}
+        <span className={b.flText}>
+          <span className={b.flName} dir="auto">
+            {name}
           </span>
-        )}
-        {!showReason && q === 0 && block && (
-          <span id={reasonId} className={u.srOnly}>
-            {reasonText(t, block)}
-          </span>
-        )}
-      </div>
-      {problem && q > 0 && (
-        <div className={b.problem} role="status">
-          <span>{problemText(t, problem)}</span>
-          <button type="button" className={b.problemAction} onClick={() => onQuantity(p, 0)}>
-            {t('choose.removeIt')}
-          </button>
-        </div>
-      )}
+          <span className={b.flSub}>{sub}</span>
+        </span>
+        <span className={b.flBadge} aria-hidden="true">
+          {q > 1 ? `×${q}` : <IconCheck size={14} />}
+        </span>
+      </button>
     </li>
   );
 }
@@ -223,82 +196,108 @@ export interface ChooseProps {
   /** Paused, ended or busy: nothing can be changed. */
   locked: boolean;
   onQuantity: (p: EligibleProduct, quantity: number) => void;
+  /** Replace the whole selection ("Fill for me", "Start over"). */
+  onSelection: (next: Selection) => void;
   /** The sticky bar's action (Check price, or the sign-in link). */
   action: ReactNode;
   ready: boolean;
   /** id of the guidance line, so the disabled "Check price" says why. */
   guidanceId: string;
-  /** Shown under the box (the rule card and any banners). */
+  /** Shown above the box (the rule card and any banners). */
   intro?: ReactNode;
 }
 
-export function BoxChoose({ campaign, selection, status, names, problems, locked, onQuantity, action, ready, guidanceId, intro }: ChooseProps) {
+interface Ghost {
+  key: string;
+  slot: number;
+  src: string;
+  tile: boolean;
+  name: string;
+}
+
+export function BoxChoose({ campaign, selection, status, names, problems, locked, onQuantity, onSelection, action, ready, guidanceId, intro }: ChooseProps) {
   const t = useT(boxCopy);
-  const stage = useRef<BoxStageHandle>(null);
-  const miniStage = useRef<BoxStageHandle>(null);
-  const [mainVisible, setMainVisible] = useState(true);
-  const onMainVisible = useCallback((v: boolean) => setMainVisible(v), []);
-  const ring = useRef<HTMLSpanElement>(null);
-  const chosenIds = useMemo(
-    () => campaign.eligibleProducts.filter((p) => qtyOf(selection, p) > 0).map((p) => p.campaignProductId),
-    [campaign, selection],
-  );
-  const [slots, setSlots] = useState<Record<string, number>>(() => placeItems({}, chosenIds));
-  const [flying, setFlying] = useState<ReadonlySet<string>>(new Set());
-  const [landed, setLanded] = useState<ReadonlySet<string>>(new Set());
-  // Choices made elsewhere (a reload, another tab) take their places without a flight; places already taken stay put.
-  const [seenIds, setSeenIds] = useState(chosenIds);
-  if (seenIds !== chosenIds) {
-    setSeenIds(chosenIds);
-    setSlots((prev) => placeItems(prev, chosenIds));
-  }
-
-  function addWithFlight(p: EligibleProduct, quantity: number, picture: HTMLImageElement | null) {
-    const id = p.campaignProductId;
-    const wasIn = chosenIds.includes(id);
-    const placed = placeItems(slots, wasIn ? chosenIds : [...chosenIds, id]);
-    onQuantity(p, quantity);
-    if (wasIn || placed[id] === undefined || !picture) return;
+  const capacity = Math.min(status.required, TRAY_SLOTS.length);
+  const units = useMemo(() => unitKeys(campaign, selection), [campaign, selection]);
+  const byId = useMemo(() => new Map(campaign.eligibleProducts.map((p) => [p.campaignProductId, p])), [campaign]);
+  const [slots, setSlots] = useState<Record<string, number>>(() => placeUnits({}, units, capacity));
+  const [delays, setDelays] = useState<Record<string, number>>({});
+  const [ghosts, setGhosts] = useState<Ghost[]>([]);
+  const [lidUp, setLidUp] = useState(false);
+  // A selection change places newcomers in the lowest free compartments (a batch drops in one after another) and
+  // lets the ones taken out fade from where they were.
+  const [seen, setSeen] = useState(units);
+  if (seen !== units) {
+    setSeen(units);
+    const placed = placeUnits(slots, units, capacity);
+    const added = units.filter((k) => placed[k] !== undefined && slots[k] === undefined);
+    const gone = Object.keys(slots).filter((k) => placed[k] === undefined);
     setSlots(placed);
-    const art = boxArtFor(p.variant.label);
-    const spot = stage.current?.spotFor(placed[id], art) ?? miniStage.current?.spotFor(placed[id], art) ?? null;
-    const bar = ring.current?.getBoundingClientRect();
-    if (!spot && !bar) return;
-    setFlying((prev) => new Set(prev).add(id));
-    flyToBox(picture, spot ? { spot } : { bar: bar! }, () => {
-      setFlying((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
-      if (spot) {
-        setLanded((prev) => new Set(prev).add(id));
-        window.setTimeout(() => setLanded((prev) => {
-          const next = new Set(prev);
-          next.delete(id);
-          return next;
-        }), 500);
-      }
-    });
+    if (added.length > 1) setDelays(Object.fromEntries(added.map((k, i) => [k, i * 0.07])));
+    else if (added.length) setDelays({});
+    if (gone.length) {
+      setGhosts((prev) => [
+        ...prev,
+        ...gone.map((k) => {
+          const p = byId.get(k.split('#')[0]);
+          const pic = p ? pictureOf(p) : { src: '', tile: true };
+          return { key: k, slot: slots[k], ...pic, name: '' };
+        }),
+      ]);
+    }
+    if (!ready) setLidUp(false);
+  }
+  const ghostTimer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!ghosts.length) return;
+    window.clearTimeout(ghostTimer.current);
+    ghostTimer.current = window.setTimeout(() => setGhosts([]), 260);
+    return () => window.clearTimeout(ghostTimer.current);
+  }, [ghosts]);
+
+  const productName = (p: EligibleProduct) => names.product(p.variant.id, p.variant.label);
+
+  function tap(p: EligibleProduct) {
+    const q = qtyOf(selection, p);
+    if (q > 0 && addBlockReason(campaign, selection, p) !== null) {
+      onQuantity(p, q - 1);
+      return;
+    }
+    onQuantity(p, q + 1);
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate?.(8);
   }
 
-  const stageItems: StageItem[] = chosenIds
-    .filter((id) => slots[id] !== undefined)
-    .map((id) => {
-      const p = campaign.eligibleProducts.find((e) => e.campaignProductId === id)!;
-      return {
-        id,
-        art: boxArtFor(p.variant.label),
-        fallback: photoUrl(productPhoto(p.variant.label, 'dunes'), 'sm'),
-        slot: slots[id],
-        flying: flying.has(id),
-        landed: landed.has(id),
-      };
-    });
-  const [filter, setFilter] = useState<string | null>(null);
+  /** Taking one unit out of its compartment: the last unit of that product leaves, so swap it into the tapped place. */
+  function removeUnit(key: string) {
+    const [id, n] = key.split('#');
+    const p = byId.get(id);
+    if (!p || locked) return;
+    const q = qtyOf(selection, p);
+    const last = `${id}#${q - 1}`;
+    if (key !== last && slots[key] !== undefined && slots[last] !== undefined && Number(n) < q - 1) {
+      setSlots((prev) => ({ ...prev, [key]: prev[last], [last]: prev[key] }));
+    }
+    onQuantity(p, q - 1);
+  }
+
+  function fillOrClear() {
+    if (locked) return;
+    if (status.count >= status.required) onSelection({});
+    else onSelection(autoFill(campaign, selection));
+  }
+
+  const trayItems: TrayItem[] = [
+    ...units
+      .filter((k) => slots[k] !== undefined)
+      .map((k) => {
+        const p = byId.get(k.split('#')[0])!;
+        return { key: k, slot: slots[k], ...pictureOf(p), name: productName(p), delay: delays[k] };
+      }),
+    ...ghosts.map((g) => ({ ...g, leaving: true })),
+  ];
+
   const shops = campaignShops(campaign);
   const perShop = (shop: string) => campaign.eligibleProducts.filter((p) => p.businessId === shop).reduce((n, p) => n + qtyOf(selection, p), 0);
-  const visible = filter ? shops.filter((s) => s === filter) : shops;
   const problemCount = Object.keys(problems).length;
 
   let guidance: string;
@@ -313,55 +312,65 @@ export function BoxChoose({ campaign, selection, status, names, problems, locked
 
   const C = 2 * Math.PI * 22;
   const fraction = status.required > 0 ? Math.min(1, status.count / status.required) : 0;
+  const full = status.count >= status.required;
 
   return (
     <>
-      <BoxStage ref={stage} items={stageItems} closed={ready} onVisible={onMainVisible} />
       {intro}
-      <div className={`${b.filters} ${b.filterRow}`}>
-        <div className={u.chips} role="group" aria-label={t('choose.shopFilter')}>
-          <button type="button" className={`${u.chip} ${b.chip}`} aria-pressed={filter === null} onClick={() => setFilter(null)}>
-            {t('choose.allShops')}
+      <div className={b.trayDock}>
+        <BoxTray
+          items={trayItems}
+          capacity={capacity}
+          closed={ready}
+          lidUp={lidUp}
+          locked={locked}
+          onRemove={removeUnit}
+          onLid={() => setLidUp((v) => !v)}
+        />
+        <div className={b.trayRow}>
+          <p className={b.trayCount}>
+            <b>{t('tray.count', { count: status.count, required: status.required })}</b>
+            <span className={b.trayShops}>
+              {Array.from({ length: Math.max(status.maxShops, status.shops.size) }, (_, i) => (
+                <i key={i} className={i < status.shops.size ? b.shopDotOn : i < status.minShops ? b.shopDotNeed : undefined} />
+              ))}
+              {t('tray.shopsDone', { count: status.shops.size })}
+            </span>
+          </p>
+          <button type="button" className={b.trayFill} disabled={locked || (!full && status.count === 0 && campaign.eligibleProducts.length === 0)} onClick={fillOrClear}>
+            {full ? t('tray.clear') : t('tray.fill')}
           </button>
-          {shops.map((shop) => (
-            <button key={shop} type="button" className={`${u.chip} ${b.chip}`} aria-pressed={filter === shop} onClick={() => setFilter(filter === shop ? null : shop)}>
-              <span dir="auto">{names.shop(shop) || '…'}</span>
-              <span className={b.chipCount}>{perShop(shop)}</span>
-            </button>
-          ))}
         </div>
-        <BoxStage ref={miniStage} items={stageItems} closed={ready} mini hidden={mainVisible} />
       </div>
 
-      {visible.map((shop) => {
+      {shops.map((shop) => {
         const items = campaign.eligibleProducts.filter((p) => p.businessId === shop);
         const secondary = names.shopSecondary(shop);
+        const n = perShop(shop);
         return (
           <section key={shop} className={b.shop} aria-label={names.shop(shop)}>
             <div className={b.shopHead}>
-              <Link className={b.shopLink} href={`/businesses/${shop}`} aria-label={t('choose.viewShop', { name: names.shop(shop) })}>
-                <span className={b.shopName} dir="auto">
-                  {names.shop(shop) || <span className={u.skeleton} style={{ display: 'inline-block', width: 120, height: 20 }} />}
+              <span className={b.shopName} dir="auto">
+                {names.shop(shop) || <span className={u.skeleton} style={{ display: 'inline-block', width: 120, height: 20 }} />}
+              </span>
+              {secondary && (
+                <span className={`${u.arabic} ${b.shopArabic}`} lang="ar">
+                  {secondary}
                 </span>
-                {secondary && (
-                  <span className={`${u.arabic} ${b.shopArabic}`} lang="ar">
-                    {secondary}
-                  </span>
-                )}
-              </Link>
+              )}
+              {n > 0 && <span className={b.shopCount}>{n}</span>}
             </div>
-            <ul className={b.grid}>
+            <ul className={b.flGrid}>
               {items.map((p) => (
-                <ItemCard
+                <ProductChip
                   key={p.campaignProductId}
                   campaign={campaign}
                   product={p}
                   selection={selection}
-                  names={names}
+                  name={productName(p)}
                   problem={problems[p.campaignProductId]}
                   locked={locked}
-                  onQuantity={onQuantity}
-                  onAdd={addWithFlight}
+                  onTap={tap}
                 />
               ))}
             </ul>
@@ -370,7 +379,7 @@ export function BoxChoose({ campaign, selection, status, names, problems, locked
       })}
 
       <div className={b.bar}>
-        <span ref={ring} className={`${b.ring} ${ready ? b.ringReady : ''}`} aria-hidden="true">
+        <span className={`${b.ring} ${ready ? b.ringReady : ''}`} aria-hidden="true">
           <svg width="50" height="50" viewBox="0 0 50 50">
             <circle className={b.ringTrack} cx="25" cy="25" r="22" fill="none" strokeWidth="4" />
             <circle

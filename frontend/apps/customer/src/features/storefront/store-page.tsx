@@ -8,6 +8,7 @@ import { cart, cartCount, cartEstimateMinor, useCart } from '@/core/cart';
 import { hoursSummary } from '@/core/format';
 import { businessArabic, businessPhoto } from '@/core/photos';
 import { ICON_FLIP_RTL, IconBag, IconChevronLeft, IconMinus, IconNavigate, IconPlus, IconShield } from '@/core/ui/icons';
+import { demoText } from '@/core/demo-text';
 import u from '@/core/ui/ui.module.css';
 import { useApi } from '@/core/use-api';
 import {
@@ -32,6 +33,7 @@ import {
 } from '@/features/discovery';
 import { FollowButton } from '@/features/following';
 import { LiwaMap } from '@/features/map';
+import { ShopAwards, StoreSeason } from '@/features/harvest';
 import { StoreOffers } from '@/features/offers';
 import { StoreLoyalty } from '@/features/passport';
 import { ReportButton } from '@/features/reports';
@@ -127,6 +129,7 @@ export function StorePage({ params }: { params: Promise<{ businessId: string }> 
               {ar}
             </span>
           )}
+          <ShopAwards businessId={businessId} />
         </div>
       </header>
 
@@ -134,13 +137,15 @@ export function StorePage({ params }: { params: Promise<{ businessId: string }> 
         <div className={st.content}>
           <div className={st.facts}>
             {branch && <OpenState branch={branch} className={st.fact} />}
-            {branch && <span className={`${st.fact} ${u.muted}`}>{t('pickupAt', { branch: branch.name })}</span>}
+            {branch && <span className={`${st.fact} ${u.muted}`}>{t('pickupAt', { branch: demoText(branch.name, locale) })}</span>}
             {branch && <StallUntil branch={branch} className={`${st.fact} ${u.muted}`} />}
             <RatingFact businessId={businessId} className={st.fact} />
           </div>
           {business?.description && <LocalizedText value={business.description} as="p" className={`${u.small} ${u.muted}`} />}
 
           <StoreOffers businessId={businessId} products={products.data?.data} shopName={name} variant="store" />
+
+          <StoreSeason businessId={businessId} />
 
           <section aria-labelledby="products-title" className={st.section}>
             <div className={u.spread}>
@@ -156,7 +161,7 @@ export function StorePage({ params }: { params: Promise<{ businessId: string }> 
                 const q = quantityOf(v.id);
                 const soldOut = isSoldOut(v);
                 const pname = localName(p.name, locale);
-                const label = variantLabel(pname, v, (unit) => t('perUnit', { unit }));
+                const label = variantLabel(pname, { ...v, label: demoText(v.label, locale) }, (unit) => t('perUnit', { unit }));
                 const stock = stockState(v);
                 const note = stock?.kind === 'soldOut' ? t('stock.soldOut') : stock?.kind === 'few' ? t('stock.few', { count: stock.count }) : '';
                 const max = maxQuantity(v);
@@ -219,11 +224,11 @@ export function StorePage({ params }: { params: Promise<{ businessId: string }> 
               </h2>
               <div className={st.pickup}>
                 <div className={st.miniMap}>
-                  <LiwaMap places={pins} interactive={false} label={t('mapOf', { place: branch.name })} />
+                  <LiwaMap places={pins} interactive={false} label={t('mapOf', { place: demoText(branch.name, locale) })} />
                 </div>
                 <div className={st.pickupText}>
-                  <strong>{branch.name}</strong>
-                  <span className={`${u.small} ${u.muted}`}>{branch.publicAddress}</span>
+                  <strong>{demoText(branch.name, locale)}</strong>
+                  <span className={`${u.small} ${u.muted}`}>{demoText(branch.publicAddress, locale)}</span>
                   <span className={`${u.small} ${u.muted}`}>{hoursSummary(branch.hours)}</span>
                   <a className={`${u.btn} ${u.btnSecondary} ${st.directions}`} href={directionsUrl(branch.coordinates.latitude, branch.coordinates.longitude)} target="_blank" rel="noreferrer">
                     <IconNavigate size={18} />

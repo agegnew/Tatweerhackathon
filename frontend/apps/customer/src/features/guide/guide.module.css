@@ -984,12 +984,40 @@
   inset: 0;
   z-index: 60;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 4.5rem 1.5rem calc(2.5rem + var(--safe-bottom, 0px));
-  background: var(--surface);
+  gap: 1rem;
+  padding: calc(4.75rem + var(--safe-top, 0px)) 1.25rem calc(1.5rem + var(--safe-bottom, 0px));
+  background:
+    radial-gradient(120% 55% at 50% 32%, color-mix(in srgb, var(--green) 9%, var(--surface)), transparent 70%),
+    var(--surface);
   border-radius: inherit;
   animation: voiceIn 0.25s var(--ease-out) both;
+}
+
+.voiceLang {
+  position: absolute;
+  top: calc(14px + var(--safe-top, 0px));
+  inset-inline-start: 14px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.voiceLang:active,
+.voiceChip:active {
+  transform: scale(0.97);
 }
 
 .voiceClose {
@@ -1008,11 +1036,28 @@
 }
 
 .voiceCenter {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 24rem;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.voiceBottom {
+  flex: none;
+  width: 100%;
+  max-width: 26rem;
   display: grid;
   justify-items: center;
-  gap: 1.1rem;
-  max-width: 22rem;
-  text-align: center;
+  gap: 0.75rem;
+}
+
+.voiceBottom:empty {
+  display: none;
 }
 
 .voiceOrb {
@@ -1033,10 +1078,26 @@
 
 .voiceCore,
 .voiceRing,
-.voiceRing2 {
+.voiceRing2,
+.voiceSpin {
   position: absolute;
   inset: 26px;
   border-radius: 999px;
+}
+
+/* Thinking: an arc running round the circle. */
+.voiceSpin {
+  inset: 14px;
+  opacity: 0;
+  background: conic-gradient(from 0deg, transparent 0 62%, var(--green) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  transition: opacity 0.3s;
+}
+
+.voice[data-phase='thinking'] .voiceSpin {
+  opacity: 1;
+  animation: voiceSpin 0.9s linear infinite;
 }
 
 .voiceCore {
@@ -1071,7 +1132,7 @@
 }
 
 .voice[data-phase='speaking'] .voiceCore {
-  animation: voiceTalk 0.45s ease-in-out infinite alternate;
+  animation: voiceTalk 1.7s ease-in-out infinite;
 }
 
 .voice[data-phase='speaking'] .voiceRing {
@@ -1091,13 +1152,149 @@
   font-weight: 600;
 }
 
-.voiceText {
-  max-height: 9.5em;
+.voiceHeard {
+  max-height: 8.5em;
   margin: 0;
   overflow-y: auto;
+  color: var(--ink);
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.voice[data-phase='thinking'] .voiceHeard {
   color: var(--muted);
-  font-size: 1rem;
-  line-height: 1.45;
+}
+
+/* The spoken answer; while it is being said, the current sentence is dark and the rest light. */
+.voiceText {
+  max-height: 9em;
+  margin: 0;
+  overflow-y: auto;
+  color: var(--ink-2);
+  font-size: 1.15rem;
+  line-height: 1.5;
+}
+
+.voiceText[data-live] span {
+  color: var(--faint);
+  transition: color 0.35s var(--ease-out);
+}
+
+.voiceText[data-live] .voiceNow {
+  color: var(--ink);
+}
+
+.voiceSamples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  animation: voiceUp 0.35s var(--ease-out) 0.15s both;
+}
+
+.voiceChip {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.voicePlaces {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 2px 2px 4px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  animation: voiceUp 0.35s var(--ease-out) both;
+}
+
+.voicePlaces::-webkit-scrollbar {
+  display: none;
+}
+
+.voicePlaces:has(> :only-child) {
+  justify-content: center;
+}
+
+/* Two side by side; a third scrolls in. */
+.voicePlaces > li {
+  flex: 0 0 calc(50% - 5px);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.voicePlaces > li:only-child {
+  flex-basis: min(100%, 270px);
+}
+
+.voicePlace {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.voicePlace:active {
+  transform: scale(0.98);
+}
+
+.voicePlace img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.voicePlaceText {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  text-align: start;
+}
+
+.voicePlaceName {
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.voicePlaceMeta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.voicePlaceMeta > span:last-child {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.voiceRoute {
+  animation: voiceUp 0.35s var(--ease-out) both;
 }
 
 @keyframes voiceIn {
@@ -1129,12 +1326,52 @@
   }
 }
 
+/* Uneven steps, like the rise and fall of speech. */
 @keyframes voiceTalk {
-  from {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.08);
+  }
+  24% {
+    transform: scale(0.97);
+  }
+  38% {
+    transform: scale(1.11);
+  }
+  50% {
+    transform: scale(1.01);
+  }
+  63% {
+    transform: scale(1.07);
+  }
+  76% {
     transform: scale(0.96);
   }
+  88% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes voiceSpin {
   to {
-    transform: scale(1.1);
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes voiceUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-height: 700px) {
+  .voiceOrb {
+    width: 136px;
+    height: 136px;
   }
 }
 

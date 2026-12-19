@@ -48,7 +48,7 @@ export class AnthropicGuideLlm extends GuideLlm {
     try {
       this.client ??= new Anthropic();
       response = await this.client.beta.messages.create({
-        model: this.model,
+        model: request.model ?? this.model,
         max_tokens: 16000,
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',

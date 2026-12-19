@@ -94,7 +94,7 @@ export const NAV: readonly NavItem[] = [
     Icon: IconExplore,
     match: (p) =>
       p === '/' ||
-      startsWithAny(p, ['/explore', '/businesses', '/products', '/feed', '/events', '/live', '/return']) ||
+      startsWithAny(p, ['/explore', '/businesses', '/products', '/feed', '/events', '/live', '/return', '/harvest']) ||
       (p.startsWith('/box') && !p.startsWith('/box/orders')),
   },
   { href: '/plan', key: 'plan', Icon: IconRoute, match: (p) => p.startsWith('/plan') },
@@ -103,7 +103,7 @@ export const NAV: readonly NavItem[] = [
     href: '/orders',
     key: 'orders',
     Icon: IconReceipt,
-    match: (p) => startsWithAny(p, ['/orders', '/checkout', '/box/orders', '/pay', '/claim', '/c/', '/receipts']),
+    match: (p) => startsWithAny(p, ['/orders', '/checkout', '/box/orders', '/pay', '/claim', '/c/', '/receipts', '/bookings']),
   },
   {
     href: '/account',

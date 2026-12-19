@@ -28,7 +28,7 @@ import { BoxReview, needsAcceptance, type QuoteNote } from './box-review';
 import { boxCopy } from './copy';
 import { campaignShops, useBoxNames } from './data';
 import { boxStatus, issueCode, reconcileSelection, selectionItems } from './rules';
-import { clearBoxSelection, holdBox, setBoxQuantity, useHeldBox, useStoredSelection } from './selection';
+import { clearBoxSelection, holdBox, setBoxQuantity, setBoxSelection, useHeldBox, useStoredSelection } from './selection';
 import type { BoxQuote, Campaign, EligibleProduct, Selection } from './types';
 import b from './box.module.css';
 
@@ -166,6 +166,13 @@ export function BoxBuilderPage({ params }: { params: Promise<{ campaignId: strin
         return next;
       });
     }
+    setBanner(null);
+  }
+
+  function onSelection(next: Selection) {
+    if (!campaign) return;
+    setBoxSelection(campaignId, campaign.version, next);
+    setServerProblems({});
     setBanner(null);
   }
 
@@ -601,6 +608,7 @@ export function BoxBuilderPage({ params }: { params: Promise<{ campaignId: strin
             problems={problems}
             locked={locked}
             onQuantity={onQuantity}
+            onSelection={onSelection}
             ready={ready}
             guidanceId={checkPriceHint}
             action={

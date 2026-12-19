@@ -5,6 +5,7 @@ import { DiscoveryModule } from '../discovery/discovery.module';
 import { EventsModule } from '../events/events.module';
 import { OffersModule } from '../offers/offers.module';
 import { RoutesModule } from '../routes/routes.module';
+import { SeasonsModule } from '../seasons/seasons.module';
 import { AnthropicGuideLlm } from './anthropic-guide-llm';
 import { GuideCatalog } from './guide-catalog.service';
 import { DisabledGuideLlm, GuideLlm } from './guide-llm';
@@ -17,7 +18,7 @@ import { GuideService } from './guide.service';
  * Disabled by default; the deterministic route planner and discovery never depend on it.
  */
 @Module({
-  imports: [DiscoveryModule, RoutesModule, EventsModule, ChallengesModule, OffersModule],
+  imports: [DiscoveryModule, RoutesModule, EventsModule, ChallengesModule, OffersModule, SeasonsModule],
   controllers: [GuideController, FeaturesController],
   providers: [
     GuideCatalog,

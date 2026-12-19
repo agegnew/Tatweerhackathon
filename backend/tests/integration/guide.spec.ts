@@ -126,7 +126,15 @@ describe('Liwa Guide (AI chat guide and AI route assistant)', () => {
       // The model saw the search result (visible places only, no coordinates) and a server context message.
       expect(requests).toHaveLength(2);
       const first = requests[0];
-      expect(first.tools.map((x) => x.name)).toEqual(['search_places', 'get_place_details', 'plan_route', 'list_events', 'list_passport_challenges']);
+      expect(first.tools.map((x) => x.name)).toEqual([
+        'search_places',
+        'get_place_details',
+        'plan_route',
+        'list_events',
+        'list_passport_challenges',
+        'list_champions',
+        'list_book_ahead',
+      ]);
       expect(first.messages).toEqual([
         { role: 'user', content: 'Where can I buy dates?' },
         { role: 'system', content: expect.stringContaining('Reply language: English') },
@@ -169,6 +177,22 @@ describe('Liwa Guide (AI chat guide and AI route assistant)', () => {
       expect(requests[0].messages[1].content).toContain('not shared');
     });
 
+    it('asks for a short spoken reply to a voice question (default model unless AI_GUIDE_VOICE_MODEL is set); not to a typed one', async () => {
+      const w = await world();
+      const requests = script(answer({ reply: 'Al Hamra Dates, nine in the morning.', places: [], routePreviewId: null, followUps: [] }));
+      const c = await guest();
+      const res = await c.post('/v1/guide/messages', { regionId: w.region.id, voice: true, messages: [{ role: 'user', text: 'Fresh dates?' }] });
+      expect(res.status).toBe(200);
+      expect(requests[0].model).toBeUndefined();
+      expect(requests[0].messages[1].content).toContain('read aloud');
+
+      const typed = script(answer({ reply: 'Al Hamra Dates.', places: [], routePreviewId: null, followUps: [] }));
+      const res2 = await c.post('/v1/guide/messages', { regionId: w.region.id, messages: [{ role: 'user', text: 'Fresh dates?' }] });
+      expect(res2.status).toBe(200);
+      expect(typed[0].model).toBeUndefined();
+      expect(typed[0].messages[1].content).not.toContain('read aloud');
+    });
+
     it('gives the model Arabic names for route stops, challenge places and challenges, so an Arabic reply can use them', async () => {
       const w = await world();
       const challenge = await createPassportChallenge(t.db, { regionId: w.region.id, businessIds: [w.dates.businessId, w.crafts.businessId] });
@@ -201,6 +225,44 @@ describe('Liwa Guide (AI chat guide and AI route assistant)', () => {
       );
       const details = JSON.parse(results.get('d1')!.content);
       expect(details.passportChallenges).toEqual([{ title: 'Meet local makers (synthetic)', titleAr: 'تعرّف على الحرفيين' }]);
+    });
+
+    it('answers "who has the best Khalas" from verified results and lists what can be booked ahead, with the farm as a card', async () => {
+      const w = await world();
+      const admin = await createUser(t.db, { displayName: 'Admin (synthetic)' });
+      await t.db.exec(`INSERT INTO region_memberships(region_id, user_id, role) VALUES ($1,$2,'COMMUNITY_ADMIN')`, [w.region.id, admin.id]);
+      const award = await t.db.one(
+        `INSERT INTO farm_awards(region_id, business_id, competition_en, category_en, category_ar, place, season_year, valid_until, created_by_user_id)
+         VALUES ($1,$2,'Liwa Dates Festival','Khalas','خلاص',1,2026,'2099-12-31',$3) RETURNING id`,
+        [w.region.id, w.dates.businessId, admin.id],
+      );
+      // A withdrawn result never reaches the model.
+      await t.db.exec(
+        `INSERT INTO farm_awards(region_id, business_id, competition_en, category_en, place, season_year, valid_until, created_by_user_id, revoked_at)
+         VALUES ($1,$2,'Liwa Dates Festival','Khalas',2,2026,'2099-12-31',$3, now())`,
+        [w.region.id, w.crafts.businessId, admin.id],
+      );
+      await t.db.exec(
+        `INSERT INTO season_offers(business_id, kind, title_en, unit_en, price_minor, deposit_minor, capacity, window_start, window_end, created_by_user_id)
+         VALUES ($1,'BISHARA','Bishara: first rutab','1 kg basket',18000,5000,20,'2099-05-25','2099-06-20',$2)`,
+        [w.dates.businessId, admin.id],
+      );
+      const requests = script(
+        toolTurn(toolUse('a1', 'list_champions', { category: 'khalas' }), toolUse('b1', 'list_book_ahead', {})),
+        answer({ reply: 'Palm Pantry won Khalas.', places: [{ businessId: w.dates.businessId, why: 'Khalas, 1st place 2026' }], routePreviewId: null, followUps: [] }),
+      );
+      const c = await guest();
+      const res = await c.post('/v1/guide/messages', { regionId: w.region.id, messages: [{ role: 'user', text: 'Who has the best Khalas?' }] });
+      expect(res.status).toBe(200);
+      const results = toolResults(requests[1]);
+      const champions = JSON.parse(results.get('a1')!.content).champions;
+      expect(champions).toEqual([
+        expect.objectContaining({ businessId: w.dates.businessId, farm: 'Palm Pantry (synthetic)', category: 'Khalas', categoryAr: 'خلاص', place: 1, season: 2026 }),
+      ]);
+      expect(award.id).toEqual(expect.any(String));
+      const bookAhead = JSON.parse(results.get('b1')!.content).bookAhead;
+      expect(bookAhead).toEqual([expect.objectContaining({ kind: 'BISHARA', price: 'AED 180.00', depositNow: 'AED 50.00', window: '2099-05-25 to 2099-06-20' })]);
+      expect(res.body.data.places.map((p: { businessId: string }) => p.businessId)).toEqual([w.dates.businessId]);
     });
 
     it('returns tool errors to the model instead of failing, and maps a refusal to 422 AI_GUIDE_DECLINED', async () => {

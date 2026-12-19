@@ -39,6 +39,9 @@ export function boxArtFor(label: string): BoxArt | null {
 
 export const boxArtSrc = (art: BoxArt) => `/box/items/${art}.webp`;
 
+/** The same product lying flat, seen from above (the builder's box; liwa_box_top.py). */
+export const flatArtSrc = (art: BoxArt) => `/box/flat/${art}.webp`;
+
 export const BOX_LAYERS = { back: '/box/box-back.webp', front: '/box/box-front.webp', lid: '/box/box-lid.webp' } as const;
 
 /** How tall each item stands, in the box's units (the box is 2 wide; the filling leaves about 0.46 below the rim). */

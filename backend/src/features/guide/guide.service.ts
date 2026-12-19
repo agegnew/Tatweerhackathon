@@ -144,7 +144,8 @@ export class GuideService {
       role: 'system',
       content: contextMessage({ regionName: region.name.en, timezone: region.timezone, now, startsAt: now, originIsVisitor, locale: input.locale ?? null, mode: 'chat', voice: input.voice === true }),
     });
-    const { json, model } = await this.loop('chat', messages, toolbox, CHAT_ANSWER_SCHEMA);
+    const voiceModel = input.voice === true && this.config.env.AI_GUIDE_VOICE_MODEL ? this.config.env.AI_GUIDE_VOICE_MODEL : undefined;
+    const { json, model } = await this.loop('chat', messages, toolbox, CHAT_ANSWER_SCHEMA, voiceModel);
     const answer = this.parse(ChatAnswer, json);
 
     const places: GuidePlaceCardDto[] = [];
@@ -269,6 +270,7 @@ export class GuideService {
     messages: Anthropic.Beta.BetaMessageParam[],
     toolbox: GuideToolbox,
     answerSchema: Record<string, unknown>,
+    model?: string,
   ): Promise<{ json: unknown; model: string }> {
     const started = Date.now();
     const deadlineAt = started + REQUEST_DEADLINE_MS;
@@ -287,6 +289,7 @@ export class GuideService {
         answerSchema,
         toolChoice: final ? 'none' : 'auto',
         deadlineAt,
+        ...(model ? { model } : {}),
       });
       tokensIn += turn.usage.inputTokens;
       tokensOut += turn.usage.outputTokens;

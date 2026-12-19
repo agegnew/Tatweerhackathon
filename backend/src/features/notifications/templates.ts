@@ -135,6 +135,78 @@ export const TRANSACTIONAL_TEMPLATES: Record<string, TransactionalTemplate> = {
       actionPath: typeof c.payload.businessId === 'string' ? `/businesses/${c.payload.businessId}#reviews` : undefined,
     }),
   },
+  // After Liwa bookings (0660). Recipient: `userId` = the visitor who booked.
+  'season.booking.ready': {
+    subjectField: 'bookingId',
+    render: (c) => {
+      const path = idPath('/bookings', c.payload.bookingId);
+      const day = typeof c.payload.pickedOn === 'string' ? c.payload.pickedOn : '';
+      switch (c.payload.kind) {
+        case 'BISHARA':
+          return {
+            title: c.ar ? 'البشارة جاهزة' : 'Bishara is ready',
+            body: c.ar
+              ? `قطف ${merchant(c)} أول رطب الموسم${day ? ` في ${day}` : ''}. تصل السلال غداً.`
+              : `${merchant(c)} picked the first rutab${day ? ` on ${day}` : ''}. Baskets go out tomorrow.`,
+            actionPath: path,
+          };
+        case 'TANBEET':
+          return {
+            title: c.ar ? 'عدّة التنبيت في الطريق' : 'Your Tanbeet kit is on its way',
+            body: c.ar ? `طلع طازج من ${merchant(c)}. لقّح نخلتك خلال ٣ أيام.` : `Fresh spathes from ${merchant(c)}. Pollinate within 3 days.`,
+            actionPath: path,
+          };
+        case 'CHAMPION':
+          return {
+            title: c.ar ? 'تمور الأبطال جاهزة' : 'Your champion dates are ready',
+            body: c.ar ? `حجزك من ${merchant(c)} جاهز للتوصيل.` : `Your booking from ${merchant(c)} is ready to deliver.`,
+            actionPath: path,
+          };
+        default:
+          return {
+            title: c.ar ? 'قطعتك جاهزة' : 'Your piece is ready',
+            body: c.ar ? `أنهت ${merchant(c)} طلبك.` : `${merchant(c)} finished your order.`,
+            actionPath: path,
+          };
+      }
+    },
+  },
+  'season.booking.accepted': {
+    subjectField: 'bookingId',
+    render: (c) => ({
+      title: c.ar ? 'تم قبول طلبك' : 'Your order is accepted',
+      body: c.ar
+        ? `بدأت ${merchant(c)} العمل${typeof c.payload.dueDate === 'string' ? `. موعد التسليم ${c.payload.dueDate}` : ''}.`
+        : `${merchant(c)} has started${typeof c.payload.dueDate === 'string' ? `. Due ${c.payload.dueDate}` : ''}.`,
+      actionPath: idPath('/bookings', c.payload.bookingId),
+    }),
+  },
+  'season.booking.progress': {
+    subjectField: 'bookingId',
+    render: (c) => ({
+      title: c.ar ? 'في منتصف الطريق' : 'Halfway there',
+      body: c.ar ? `أرسلت ${merchant(c)} صورة لقطعتك.` : `${merchant(c)} shared a photo of your piece.`,
+      actionPath: idPath('/bookings', c.payload.bookingId),
+    }),
+  },
+  'season.booking.delivered': {
+    subjectField: 'bookingId',
+    render: (c) => ({
+      title: c.ar ? 'تم التوصيل' : 'Delivered',
+      body: c.ar ? `تم توصيل حجزك من ${merchant(c)}.` : `Your booking from ${merchant(c)} was delivered.`,
+      actionPath: idPath('/bookings', c.payload.bookingId),
+    }),
+  },
+  'season.booking.declined': {
+    subjectField: 'bookingId',
+    render: (c) => ({
+      title: c.ar ? 'تعذّر قبول الطلب' : 'Order declined',
+      body: c.ar
+        ? `لا تستطيع ${merchant(c)} تنفيذه. أُعيد العربون ${aed(c.payload.refundedMinor)} درهم.`
+        : `${merchant(c)} can’t take it. Your deposit of AED ${aed(c.payload.refundedMinor)} was refunded.`,
+      actionPath: idPath('/bookings', c.payload.bookingId),
+    }),
+  },
 };
 
 export const TRANSACTIONAL_EVENT_TYPES = Object.keys(TRANSACTIONAL_TEMPLATES);

@@ -11,6 +11,7 @@ import { cart, useCart } from '@/core/cart';
 import { hoursSummary } from '@/core/format';
 import { businessArabic, businessPhoto } from '@/core/photos';
 import { ICON_FLIP_RTL, IconBag, IconCheckCircle, IconChevronRight, IconInfo, IconMinus, IconNavigate, IconPlus, IconShield } from '@/core/ui/icons';
+import { demoText } from '@/core/demo-text';
 import u from '@/core/ui/ui.module.css';
 import { useApi } from '@/core/use-api';
 import {
@@ -125,7 +126,7 @@ export function ProductPage({ params }: { params: Promise<{ productId: string }>
   // Already in the order with this quantity and price: the primary action becomes "Review order".
   const unchanged = canOrder && line !== undefined && line.quantity === qty && !priceChanged;
   const details = displayAttributes(variant.attributes, product.attributes);
-  const label = variantLabel(name, variant, (unit) => t('perUnit', { unit }));
+  const label = variantLabel(name, { ...variant, label: demoText(variant.label, locale) }, (unit) => t('perUnit', { unit }));
 
   const apply = (quantity: number, message: string) => {
     if (!branch || !business) return;
@@ -214,7 +215,7 @@ export function ProductPage({ params }: { params: Promise<{ productId: string }>
                       setPicked(null);
                     }}
                   >
-                    <span>{v.label}</span>
+                    <span>{demoText(v.label, locale)}</span>
                     <span className={u.tabular}>{f.money(v.priceMinor)}</span>
                     {out && <span className={pr.optionOut}>{t('stock.soldOut')}</span>}
                   </button>
@@ -312,8 +313,8 @@ export function ProductPage({ params }: { params: Promise<{ productId: string }>
               </h2>
               <div className={pr.pickup}>
                 <span className={pr.pickupText}>
-                  <strong>{branch.name}</strong>
-                  <span className={`${u.small} ${u.muted}`}>{branch.publicAddress}</span>
+                  <strong>{demoText(branch.name, locale)}</strong>
+                  <span className={`${u.small} ${u.muted}`}>{demoText(branch.publicAddress, locale)}</span>
                   <span className={`${u.caption} ${u.muted}`}>{hoursSummary(branch.hours)}</span>
                 </span>
                 <a className={`${u.btn} ${u.btnSecondary} ${pr.directions}`} href={directionsUrl(branch.coordinates.latitude, branch.coordinates.longitude)} target="_blank" rel="noreferrer">

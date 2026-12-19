@@ -123,6 +123,28 @@ describe('order calls', () => {
     expect(clip.headers['content-type']).toContain('audio/mpeg');
   });
 
+  it('a webhook with no signature is refused, unless the trial setting is on (and a forged one is still refused)', async () => {
+    const orderId = await onlineOrder();
+    await deliver(confirmed(orderId));
+    await waitFor(orderId, 'CALLED');
+    const token = tokenOf(dialed[0].url);
+    const path = `/v1/phone/order-calls/${token}/script`;
+    const unsigned = () => request(t.app.getHttpServer()).post(path).type('form').send({ CallSid: 'CA1' });
+    expect((await unsigned()).status).toBe(403);
+    const env = t.app.get(AppConfig).env as unknown as Record<string, unknown>;
+    env.TWILIO_TRIAL_UNSIGNED_WEBHOOKS = true;
+    try {
+      const res = await unsigned();
+      expect(res.status).toBe(200);
+      expect(res.text).toContain(`/order-calls/${token}/clip/main</Play>`);
+      expect((await twilio(path, { CallSid: 'CA1' }, 'forged')).status).toBe(403);
+      const unknown = await request(t.app.getHttpServer()).post(`/v1/phone/order-calls/${'x'.repeat(43)}/script`).type('form').send({});
+      expect(unknown.text).toContain('<Hangup/>');
+    } finally {
+      env.TWILIO_TRIAL_UNSIGNED_WEBHOOKS = false;
+    }
+  });
+
   it('keypress 1 moves CONFIRMED → PREPARING; a forged keypress changes nothing', async () => {
     const orderId = await onlineOrder();
     await deliver(confirmed(orderId));

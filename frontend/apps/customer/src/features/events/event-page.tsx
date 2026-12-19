@@ -9,6 +9,7 @@ import { LocalizedText, useFormat, useLocale, useT } from '@liwa/i18n';
 import { ApiError, type Page } from '@/core/api';
 import { businessArabic, photoUrl } from '@/core/photos';
 import { ICON_FLIP_RTL, IconCalendar, IconChevronRight, IconClock, IconExternal, IconInfo, IconNavigate, IconPin, IconTag } from '@/core/ui/icons';
+import { demoText } from '@/core/demo-text';
 import u from '@/core/ui/ui.module.css';
 import { useApi } from '@/core/use-api';
 import {
@@ -56,7 +57,7 @@ export function EventPage({ params }: { params: Promise<{ eventId: string }> }) 
   const branches = useApi<Page<Branch>>(needBranches && event?.businessId ? `/businesses/${event.businessId}/branches` : null);
   const branch = pin?.branch ?? branches.data?.data.find((b) => b.id === event?.branchId);
   const coordinates = event?.coordinates ?? branch?.coordinates;
-  const address = event?.publicAddress ?? branch?.publicAddress;
+  const address = demoText(event?.publicAddress ?? branch?.publicAddress, locale) || undefined;
 
   // Who: the organizer as the map knows it, else the public business read (only when it has no pin).
   const organizerPin = event?.businessId ? byBusiness.get(event.businessId)?.business : undefined;

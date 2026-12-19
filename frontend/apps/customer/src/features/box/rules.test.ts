@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addBlockReason, boxStatus, issueCode, reconcileSelection, selectionItems } from './rules';
-import type { Campaign, EligibleProduct } from './types';
+import { addBlockReason, autoFill, boxStatus, issueCode, placeUnits, reconcileSelection, selectionItems } from './rules';
+import type { Campaign, EligibleProduct, Selection } from './types';
 
 function product(id: string, businessId: string, extra: Partial<EligibleProduct> = {}): EligibleProduct {
   return {
@@ -118,5 +118,33 @@ describe('helpers', () => {
   it('reads the code of a re-quote issue', () => {
     expect(issueCode('PRICE_CHANGED: the box total changed from 20000 to 21000 fils')).toBe('PRICE_CHANGED');
     expect(issueCode('SELECTION_CHANGED')).toBe('SELECTION_CHANGED');
+  });
+});
+
+describe('placeUnits', () => {
+  it('keeps placed units and puts newcomers in the lowest free compartment', () => {
+    expect(placeUnits({}, ['a#0', 'b#0', 'c#0'], 10)).toEqual({ 'a#0': 0, 'b#0': 1, 'c#0': 2 });
+    expect(placeUnits({ 'a#0': 0, 'c#0': 2 }, ['a#0', 'c#0', 'd#0'], 10)).toEqual({ 'a#0': 0, 'c#0': 2, 'd#0': 1 });
+  });
+  it('leaves units beyond the compartments out', () => {
+    expect(Object.keys(placeUnits({}, ['a#0', 'b#0', 'c#0'], 2))).toEqual(['a#0', 'b#0']);
+  });
+});
+
+describe('autoFill', () => {
+  it('fills the box within every rule, keeping the chosen items', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      let x = seed;
+      const random = () => {
+        x = (x * 16807) % 2147483647;
+        return x / 2147483647;
+      };
+      const start: Selection = { [campaign.eligibleProducts[0].campaignProductId]: 1 };
+      const filled = autoFill(campaign, start, random);
+      const st = boxStatus(campaign, filled);
+      expect(st.count).toBe(campaign.rules.itemCount);
+      expect(st.ready).toBe(true);
+      expect(filled[campaign.eligibleProducts[0].campaignProductId]).toBe(1);
+    }
   });
 });

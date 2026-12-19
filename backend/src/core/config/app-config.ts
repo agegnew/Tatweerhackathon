@@ -91,11 +91,22 @@ export const EnvSchema = z.object({
   TWILIO_ACCOUNT_SID: z.string().default(''),
   TWILIO_AUTH_TOKEN: z.string().default(''),
   TWILIO_FROM_NUMBER: z.string().default(''),
+  /**
+   * Twilio's new trial accounts fetch custom TwiML through their own proxy (User-Agent TwilioProxy), which sends no
+   * X-Twilio-Signature. When true, a call webhook WITHOUT the header is accepted on its one-time 256-bit token alone;
+   * a header that is present must still be valid. Keep false on a paid account.
+   */
+  TWILIO_TRIAL_UNSIGNED_WEBHOOKS: bool.default(false),
   /** Spoken replies per client IP per hour; 0 turns server voice off. */
   VOICE_SPEECH_PER_IP_PER_HOUR: z.coerce.number().int().min(0).max(100_000).default(300),
   AI_GUIDE_PROVIDER: z.enum(['disabled', 'anthropic']).default('disabled'),
   AI_GUIDE_MODEL: z.string().min(1).max(100).default('claude-opus-5-5'),
   AI_GUIDE_EFFORT: z.enum(['low', 'medium', 'high']).default('low'),
+  /**
+   * Optional model for questions asked by voice (Talk to Liwa); empty = AI_GUIDE_MODEL. Tried 18 Dec 2026: Haiku 5.5
+   * was not reliably faster through the tool loop and garbled spoken times (a French word in an Arabic answer).
+   */
+  AI_GUIDE_VOICE_MODEL: z.string().max(100).default(''),
   /** Upper bound per model call (a guide answer takes up to 5 calls). No DB connection is held meanwhile. */
   AI_GUIDE_TIMEOUT_SECONDS: z.coerce.number().int().min(5).max(120).default(45),
   /** Guide requests per API process per 24 hours (cost control); 0 turns the guide off. */

@@ -10,5 +10,8 @@ export { PostComposerPage } from './posts/post-composer';
 export { NewsletterPage, NewsletterPageSkeleton } from './newsletter/newsletter-page';
 export { NewsletterComposerPage } from './newsletter/newsletter-composer';
 export { OfferEditRoute, PostEditRoute, RewardEditRoute } from './routes';
-export { ListSkeleton } from './shared/ui';
+// Shared list rows and problem words, also used by Book ahead (features/seasons).
+export { FilterChips, ItemList, ItemRow, ListSkeleton, NotVerifiedNote, ProblemText } from './shared/ui';
+export { useProblem } from './shared/errors';
+export type { Problem } from './shared/errors';
 export { engageCopy } from './shared/copy';

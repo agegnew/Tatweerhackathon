@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { IconBuilding, IconCalendar, IconChart, IconFlag, IconGift, IconHome, IconMail, IconShield, IconTrophy, IconWallet } from '@liwa/ui/icons';
+import { IconBuilding, IconCalendar, IconChart, IconFlag, IconGift, IconHome, IconMail, IconShield, IconStar, IconTrophy, IconWallet } from '@liwa/ui/icons';
 import type { IconName } from '../sections';
 
 export function navIcon(name: IconName, size = 20): ReactNode {
@@ -24,5 +24,7 @@ export function navIcon(name: IconName, size = 20): ReactNode {
       return <IconMail size={size} />;
     case 'wallet':
       return <IconWallet size={size} />;
+    case 'star':
+      return <IconStar size={size} />;
   }
 }

@@ -8,6 +8,8 @@ import { OpeningHoursService } from '../discovery/opening-hours.service';
 import { localTimeOf } from '../discovery/time-zone';
 import { EventsService } from '../events/events.service';
 import { OffersService } from '../offers/offers.service';
+import { AwardDto, AwardsService } from '../seasons/awards.service';
+import { SeasonOfferDto, SeasonsService } from '../seasons/seasons.service';
 
 /** Region-wide reach of the guide's place search (same cap as a driving route). */
 export const GUIDE_SEARCH_RADIUS_METERS = 100_000;
@@ -59,7 +61,19 @@ export class GuideCatalog {
     private readonly events: EventsService,
     private readonly challenges: ChallengesService,
     private readonly offers: OffersService,
+    private readonly awards: AwardsService,
+    private readonly seasons: SeasonsService,
   ) {}
+
+  /** Verified competition results of the region (current, not withdrawn), best first. */
+  async champions(regionId: string, category: string | null): Promise<AwardDto[]> {
+    return this.awards.listPublic({ regionId, category: category ?? undefined, limit: 30 });
+  }
+
+  /** What can be booked ahead in the region right now (open or ready offers of verified businesses). */
+  async bookAhead(regionId: string): Promise<SeasonOfferDto[]> {
+    return (await this.seasons.listPublic({ regionId, limit: 20 })).filter((o) => o.bookable);
+  }
 
   async region(regionId: string): Promise<GuideRegion | null> {
     const r = await this.db.maybeOne<{ id: string; name_en: string; name_ar: string | null; timezone: string }>(

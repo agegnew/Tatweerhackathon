@@ -28,6 +28,7 @@ export type SectionId =
   | 'insights'
   | 'verifications'
   | 'businesses'
+  | 'awards'
   | 'moderation'
   | 'events'
   | 'challenges'
@@ -37,7 +38,7 @@ export type SectionId =
 
 export type GroupId = 'overview' | 'businesses' | 'content' | 'campaigns' | 'operations';
 
-export type IconName = 'home' | 'chart' | 'shield' | 'building' | 'flag' | 'calendar' | 'trophy' | 'gift' | 'mail' | 'wallet';
+export type IconName = 'home' | 'chart' | 'shield' | 'building' | 'flag' | 'calendar' | 'trophy' | 'gift' | 'mail' | 'wallet' | 'star';
 
 export type SectionLabelKey =
   | 'nav.overview'
@@ -45,6 +46,7 @@ export type SectionLabelKey =
   | 'nav.insights'
   | 'nav.verify'
   | 'nav.businesses'
+  | 'nav.awards'
   | 'nav.moderation'
   | 'nav.moderate'
   | 'nav.events'
@@ -102,6 +104,7 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: 'building',
     anyOf: ['region.businesses.verify', 'region.businesses.suspend'],
   },
+  { id: 'awards', group: 'businesses', segment: 'awards', label: 'nav.awards', icon: 'star', anyOf: ['region.businesses.verify'] },
   {
     id: 'moderation',
     group: 'content',

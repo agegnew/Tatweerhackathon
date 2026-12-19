@@ -4,10 +4,11 @@
 // its other branches, and its public contact. Each hides itself while loading, when empty, or when its read fails,
 // so the store never breaks because of them.
 import Link from 'next/link';
-import { useT } from '@liwa/i18n';
+import { useLocale, useT } from '@liwa/i18n';
 import type { Page } from '@/core/api';
 import { hoursSummary } from '@/core/format';
 import { ICON_FLIP_RTL, IconChevronRight, IconExternal, IconMail, IconNavigate } from '@/core/ui/icons';
+import { demoText } from '@/core/demo-text';
 import u from '@/core/ui/ui.module.css';
 import { useApi } from '@/core/use-api';
 import { directionsUrl, OpenState, useMinuteClock, type Branch, type Location, type PublicContact } from '@/features/discovery';
@@ -83,6 +84,7 @@ export function StoreUpdates({
 /** The shop's other pickup points (the first branch stays the pickup point, as before). */
 export function AlsoAt({ branches }: { branches: Branch[] }) {
   const t = useT(storefrontCopy);
+  const { locale } = useLocale();
   if (branches.length === 0) return null;
   return (
     <section aria-labelledby="store-also" className={st.section}>
@@ -93,8 +95,8 @@ export function AlsoAt({ branches }: { branches: Branch[] }) {
         {branches.map((b) => (
           <li key={b.id} className={st.alsoRow}>
             <span className={st.alsoText}>
-              <strong>{b.name}</strong>
-              <span className={`${u.small} ${u.muted}`}>{b.publicAddress}</span>
+              <strong>{demoText(b.name, locale)}</strong>
+              <span className={`${u.small} ${u.muted}`}>{demoText(b.publicAddress, locale)}</span>
               <OpenState branch={b} className={u.small} />
               <span className={`${u.caption} ${u.muted}`}>{hoursSummary(b.hours)}</span>
             </span>

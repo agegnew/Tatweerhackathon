@@ -70,6 +70,11 @@ export class OrderCallsService implements OnModuleDestroy {
     return { accountSid: e.TWILIO_ACCOUNT_SID.trim(), authToken: e.TWILIO_AUTH_TOKEN.trim(), from: e.TWILIO_FROM_NUMBER.trim() };
   }
 
+  /** Twilio trial: accept webhooks that carry no signature (see TWILIO_TRIAL_UNSIGNED_WEBHOOKS). */
+  get acceptsUnsigned(): boolean {
+    return this.config.env.TWILIO_TRIAL_UNSIGNED_WEBHOOKS;
+  }
+
   get authToken(): string {
     return this.config.env.TWILIO_AUTH_TOKEN.trim();
   }
