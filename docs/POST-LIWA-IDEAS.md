@@ -1,6 +1,16 @@
 # After Liwa: four ideas for review
 
-These are ideas only, for review. None of them is built. Researched on 19 Dec 2026, with sources at the end.
+Researched on 19 Dec 2026, with sources at the end. **All four are now built** (19 Dec 2026, branch `feat/final-polish`):
+
+| Where | What to open |
+| --- | --- |
+| Visitor app | `/harvest` (Liwa's year), a shop page's "Book ahead", `/orders` → "Booked ahead", `/bookings/:id` |
+| Business app | More → **Book ahead** (`/business/:id/seasons`): open an offer, tell customers it is ready, accept and photograph made-to-order pieces |
+| Admin app | **Festival results** (`/admin/:regionId/awards`): enter or revoke an official result |
+| Ask Liwa | "Who has the best Khalas?", "What can I book ahead?" |
+| Backend | `backend/src/features/seasons/`, migration `0660_after_liwa.sql`, demo data in `backend/scripts/demo-content.mjs` §10 |
+
+Deposits run through the AirPay simulator: no real money moves.
 
 ## The insight behind all four
 
