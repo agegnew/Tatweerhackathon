@@ -72,6 +72,26 @@ export const GUIDE_TOOLS: Anthropic.Beta.BetaTool[] = [
     strict: true,
     input_schema: obj({}),
   },
+  {
+    name: 'list_champions',
+    description:
+      "Official results of Liwa's date competitions (for example the Liwa Dates Festival), entered by the region's community admin " +
+      'as verified badges: which farm won which variety (category) and place, in which season, with the source link. Use it for ' +
+      'questions like "who has the best Khalas". Pass a variety to filter, or null for all.',
+    strict: true,
+    input_schema: obj({ category: { type: ['string', 'null'], description: 'A variety such as "Khalas", or null for every category.' } }),
+  },
+  {
+    name: 'list_book_ahead',
+    description:
+      'What visitors can book now for later in the year from Liwa farms and makers, paying a deposit now and the rest on delivery: ' +
+      'BISHARA (the first rutab of the season, sent as a gift to named people in the UAE on the day it is picked), TANBEET (a kit of ' +
+      'fresh pollen spathes to pollinate a date palm at home, with a care calendar up to the Kharayef Al Bayt home-harvest ' +
+      'competition in July), CHAMPION (dates from a farm that won an official competition) and MADE_TO_ORDER (Talli or Sadu made ' +
+      'for an occasion such as Eid or a wedding). Returns price, deposit, the delivery window and places left.',
+    strict: true,
+    input_schema: obj({}),
+  },
 ];
 
 const ToolInputs = {
@@ -92,6 +112,8 @@ const ToolInputs = {
   }),
   list_events: z.strictObject({}),
   list_passport_challenges: z.strictObject({}),
+  list_champions: z.strictObject({ category: z.string().max(40).nullable() }),
+  list_book_ahead: z.strictObject({}),
 };
 
 export interface GuideRequestContext {
@@ -189,6 +211,11 @@ export class GuideToolbox {
       case 'list_passport_challenges':
         ToolInputs.list_passport_challenges.parse(input);
         return this.listChallenges();
+      case 'list_champions':
+        return this.listChampions(ToolInputs.list_champions.parse(input));
+      case 'list_book_ahead':
+        ToolInputs.list_book_ahead.parse(input);
+        return this.listBookAhead();
       default:
         return JSON.stringify({ error: `Unknown tool ${name}` });
     }
@@ -370,6 +397,59 @@ export class GuideToolbox {
         ...(c.rewardSummary ? { reward: c.rewardSummary } : {}),
       })),
       ...(challenges.length ? {} : { note: 'No passport challenges are running right now.' }),
+    });
+  }
+
+  /** Places named by a tool result become valid answer cards, like search results. */
+  private async rememberIds(businessIds: string[]): Promise<void> {
+    const byId = new Map((await this.places()).map((p) => [p.businessId, p]));
+    for (const id of businessIds) {
+      const p = byId.get(id);
+      if (p) this.remember(p);
+    }
+  }
+
+  private async listChampions(input: z.infer<typeof ToolInputs.list_champions>): Promise<string> {
+    const awards = await this.catalog.champions(this.ctx.region.id, input.category);
+    await this.rememberIds(awards.map((a) => a.businessId));
+    return JSON.stringify({
+      champions: awards.map((a) => ({
+        businessId: a.businessId,
+        farm: a.business.name.en,
+        ...(a.business.name.ar ? { farmAr: a.business.name.ar } : {}),
+        competition: a.competition.en,
+        category: a.category.en,
+        ...(a.category.ar ? { categoryAr: a.category.ar } : {}),
+        place: a.place,
+        season: a.seasonYear,
+        ...(a.sourceUrl ? { source: a.sourceUrl } : {}),
+      })),
+      ...(awards.length ? {} : { note: 'No verified competition results are entered for this region yet.' }),
+    });
+  }
+
+  private async listBookAhead(): Promise<string> {
+    const offers = await this.catalog.bookAhead(this.ctx.region.id);
+    await this.rememberIds(offers.map((o) => o.businessId));
+    return JSON.stringify({
+      bookAhead: offers.map((o) => ({
+        businessId: o.businessId,
+        place: o.business.name.en,
+        ...(o.business.name.ar ? { placeAr: o.business.name.ar } : {}),
+        kind: o.kind,
+        title: o.title.en,
+        ...(o.title.ar ? { titleAr: o.title.ar } : {}),
+        unit: o.unit.en,
+        ...(o.variety ? { variety: o.variety } : {}),
+        price: aed(o.priceMinor),
+        depositNow: aed(o.depositMinor),
+        window: `${o.windowStart} to ${o.windowEnd}`,
+        ...(o.occasions.length ? { occasions: o.occasions } : {}),
+        ...(o.award ? { award: `${o.award.category.en}, place ${o.award.place}, ${o.award.competition.en} ${o.award.seasonYear}` } : {}),
+        placesLeft: o.left,
+        status: o.status === 'READY' ? 'Ready now' : 'Taking bookings',
+      })),
+      ...(offers.length ? {} : { note: 'Nothing is open for booking ahead right now.' }),
     });
   }
 }
