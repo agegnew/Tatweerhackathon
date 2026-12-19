@@ -14,6 +14,7 @@ import { ConflictSheet, type ConflictRow } from '@/core/conflict-sheet';
 import { useCoreT } from '@/core/labels';
 import p from '@/core/page.module.css';
 import { branchesCopy } from './copy';
+import { HomeDelivery } from './home-delivery';
 import { HoursEditor } from './hours-editor';
 import { checkHours, dayLine, defaultDays, sameHours, toApi, toDays, type DayHours } from './hours';
 import { MapPicker, validCoordinates, type LatLng } from './map-picker';
@@ -322,9 +323,14 @@ export function BranchEditor({ branch, timezone, onClose }: { branch: Branch | n
           {failure !== null && <ErrorState error={failure} title={failureTitle} fieldErrorsShown />}
 
           {!isNew && !readOnly && (
-            <div className={b.special}>
-              <SpecialDays branchId={branch.id} timezone={timezone} />
-            </div>
+            <>
+              <div className={b.special}>
+                <HomeDelivery branchId={branch.id} />
+              </div>
+              <div className={b.special}>
+                <SpecialDays branchId={branch.id} timezone={timezone} />
+              </div>
+            </>
           )}
         </div>
       </Sheet>
