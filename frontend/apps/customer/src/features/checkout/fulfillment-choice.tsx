@@ -1,8 +1,7 @@
 'use client';
 
-// "How you get it" on the online order. Pickup is always offered. Delivery appears only when the branch says it
-// delivers (`branch.fulfillment.delivery`, backend gap G1: no branch exposes it today), so the card reads
-// "Pickup only for now" instead of inventing delivery coverage. The server re-checks the choice when the order is placed.
+// "How you get it" on the online order. Pickup is always offered. Delivery appears only when the shop turned it on for
+// this branch; otherwise the card reads "Pickup only". The server re-checks the choice when the order is placed.
 import { useId } from 'react';
 import { useFormat, useT } from '@liwa/i18n';
 import u from '@/core/ui/ui.module.css';

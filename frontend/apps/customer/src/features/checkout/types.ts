@@ -88,7 +88,7 @@ export interface PublicOffer {
   };
 }
 
-/** A branch's fulfilment options, once the API exposes them (backend gap G1). Absent today: pickup only. */
+/** GET /businesses/:id/branches/:branchId/fulfillment: how a branch hands over online orders. Absent: pickup only. */
 export interface BranchFulfillment {
   pickup?: boolean;
   delivery?: boolean;

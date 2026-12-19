@@ -1,19 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import { AuditService } from '../../core/audit/audit.service';
 import { Db } from '../../core/database/db';
 import { Errors } from '../../core/http/errors';
 import { Actor, actorScope } from '../../core/security/actor';
 import { CryptoService } from '../../core/security/crypto.service';
 import { RateLimiter } from '../../core/security/rate-limiter.service';
 import { CheckoutsService } from '../airpay/checkouts.service';
-import { isUuid } from '../memberships/access.service';
+import { AccessService, isUuid } from '../memberships/access.service';
 import { RemoteFulfillmentSnapshot } from '../orders/sale-snapshot';
-import { OrderIntentDto, OrderIntentInput } from './online-orders.schemas';
-
-export interface FulfillmentOptions {
-  pickup: boolean;
-  delivery: boolean;
-  deliveryFeeMinor: number;
-}
+import { FulfillmentOptions, OrderIntentDto, OrderIntentInput } from './online-orders.schemas';
 
 /** Without a configuration row a sellable branch offers pickup only: delivery coverage is never invented (D-005). */
 const DEFAULT_OPTIONS: FulfillmentOptions = { pickup: true, delivery: false, deliveryFeeMinor: 0 };
@@ -37,6 +32,8 @@ export class OnlineOrdersService {
     private readonly crypto: CryptoService,
     private readonly limiter: RateLimiter,
     private readonly checkouts: CheckoutsService,
+    private readonly access: AccessService,
+    private readonly audit: AuditService,
   ) {}
 
   async prepare(actor: Actor, input: OrderIntentInput): Promise<OrderIntentDto> {
@@ -69,6 +66,50 @@ export class OnlineOrdersService {
         acceptedQuoteId: input.acceptedQuoteId,
       });
       return { checkout: opened.checkout, quoteId: opened.quoteId, paymentRequired: true };
+    });
+  }
+
+  /** Public read for the checkout: an ACTIVE branch of a VERIFIED business, 404 otherwise. */
+  async publicOptions(businessId: string, branchId: string): Promise<FulfillmentOptions> {
+    const visible =
+      isUuid(businessId) && isUuid(branchId)
+        ? await this.db.maybeOne(
+            `SELECT 1 FROM branches br JOIN businesses b ON b.id = br.business_id
+              WHERE br.id = $1 AND br.business_id = $2 AND br.status = 'ACTIVE' AND b.status = 'VERIFIED'`,
+            [branchId, businessId],
+          )
+        : null;
+    if (!visible) throw Errors.notFound('Branch not found');
+    return this.optionsFor(businessId, branchId);
+  }
+
+  /** The shop's own read, also for a hidden branch or a suspended business: branches.read for that branch. */
+  async managedOptions(actor: Actor, businessId: string, branchId: string): Promise<FulfillmentOptions> {
+    await this.access.requireBusiness(actor, businessId, 'branches.read', { branchId });
+    return this.optionsFor(businessId, branchId);
+  }
+
+  /** branches.write for that branch. Open checkouts keep the fee they froze; the next order uses these options. */
+  async setOptions(actor: Actor, businessId: string, branchId: string, input: FulfillmentOptions): Promise<FulfillmentOptions> {
+    return this.db.transaction(async () => {
+      const access = await this.access.requireBusiness(actor, businessId, 'branches.write', { branchId });
+      if (access.businessStatus === 'ARCHIVED') throw Errors.conflict('BUSINESS_NOT_EDITABLE', 'An archived business cannot change its locations');
+      await this.db.exec(
+        `INSERT INTO branch_fulfillment_options(branch_id, business_id, pickup_enabled, delivery_enabled, delivery_fee_minor)
+         VALUES ($1,$2,$3,$4,$5)
+         ON CONFLICT (branch_id) DO UPDATE SET pickup_enabled = EXCLUDED.pickup_enabled, delivery_enabled = EXCLUDED.delivery_enabled,
+                delivery_fee_minor = EXCLUDED.delivery_fee_minor, version = branch_fulfillment_options.version + 1, updated_at = now()`,
+        [branchId, businessId, input.pickup, input.delivery, input.deliveryFeeMinor],
+      );
+      await this.audit.record({
+        action: 'branch.fulfillment.updated',
+        resourceType: 'branch',
+        resourceId: branchId,
+        businessId,
+        regionId: access.regionId,
+        detail: { ...input },
+      });
+      return this.optionsFor(businessId, branchId);
     });
   }
 

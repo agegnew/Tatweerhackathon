@@ -119,8 +119,9 @@ export function Sheet({
         if (dismissRef.current.dismissible) dismissRef.current.onClose();
       }}
       onClose={() => {
-        // Closed by the browser itself (e.g. a second Esc it would not let us cancel): sync the state.
-        if (open) dismissRef.current.onClose();
+        // Closed by the browser itself (e.g. a second Esc it would not let us cancel): sync the state. The event comes
+        // late, so a sheet that is open again (React's development double run of effects) is not a close.
+        if (open && !ref.current?.open) dismissRef.current.onClose();
       }}
       onPointerDown={(e) => {
         pressStartedOnBackdrop.current = e.target === e.currentTarget;
