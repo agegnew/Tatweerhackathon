@@ -40,9 +40,10 @@ function explain(code: number | null, fallback: string): string {
 }
 
 export async function placeCall(account: TwilioAccount, to: string, url: string, doFetch: typeof fetch = fetch): Promise<CallOutcome> {
-  const base = { To: to, From: account.from, Url: url, Method: 'POST' };
-  // A trial account may refuse some parameters: step down to fewer.
-  const tiers = [{ ...base, Timeout: String(RING_S), TimeLimit: String(TIME_LIMIT_S) }, base];
+  const base = { To: to, From: account.from, Url: url };
+  // A trial account refuses every optional parameter, Method included ("limited parameter access"): step down to
+  // To, From and Url only. Twilio fetches Url with POST by default, which is what the script webhook expects.
+  const tiers = [{ ...base, Method: 'POST', Timeout: String(RING_S), TimeLimit: String(TIME_LIMIT_S) }, base];
   let out: CallOutcome = { ok: false, code: null, message: 'No call attempted.' };
   for (const params of tiers) {
     out = await postCall(account, params, doFetch);
