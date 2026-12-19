@@ -6,8 +6,8 @@
 import { useState, type ReactNode } from 'react';
 import { getRegionalImpact, type RegionalImpact } from '@liwa/api-client';
 import { useFormat, useLocale, useT } from '@liwa/i18n';
-import { Button, EmptyState, ErrorState, LoadingArea, MetricCard, MetricGrid, PageHeader, Skeleton } from '@liwa/ui';
-import { IconChart, IconCopy, IconGift } from '@liwa/ui/icons';
+import { Button, ButtonLink, EmptyState, ErrorState, LoadingArea, MetricCard, MetricGrid, PageHeader, Skeleton } from '@liwa/ui';
+import { IconChart, IconCopy, IconExternal, IconGift } from '@liwa/ui/icons';
 import { formatPeriod } from '@liwa/utils';
 import { coreCopy } from '@/core/copy';
 import { useRegion, useRegionName } from '@/core/region';
@@ -61,6 +61,9 @@ function ImpactDashboard() {
         actions={
           data ? (
             <div className={`${u.inline} ${u.desktopOnly}`}>
+              <ButtonLink href="/wall" external variant="ghost" iconEnd={<IconExternal size={16} />}>
+                {t('wall')}
+              </ButtonLink>
               <Button variant="secondary" iconStart={<IconChart size={18} />} onClick={() => setPresenting(true)}>
                 {t('present')}
               </Button>
