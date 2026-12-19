@@ -17,6 +17,7 @@ import { useApi } from '@/core/use-api';
 import { usePoll } from '@/core/use-poll';
 import { ReorderButton } from '@/features/checkout';
 import { BoxOrderBanner, BoxOrderRow, foldBoxOrders } from '@/features/box';
+import { MyBookingsSection } from '@/features/harvest';
 import { businessName, localName, useLocations, variantLabel, type Product } from '@/features/discovery';
 import { BackLink, ErrorNote, Skeletons, StampOutcome, displayName, stampJustAwarded, useMerchant } from '@/features/pay';
 import { OrderReview, RateYourVisitPill } from '@/features/reviews';
@@ -82,6 +83,7 @@ export function OrdersPage() {
   return (
     <div className={`${u.narrow} ${u.stack}`}>
       <h1 className={u.display}>{t('title')}</h1>
+      <MyBookingsSection />
       {first.error && <ErrorNote error={first.error} onRetry={first.reload} />}
       {(first.loading || checking) && !first.data && <Skeletons heights={[92, 92, 92]} label={t('loading')} />}
       {first.data?.data.length === 0 && (

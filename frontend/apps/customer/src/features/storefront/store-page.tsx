@@ -33,6 +33,7 @@ import {
 } from '@/features/discovery';
 import { FollowButton } from '@/features/following';
 import { LiwaMap } from '@/features/map';
+import { ShopAwards, StoreSeason } from '@/features/harvest';
 import { StoreOffers } from '@/features/offers';
 import { StoreLoyalty } from '@/features/passport';
 import { ReportButton } from '@/features/reports';
@@ -128,6 +129,7 @@ export function StorePage({ params }: { params: Promise<{ businessId: string }> 
               {ar}
             </span>
           )}
+          <ShopAwards businessId={businessId} />
         </div>
       </header>
 
@@ -142,6 +144,8 @@ export function StorePage({ params }: { params: Promise<{ businessId: string }> 
           {business?.description && <LocalizedText value={business.description} as="p" className={`${u.small} ${u.muted}`} />}
 
           <StoreOffers businessId={businessId} products={products.data?.data} shopName={name} variant="store" />
+
+          <StoreSeason businessId={businessId} />
 
           <section aria-labelledby="products-title" className={st.section}>
             <div className={u.spread}>

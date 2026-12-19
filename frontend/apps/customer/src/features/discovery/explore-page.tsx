@@ -10,6 +10,7 @@ import { demoText } from '@/core/demo-text';
 import u from '@/core/ui/ui.module.css';
 import { useIsDesktop, useViewportHeight } from '@/core/use-media';
 import { BoxCard } from '@/features/box';
+import { YearCard } from '@/features/harvest';
 import { AskLiwaAbout } from '@/features/guide';
 import { LiwaMap } from '@/features/map';
 import { discoveryCopy } from './copy';
@@ -302,6 +303,7 @@ export function ExplorePage() {
                 <PlanCard />
                 <DiscoveryTiles regionId={region?.id} locations={locations} />
                 <BoxCard />
+                <YearCard />
               </>
             )}
 
