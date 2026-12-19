@@ -38,6 +38,18 @@ export function minorToInput(minor: number): string {
   return `${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
 }
 
+/**
+ * The +/- buttons beside a price: steps of 1 AED under 20, 5 AED under 100, else 10 AED, landing on the step grid
+ * (12.40 + → 13.00). Never below 1 AED. `null` (empty or unreadable price) starts from 0.
+ */
+export function stepPrice(minor: number | null, dir: 1 | -1): number {
+  const cur = minor ?? 0;
+  const base = dir > 0 ? cur : Math.max(0, cur - 1);
+  const step = base < 2000 ? 100 : base < 10_000 ? 500 : 1000;
+  const next = dir > 0 ? Math.floor(cur / step) * step + step : Math.ceil(cur / step) * step - step;
+  return Math.min(999_999_999, Math.max(100, next));
+}
+
 /** Whole number of items typed in any digits ("٢٠" → 20); null when not a whole number in [min, max]. */
 export function parseCount(raw: string, min: number, max: number): number | null {
   const s = raw

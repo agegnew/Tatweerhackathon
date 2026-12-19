@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AppConfig } from '../../core/config/app-config';
+import { StorageModule } from '../../core/storage/storage.module';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { AiTextProvider, DisabledAiTextProvider } from './ai-text-provider';
 import { AnthropicTextProvider } from './anthropic-text-provider';
@@ -11,7 +12,7 @@ import { ContentAssistService } from './content-assist.service';
  * AI_DRAFT_PROVIDER=disabled (default) answers 503 AI_DRAFTS_UNAVAILABLE; manual editing never depends on it.
  */
 @Module({
-  imports: [MembershipsModule],
+  imports: [MembershipsModule, StorageModule],
   controllers: [ContentAssistController],
   providers: [
     ContentAssistService,
