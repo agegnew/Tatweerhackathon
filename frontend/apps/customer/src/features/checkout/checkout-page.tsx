@@ -53,7 +53,6 @@ interface SavedCheckout {
 }
 
 type Step = 'review' | 'pay' | 'confirming';
-type BranchWithOptions = Branch & { fulfillment?: BranchFulfillment | null };
 
 const PHONE = /^\+?[0-9][0-9 ()-]{5,28}$/;
 
@@ -62,10 +61,10 @@ interface Problem {
   action?: 'clear' | 'acceptTotal' | 'withoutOffer' | 'signIn';
 }
 
-function Progress({ step }: { step: Step }) {
+function Progress({ step, delivering }: { step: Step; delivering: boolean }) {
   const t = useT(checkoutCopy);
   const at = step === 'review' ? 0 : step === 'confirming' ? 2 : 1;
-  const steps = [t('steps.order'), t('steps.pay'), t('steps.collect')];
+  const steps = [t('steps.order'), t('steps.pay'), delivering ? t('delivery') : t('steps.collect')];
   return (
     <ol className={c.progress} aria-label={t('steps.label')}>
       {steps.map((label, i) => (
@@ -153,7 +152,7 @@ export function CheckoutPage() {
   const bizPath = businessId ? `/businesses/${encodeURIComponent(businessId)}` : null;
   const biz = useApi<{ data: Business }>(bizPath);
   const products = useApi<Page<Product>>(bizPath ? `${bizPath}/products?limit=50` : null);
-  const branches = useApi<Page<BranchWithOptions>>(bizPath ? `${bizPath}/branches` : null);
+  const branches = useApi<Page<Branch>>(bizPath ? `${bizPath}/branches` : null);
 
   const productData = products.data?.data;
   const index = useMemo(() => indexProducts(productData), [productData]);
@@ -182,8 +181,13 @@ export function CheckoutPage() {
   const branch = branches.data?.data.find((b) => b.id === (basket?.branchId ?? live?.branchId)) ?? branches.data?.data[0];
   const displayName = shopName(business, locale, basket?.businessName ?? '');
   const branchName = demoText(basket?.branchName ?? branch?.name ?? '', locale);
-  const fulfillment = branch?.fulfillment ?? null;
+  // What this branch offers, from its own route. Until it answers (or if it fails) the page offers pickup only.
+  const options = useApi<{ data: BranchFulfillment }>(bizPath && branch ? `${bizPath}/branches/${encodeURIComponent(branch.id)}/fulfillment` : null);
+  const fulfillment = options.data?.data ?? null;
   const effectiveMode: FulfillmentMode = mode === 'MERCHANT_DELIVERY' && canDeliver(fulfillment) && !deliveryRefused ? mode : 'PICKUP';
+
+  // After a reload the held checkout, not the form, knows it was a delivery.
+  const delivering = effectiveMode === 'MERCHANT_DELIVERY' || (live?.money.deliveryMinor ?? 0) > 0;
 
   const leavingNow = leaving || paidOnResume;
   const step: Step = leavingNow || airPhase === 'confirming' ? 'confirming' : live ? 'pay' : 'review';
@@ -394,7 +398,7 @@ export function CheckoutPage() {
   if (leavingNow) {
     return (
       <div className={u.narrow}>
-        <Progress step="confirming" />
+        <Progress step="confirming" delivering={delivering} />
         <p className={u.notice} role="status">
           <span className={c.spinner} aria-hidden="true" />
           {t('confirming')}
@@ -441,7 +445,8 @@ export function CheckoutPage() {
     offerId && offer?.id === offerId
       ? offerSavingMinor(offer, reviewLines.map((l) => ({ ...l, unitPriceMinor: checks.get(l.variantId)?.priceMinor ?? l.unitPriceMinor })))
       : 0;
-  const estimate = listTotal - saving;
+  const deliveryFee = effectiveMode === 'MERCHANT_DELIVERY' ? (fulfillment?.deliveryFeeMinor ?? 0) : 0;
+  const estimate = listTotal - saving + deliveryFee;
   const backHref = businessId ? `/businesses/${businessId}` : '/';
 
   return (
@@ -453,13 +458,13 @@ export function CheckoutPage() {
       <div className={u.stack} style={{ gap: '0.25rem' }}>
         <h1 className={u.title}>{live ? t('title.pay') : t('title.review')}</h1>
         <p className={u.muted}>
-          {effectiveMode === 'MERCHANT_DELIVERY'
+          {delivering
             ? t('deliveryTo', { business: displayName })
             : t('pickupAt', { business: displayName, branch: branchName })}
         </p>
       </div>
 
-      <Progress step={step} />
+      <Progress step={step} delivering={delivering} />
 
       {!live && notes.length > 0 && (
         <p className={u.notice} role="status">
@@ -635,16 +640,24 @@ export function CheckoutPage() {
           </>
         ) : (
           <>
-            {saving > 0 && !freshnessPending && (
+            {(saving > 0 || deliveryFee > 0) && !freshnessPending && (
               <div className={c.moneyRows}>
                 <span className={c.moneyRow}>
                   <span>{t('items')}</span>
                   <span>{f.money(listTotal)}</span>
                 </span>
-                <span className={c.moneyRow}>
-                  <span>{t('offer')}</span>
-                  <span>−{f.money(saving)}</span>
-                </span>
+                {saving > 0 && (
+                  <span className={c.moneyRow}>
+                    <span>{t('offer')}</span>
+                    <span>−{f.money(saving)}</span>
+                  </span>
+                )}
+                {deliveryFee > 0 && (
+                  <span className={c.moneyRow}>
+                    <span>{t('delivery')}</span>
+                    <span>{f.money(deliveryFee)}</span>
+                  </span>
+                )}
               </div>
             )}
             <div className={u.total}>

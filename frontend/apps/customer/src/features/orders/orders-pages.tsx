@@ -253,8 +253,8 @@ function OrderDetail({ orderId, placed, enabled }: { orderId: string; placed: bo
                 <IconCheckCircle size={30} />
               </span>
               <h1 className={u.title}>{t('placedTitle')}</h1>
-              {/* The pickup note itself is in the progress card below. */}
-              <p className={u.muted}>{t('placedBody', { name: name || t('theMerchant') })}</p>
+              {/* The pickup note or the address itself is in the progress card below. */}
+              <p className={u.muted}>{t(data.fulfillment?.mode === 'MERCHANT_DELIVERY' ? 'placedDelivery' : 'placedBody', { name: name || t('theMerchant') })}</p>
             </div>
           ) : (
             <div className={u.stack} style={{ gap: '0.2rem' }}>

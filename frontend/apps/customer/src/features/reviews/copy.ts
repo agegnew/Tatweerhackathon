@@ -75,7 +75,7 @@ export const reviewsCopy = defineMessages({
       tooMany: 'Too many tries. Wait a minute.',
       failed: "Your review couldn't be sent. Try again.",
     },
-    later: 'Rate after you collect.',
+    later: 'Rate after you get it.',
     thanks: {
       title: 'Thanks for your review',
       updated: 'Your review is updated',
