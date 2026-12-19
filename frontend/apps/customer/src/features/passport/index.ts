@@ -7,6 +7,7 @@ export { ChallengesPage } from './challenges-page';
 export { ChallengePage } from './challenge-page';
 export { RewardsPage } from './rewards-page';
 export { RewardPage } from './reward-page';
+export { StoryPage } from './story/story-page';
 export { StampCard, type StampCardProps } from './stamp-card';
 /** For the storefront (owner: cust-discovery): live challenges for this shop + "Collect a visit stamp". */
 export { StoreLoyalty } from './store-loyalty';

@@ -42,6 +42,7 @@ import {
   secondaryArabic,
   SeeAllChallenges,
   StampsOnTheWay,
+  StoryCard,
   type KindFilterValue,
 } from './passport-extras';
 import p from './passport.module.css';
@@ -313,6 +314,7 @@ function SignedInPassport() {
           {pass.error !== undefined && <ErrorNote error={pass.error} onRetry={pass.reload} />}
 
           <CollectVisitCard />
+          <StoryCard stamps={pass.stamps} locations={base.locations ?? []} />
           <RewardsStrip grants={rewards.items} />
 
           {progress.map((pr) => (
