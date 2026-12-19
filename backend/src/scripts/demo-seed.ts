@@ -30,6 +30,45 @@ interface LocalizedText {
   ar?: string;
 }
 
+/**
+ * Meet the maker: the message of each demo shop that delivers. Inserted once, so a shop's own text is never overwritten.
+ * `voiceSeconds` goes with a recording at frontend/apps/customer/public/voice/makers/<businessId>.mp3, shown as a sample.
+ */
+const MAKER_NOTES: Array<{ businessId: string; speaker: LocalizedText; message: LocalizedText; voiceSeconds?: number }> = [
+  {
+    businessId: '00000000-0000-4000-8000-000000000100',
+    speaker: { en: 'Hamdan, Al Hamra Dates', ar: 'حمدان، تمور الحمراء' },
+    message: {
+      en: 'These dates grew on our own palms, near Hamim. Thank you for taking a little of Liwa home.',
+      ar: 'هذا التمر من نخيلنا قرب حميم. شكرًا لأنكم أخذتم معكم شيئًا من ليوا.',
+    },
+  },
+  {
+    businessId: '00000000-0000-4000-8000-000000000101',
+    speaker: { en: 'Shamsa, Moreeb Weaves', ar: 'شمسة، نسيج المريب' },
+    message: {
+      en: 'I weave each piece by hand, the way my mother taught me. I hope it finds a good place in your home.',
+      ar: 'أنسج كل قطعة بيدي كما علمتني أمي. أتمنى أن تجد مكانًا جميلًا في بيتكم.',
+    },
+  },
+  {
+    businessId: '00000000-0000-4000-8000-000000000102',
+    speaker: { en: 'Khalifa, Liwa Gahwa', ar: 'خليفة، قهوة ليوا' },
+    message: {
+      en: 'We roast in small batches every morning. Make it for someone you love, and pour the first cup for your guest.',
+      ar: 'نحمص القهوة كل صباح بكميات صغيرة. حضروها لمن تحبون، والفنجان الأول للضيف.',
+    },
+  },
+  {
+    businessId: '00000000-0000-4000-8000-000000000103',
+    speaker: { en: 'Mouza, Mezaira Pottery', ar: 'موزة، فخار مزيرعة' },
+    message: {
+      en: 'Every burner is shaped by hand, so no two are the same. This one is yours.',
+      ar: 'كل مبخرة نشكلها بأيدينا، ولا توجد اثنتان متشابهتان. وهذه لكم.',
+    },
+  },
+];
+
 interface Fixtures {
   regions: Array<{ id: string; slug: string; name: { en: string; ar?: string }; timezone: string }>;
   users: Array<{
@@ -260,6 +299,23 @@ async function seed(client: Client, fx: Fixtures): Promise<{ businesses: number;
           [inv.rows[0].id, p.inventory.onHand, `demo-seed:${p.variant.id}`],
         );
       }
+    }
+    for (const n of MAKER_NOTES) {
+      await client.query(
+        `INSERT INTO maker_notes(business_id, speaker_en, speaker_ar, message_en, message_ar, voice_path, voice_seconds)
+         SELECT b.id, $2, $3, $4, $5, $6, $7 FROM businesses b WHERE b.id = $1 AND b.is_demo
+         ON CONFLICT (business_id) DO UPDATE SET voice_path = EXCLUDED.voice_path, voice_seconds = EXCLUDED.voice_seconds, updated_at = now()
+          WHERE maker_notes.voice_sample AND maker_notes.voice_path IS DISTINCT FROM EXCLUDED.voice_path`,
+        [
+          n.businessId,
+          n.speaker.en,
+          n.speaker.ar ?? null,
+          n.message.en,
+          n.message.ar ?? null,
+          n.voiceSeconds ? `/voice/makers/${n.businessId}.mp3` : null,
+          n.voiceSeconds ?? null,
+        ],
+      );
     }
     for (const u of fx.users) {
       if (u.roleIntent === 'STAFF' && u.businessId) {

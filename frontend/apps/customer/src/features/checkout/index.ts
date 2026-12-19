@@ -1,4 +1,4 @@
-export { CheckoutPage, CHECKOUT_SESSION_KEY } from './checkout-page';
+export { CheckoutPage, CHECKOUT_SESSION_KEY, rememberHomeOrder } from './checkout-page';
 // Shared with cust-pay (/pay) and the Liwa Box: one AirPay panel for every customer payment (critic §2.3 item 16).
 export { AirPayPanel, type AirPayPanelProps, type AirPayPhase } from './airpay-panel';
 // "Order again" on /orders/[orderId], rendered by cust-pay (critic §2.3 item 17).
