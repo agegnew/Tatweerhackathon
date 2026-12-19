@@ -47,3 +47,16 @@ export class RegionalImpactController {
     return ok(await this.analytics.regionalImpact(actor, regionId, window));
   }
 }
+
+/** The live wall: who sold what just now. Read every second or two, so it is never cached (default no-store). */
+@Controller('admin/regions/:regionId/live-sales')
+@RequireUser()
+export class LiveSalesController {
+  constructor(private readonly analytics: AnalyticsService) {}
+
+  /** region.analytics.read. Not in the public contract yet. */
+  @Get()
+  async getLiveSales(@CurrentActor() actor: Actor, @Param('regionId', Uuid) regionId: string) {
+    return ok(await this.analytics.liveSales(actor, regionId));
+  }
+}

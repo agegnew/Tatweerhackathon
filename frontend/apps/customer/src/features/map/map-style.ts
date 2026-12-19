@@ -88,3 +88,41 @@ export function liwaStyle(): StyleSpecification {
     sky: SKY,
   };
 }
+
+const NIGHT_SKY: SkySpecification = {
+  'sky-color': '#070a1c',
+  'horizon-color': '#3a2c52',
+  'fog-color': '#1b1730',
+  'sky-horizon-blend': 0.7,
+  'horizon-fog-blend': 0.8,
+  'fog-ground-blend': 0.6,
+  'atmosphere-blend': 0.2,
+};
+
+/** The same places under moonlight, for the live wall: dark enough that a lit shop is the brightest thing on it. */
+export function nightStyle(): StyleSpecification {
+  const day = liwaStyle();
+  return {
+    ...day,
+    layers: day.layers
+      .filter((layer) => layer.type !== 'line')
+      .map((layer) => {
+        if (layer.type === 'background') return { ...layer, paint: { 'background-color': '#0b0d18' } };
+        if (layer.type === 'raster') {
+          return {
+            ...layer,
+            paint: { 'raster-saturation': -0.35, 'raster-contrast': 0.3, 'raster-brightness-max': 0.6, 'raster-hue-rotate': 190, 'raster-fade-duration': 0 },
+          };
+        }
+        if (layer.type === 'hillshade') {
+          return {
+            ...layer,
+            paint: { ...layer.paint, 'hillshade-exaggeration': 0.75, 'hillshade-shadow-color': '#03040c', 'hillshade-highlight-color': '#8d7bb0' },
+          };
+        }
+        return layer;
+      }),
+    terrain: { source: 'dem', exaggeration: 3 },
+    sky: NIGHT_SKY,
+  };
+}
