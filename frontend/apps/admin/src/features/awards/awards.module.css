@@ -1,0 +1,87 @@
+.form {
+  display: grid;
+  gap: 1rem;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.chip {
+  height: 38px;
+  padding: 0 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: none;
+}
+
+.medal {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  color: var(--ink-2);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.gold {
+  background: linear-gradient(135deg, #ffe39a, #e2b23f);
+  color: #5a3d00;
+}
+
+.silver {
+  background: linear-gradient(135deg, #f2f3f5, #c5c9cf);
+  color: #3b3f45;
+}
+
+.bronze {
+  background: linear-gradient(135deg, #f3d2b3, #c98a54);
+  color: #4d2a0c;
+}
+
+.source {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+
+.revoked {
+  opacity: 0.62;
+}
